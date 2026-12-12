@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -90,7 +92,7 @@ public final class BodyShapes {
 		JsonArray texture = new JsonArray();
 		texture.add(w);
 		texture.add(h);
-		JsonArray faces = new JsonArray();
+		List<JsonObject> found = new ArrayList<>();
 		// (Visited as it is drawn: each box with its part's place and turn, the parts above it included.)
 		body.visit(new PoseStack(), (pose, part, index, cube) -> {
 			try {
@@ -107,12 +109,19 @@ public final class BodyShapes {
 						corners.add(array(at.x, at.y, at.z, (float) read(v, "u") * w, (float) read(v, "v") * h));
 					}
 					face.add("corners", corners);
-					faces.add(face);
+					found.add(face);
 				}
 			} catch (ReflectiveOperationException e) {
 				throw new IllegalStateException(e);
 			}
 		});
+		// In a fixed order, by part and then box: on this version a part's children can be visited in
+		// a different order on each run, and the painter paints later faces over earlier ones, so the
+		// coats changed from run to run. A part's path sorts before its children's, so parents still
+		// come first, and each box keeps its faces in the game's order (the sort is stable).
+		found.sort(Comparator.comparing((JsonObject f) -> f.get("part").getAsString()).thenComparingInt(f -> f.get("box").getAsInt()));
+		JsonArray faces = new JsonArray();
+		found.forEach(faces::add);
 		JsonObject o = new JsonObject();
 		o.add("texture", texture);
 		o.add("faces", faces);
