@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "terraintool:block/coast_live_oak_sapling"
+  }
+}

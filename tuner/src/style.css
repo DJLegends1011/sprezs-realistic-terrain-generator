@@ -1,0 +1,241 @@
+/* One-screen workbench: 3D viewport on the left, instrument panel scrolling on the right. */
+:root {
+  --bg: #e8ebe7;
+  --surface: #f4f6f2;
+  --fg: #17201b;
+  --muted: #56625b;
+  --line: #cdd5ce;
+  --accent: #2c6a5d;
+  --accent-ink: #f4f6f2;
+  --view: #b9cfd8;
+  --warn: #a4432c;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101412;
+    --surface: #171c19;
+    --fg: #e2e8e4;
+    --muted: #94a199;
+    --line: #2a322d;
+    --accent: #7cc2ad;
+    --accent-ink: #0f1512;
+    --view: #16201f;
+    --warn: #e58a6f;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 13px/1.45 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  overflow: hidden;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 12px; padding: 12px; }
+
+.viewport { position: relative; min-height: 0; background: var(--view); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+#gl, #lab { display: block; width: 100%; height: 100%; cursor: grab; }
+#gl[hidden], #lab[hidden] { display: none; }
+#ref-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+#ref-overlay.beside { inset: 52px 10px auto auto; width: 34%; height: auto; max-height: 45%; z-index: 3; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 18px rgb(0 0 0 / 0.35); }
+#ref-overlay[hidden] { display: none; }
+.refs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.refs figure { position: relative; margin: 0; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; cursor: pointer; }
+.refs figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.refs figure.on { outline: 2px solid var(--accent, #ffc233); }
+.refs figure .x { position: absolute; top: 2px; right: 4px; font-size: 13px; color: #fff; text-shadow: 0 0 3px #000; cursor: pointer; }
+.viewport.lab .vbtns, .viewport.lab .hud.bottom, .viewport.lab .walk-help { display: none; }
+/* The world view (world.js): the map instead of the 3D view, its own panel. */
+#world { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#world:active { cursor: grabbing; }
+.viewport.world .hud.bottom, .viewport.world .walk-help, .viewport.world .vbtns button:not(#btn-world) { display: none; }
+#world-panel > .btn { margin: 4px 0 10px; }
+#gl:active { cursor: grabbing; }
+.hud { position: absolute; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 10px; pointer-events: none; }
+.hud.top { top: 10px; align-items: flex-start; }
+.hud.bottom { bottom: 10px; align-items: flex-end; }
+.hud > * { pointer-events: auto; }
+.caption, .stats, .minimap-wrap {
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.caption { padding: 7px 10px; font-size: 12px; color: var(--muted); max-width: min(460px, 60%); }
+.caption strong { display: block; color: var(--fg); font-size: 13px; font-weight: 650; }
+.vbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vbtns button { font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.vbtns button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.minimap-wrap { padding: 6px; display: grid; gap: 4px; }
+#minimap { display: block; width: 300px; height: 300px; image-rendering: pixelated; cursor: crosshair; border-radius: 3px; }
+.minimap-hint { font-size: 11px; color: var(--muted); max-width: 300px; }
+.mapmode button { padding: 3px 6px; font-size: 11.5px; }
+.panel > .seg { margin-top: 4px; }
+.stats { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; font-size: 11.5px; padding: 7px 10px; max-width: 420px; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.stats dd.bad { color: var(--warn); font-weight: 600; }
+.busy { position: absolute; top: 50px; right: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.err { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 520px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); white-space: pre-wrap; font-family: var(--mono); font-size: 12px; }
+.walk-help { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); font-size: 12px; background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; color: var(--muted); }
+.walk-help b { color: var(--fg); font-weight: 600; }
+
+.panel { min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 2px 14px 16px; overscroll-behavior: contain; }
+.panel h1 { font-size: 17px; margin: 12px 0 2px; letter-spacing: -0.01em; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.panel-head .btn { padding: 2px 8px; font-size: 11.5px; }
+.panel .sub { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+details { border-bottom: 1px solid var(--line); padding-block: 10px; }
+details:last-of-type { border-bottom: 0; }
+details details { border: 0; padding-block: 4px; }
+summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; gap: 8px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: '+'; font-family: var(--mono); margin-left: auto; }
+details[open] > summary::after { content: '–'; }
+summary .tier { font-family: var(--mono); text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 10.5px; color: var(--accent); }
+details details > summary { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--fg); font-weight: 600; }
+.body { display: grid; gap: 11px; padding-top: 10px; }
+.lead { margin: 0; font-size: 12px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); display: inline-flex; align-items: center; gap: 6px; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip .x { font-family: var(--mono); opacity: 0.6; padding: 0 2px; border: 0; background: none; }
+.chip .x:hover { opacity: 1; }
+.chip .x.armed { color: var(--warn); opacity: 1; font-weight: 700; }
+.chip.user { border-style: dashed; }
+.ctl { display: grid; gap: 1px; }
+.ctl-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ctl label { font-weight: 600; font-size: 12.5px; }
+.ctl output { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.ctl input[type='range'] { width: 100%; accent-color: var(--accent); margin: 3px 0 1px; }
+.hint { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.toggle { display: grid; grid-template-columns: auto 1fr; gap: 1px 9px; align-items: start; font-size: 12.5px; }
+.toggle input { margin: 3px 0 0; accent-color: var(--accent); grid-row: span 2; }
+.toggle b { font-weight: 600; }
+.toggle span { font-size: 11.5px; color: var(--muted); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg button { flex: 1; font-size: 12px; padding: 5px 6px; background: var(--bg); border: 0; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed='true'] { background: var(--accent); color: var(--accent-ink); }
+.row { display: flex; gap: 6px; }
+.row input[type='text'], .row input[type='number'] { flex: 1; min-width: 0; font: 12.5px var(--mono); padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+.btn { font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); white-space: nowrap; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* A button that can't be pressed now (Save with nothing to save, Previous with nothing before) is
+   faded, so it doesn't look like one that does nothing. */
+.btn:disabled, .seg button:disabled { opacity: 0.45; cursor: default; }
+.field-label { font-weight: 600; font-size: 12.5px; }
+textarea.export { width: 100%; height: 200px; font: 11px var(--mono); background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; resize: vertical; }
+.note { font-size: 11.5px; color: var(--muted); margin: 0; }
+.note.bad { color: var(--warn); }
+
+/* The tree height curve (curve.js). */
+svg.curve { width: 100%; height: auto; display: block; margin: 4px 0 10px; touch-action: none; }
+svg.curve .grid { stroke: var(--line); stroke-width: 1; }
+svg.curve .grid.full { stroke: var(--muted); stroke-dasharray: 3 3; }
+svg.curve .thin { fill: var(--line); opacity: 0.45; }
+svg.curve .tick { fill: var(--muted); font: 9.5px var(--mono); }
+svg.curve .line { fill: none; stroke: var(--accent); stroke-width: 2; }
+svg.curve .dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; cursor: ns-resize; }
+svg.curve .dot:hover, svg.curve .dot:focus { fill: var(--accent); outline: none; }
+svg.curve .value { fill: var(--fg); font: 600 11px var(--mono); }
+svg.curve.off { opacity: 0.4; pointer-events: none; }
+
+/* Ranges for new continents beside a slider (panel.js rangeControl). */
+.range-btn { margin-left: auto; margin-right: 6px; font: 11px var(--mono); line-height: 15px; padding: 0 5px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; }
+.range-btn:hover { color: var(--fg); border-color: var(--muted); }
+.range-btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.range-btn:disabled { opacity: 0.35; cursor: default; }
+.range2 { position: relative; height: 32px; margin: 0 0 2px; }
+.range2[hidden] { display: none; }
+.range2 .track { position: absolute; left: 6px; right: 6px; top: 8px; height: 4px; border-radius: 2px; background: var(--line); }
+.range2 .fill { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); opacity: 0.6; }
+.ctl .range2 input[type='range'] { position: absolute; left: 0; top: 0; width: 100%; height: 20px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.ctl .range2 input[type='range']::-webkit-slider-runnable-track { height: 20px; background: none; }
+.ctl .range2 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent); cursor: ew-resize; }
+.range2 .rv { position: absolute; left: 0; top: 19px; font: 10.5px var(--mono); color: var(--accent); white-space: nowrap; }
+.open-link { font: 11px var(--mono); color: var(--accent); cursor: pointer; }
+.open-link:hover { text-decoration: underline; }
+
+/* The continent card (panel.js): what is open, whether it's saved, and the others. */
+.continent-card { display: grid; gap: 6px; margin: 4px 0 12px; padding: 10px 12px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--surface); }
+.cc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cc-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.cc-name { font-size: 15px; }
+.cc-dirty { font: 11px var(--mono); color: var(--warn); }
+.cc-dirty::before { content: '● '; }
+.cc-dirty[hidden] { display: none; }
+.cc-library { display: grid; gap: 3px; }
+.cc-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; font-size: 12.5px; padding: 2px 4px; border-radius: 4px; }
+.cc-row.current { background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.cc-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-old { font-weight: 400; font-size: 11px; color: var(--muted); }
+/* The question asked before a save would write over another saved continent. */
+.replace { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--warn); border-radius: 6px; }
+
+/* The Sprez mark's drawing (index.html), kept out of the layout: it is only ever shown through <use>. */
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* The splash (index.html), over everything while the app starts. Its name is set in Bahnschrift,
+   the condensed DIN-like typeface every Windows 10 and 11 has, light and condensed; elsewhere the
+   nearest condensed sans there is. No font file is shipped. main.js adds .gone once the app is
+   ready (or failed to start), which fades it out in half a second; without that it fades out by
+   itself after 10 seconds, so it can't hide the app or an error for good. */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 34px;
+  background: #161e26;
+  color: #ffffff;
+  animation: splash-out 0.5s ease 10s forwards;
+}
+/* A second name for the same fade: a changed delay alone would count from the page's start, and
+   the splash would vanish at once instead of fading. */
+.splash.gone { animation: splash-gone 0.5s ease forwards; }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@keyframes splash-gone { to { opacity: 0; visibility: hidden; } }
+.splash-mark { width: min(300px, 40vw); height: auto; aspect-ratio: 906 / 656; }
+.splash-name {
+  font-family: Bahnschrift, 'DIN Alternate', 'DIN Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 300;
+  font-stretch: 75%;
+  font-size: clamp(22px, 3.2vw, 38px);
+  letter-spacing: 0.32em;
+  /* Letter-spacing also follows the last letter: as much padding before the first keeps the name centred. */
+  padding-left: 0.32em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The About box (index.html, about.js). */
+.about {
+  width: min(620px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12.5px;
+  overflow: auto;
+}
+.about::backdrop { background: rgb(0 0 0 / 0.45); }
+.about-head { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.about-mark { width: 92px; height: auto; aspect-ratio: 906 / 656; flex: none; }
+.about h2 { margin: 0; font-size: 18px; }
+.about h3 { margin: 16px 0 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.about p { margin: 6px 0; }
+.about .about-version { margin: 2px 0 0; color: var(--muted); font-family: var(--mono); font-size: 11.5px; }
+.about-refs { margin: 6px 0 14px; padding-left: 18px; display: grid; gap: 5px; }
+.about-refs code { font-family: var(--mono); font-size: 11.5px; }

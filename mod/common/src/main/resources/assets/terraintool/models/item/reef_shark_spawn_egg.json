@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "terraintool:item/reef_shark_spawn_egg"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "layers=1,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height2"
+    },
+    "layers=1,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height2_snowy"
+    },
+    "layers=2,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height4"
+    },
+    "layers=2,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height4_snowy"
+    },
+    "layers=3,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height6"
+    },
+    "layers=3,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height6_snowy"
+    },
+    "layers=4,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height8"
+    },
+    "layers=4,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height8_snowy"
+    },
+    "layers=5,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height10"
+    },
+    "layers=5,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height10_snowy"
+    },
+    "layers=6,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height12"
+    },
+    "layers=6,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height12_snowy"
+    },
+    "layers=7,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height14"
+    },
+    "layers=7,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height14_snowy"
+    },
+    "layers=8,snowy=false": {
+      "model": "terraintool:block/andesite_layer_height16"
+    },
+    "layers=8,snowy=true": {
+      "model": "terraintool:block/andesite_layer_height16_snowy"
+    }
+  }
+}

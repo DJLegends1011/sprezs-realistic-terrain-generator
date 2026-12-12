@@ -1,0 +1,97 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "condition": {
+            "type": "minecraft:survives_explosion"
+          },
+          "modifier": [
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "2"
+                }
+              },
+              "count": 2
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "3"
+                }
+              },
+              "count": 3
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "4"
+                }
+              },
+              "count": 4
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "5"
+                }
+              },
+              "count": 5
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "6"
+                }
+              },
+              "count": 6
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "7"
+                }
+              },
+              "count": 7
+            },
+            {
+              "type": "minecraft:set_count",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:dirt_layer",
+                "state": {
+                  "layers": "8"
+                }
+              },
+              "count": 8
+            }
+          ],
+          "name": "terraintool:dirt_layer"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "terraintool:blocks/dirt_layer"
+}

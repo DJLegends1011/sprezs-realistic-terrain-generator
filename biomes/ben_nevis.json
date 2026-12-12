@@ -1,0 +1,230 @@
+{
+  "name": "Ben Nevis",
+  "group": "Natural Wonders",
+  "description": "Great bare mountains of grey rock over long glens, their windswept tops spotted with lingering snow, moor and heather below, a few old pines and birches by the lochans.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): Ben Nevis, Scotland",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Ben Nevis",
+    "landform": "ranges",
+    "inputs": {
+      "relief_m": 190,
+      "valley_spacing_m": 900,
+      "hardness": 0.85,
+      "volcanism": 0,
+      "glaciation": 0.9,
+      "temperature_c": 4,
+      "precipitation_mm": 2000,
+      "wind_deg": 270,
+      "water_table": 0.7,
+      "smoothness": 0.45
+    },
+    "engine": {
+      "alpine_c": 6,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 32,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 12,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 2.5,
+      "sea_cliffs": 1,
+      "snowline_c": 0.5,
+      "soil_depth": 2,
+      "strata": 6,
+      "u_valley": 1.2,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 1.2,
+      "lake_density": 1,
+      "lake_size_m": 300,
+      "source_lakes": 0.5,
+      "river_lakes": 0.15
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.15,
+      "spacing_m": 7,
+      "clearings": 0.6,
+      "size": 1,
+      "height_0": 1,
+      "height_20": 0.85,
+      "height_40": 0.5,
+      "height_60": 0.2,
+      "height_80": 0,
+      "height_100": 0
+    },
+    "trees": [
+      {
+        "species": "scots_pine",
+        "share": 0.6
+      },
+      {
+        "species": "downy_birch",
+        "share": 0.3
+      },
+      {
+        "species": "hawthorn",
+        "share": 0.1
+      }
+    ],
+    "ground": {
+      "cover": 0.85,
+      "patchiness": 0.6,
+      "patch_m": 10
+    },
+    "plants": [
+      {
+        "plant": "heather",
+        "share": 0.25
+      },
+      {
+        "plant": "meadow_grass",
+        "share": 0.15
+      },
+      {
+        "plant": "cotton_grass",
+        "share": 0.08
+      },
+      {
+        "plant": "bracken",
+        "share": 0.08
+      },
+      {
+        "plant": "bilberry",
+        "share": 0.08
+      },
+      {
+        "plant": "moss_carpet",
+        "share": 0.06
+      },
+      {
+        "plant": "sphagnum",
+        "share": 0.05
+      },
+      {
+        "plant": "sedge",
+        "share": 0.05
+      },
+      {
+        "plant": "lingonberry",
+        "share": 0.03
+      },
+      { "plant": "kelp", "share": 0.2 }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "fauna": [
+      {
+        "animal": "grouse",
+        "weight": 4
+      },
+      {
+        "animal": "red_deer",
+        "weight": 8
+      },
+      {
+        "animal": "sheep",
+        "weight": 6
+      },
+      {
+        "animal": "cow",
+        "weight": 3
+      },
+      {
+        "animal": "goat",
+        "weight": 2
+      },
+      {
+        "animal": "ptarmigan",
+        "weight": 3
+      },
+      {
+        "animal": "rabbit",
+        "weight": 5
+      },
+      {
+        "animal": "fox",
+        "weight": 4
+      },
+      {
+        "animal": "harbour_seal",
+        "weight": 2
+      },
+      {
+        "animal": "salmon",
+        "weight": 8
+      },
+      {
+        "animal": "cod",
+        "weight": 4
+      },
+      {
+        "animal": "golden_eagle",
+        "weight": 1
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0xa4c270f4d9afe207",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.45,
+    "coast_shape": 0.8,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 40
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.35,
+      0.55
+    ],
+    "continent.lowland_m": [
+      0,
+      80
+    ]
+  },
+  "seed": 659470555
+}

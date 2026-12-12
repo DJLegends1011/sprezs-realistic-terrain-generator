@@ -1,0 +1,214 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "thin": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_lower"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "down": "false",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_base"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "thin": "false",
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "thin": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thin": "false",
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "thin": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_elbow"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_upper"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_top"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "north": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_north"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "east": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_east"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "south": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_south"
+      }
+    },
+    {
+      "when": {
+        "thin": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thick_west"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_lower"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "down": "false",
+        "north": "false",
+        "east": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_base"
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "thin": "true",
+            "down": "false",
+            "north": "true"
+          },
+          {
+            "thin": "true",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thin": "true",
+            "down": "false",
+            "south": "true"
+          },
+          {
+            "thin": "true",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_elbow"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_upper"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_top"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_north"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_east"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_south"
+      }
+    },
+    {
+      "when": {
+        "thin": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "terraintool:block/saguaro_thin_west"
+      }
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "name": "Colchis",
+  "group": "Natural Wonders",
+  "description": "A wide, steaming lowland of slow rivers, lakes and swamp forest of alder and wingnut at the foot of green mountains, chestnut and beech climbing their slopes.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): The Colchis lowland on the Black Sea, Georgia (USSR)",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Colchis",
+    "landform": "ranges",
+    "inputs": {
+      "relief_m": 170,
+      "valley_spacing_m": 800,
+      "hardness": 0.5,
+      "volcanism": 0,
+      "glaciation": 0.2,
+      "temperature_c": 14,
+      "precipitation_mm": 1900,
+      "wind_deg": 270,
+      "water_table": 0.85,
+      "smoothness": 0.6
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 46,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.8,
+      "river_area_km2": 0.3,
+      "river_width": 4,
+      "sea_cliffs": 1,
+      "snowline_c": -3,
+      "soil_depth": 3,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 2,
+      "lake_density": 1.2,
+      "lake_size_m": 600,
+      "source_lakes": 0.3,
+      "river_lakes": 0.3
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.75,
+      "spacing_m": 6,
+      "clearings": 0.3,
+      "size": 1,
+      "height_0": 1.1,
+      "height_20": 1,
+      "height_40": 1,
+      "height_60": 0.95,
+      "height_80": 0.9,
+      "height_100": 0.8
+    },
+    "trees": [
+      {
+        "species": "red_alder",
+        "share": 0.35
+      },
+      {
+        "species": "sweet_chestnut",
+        "share": 0.2
+      },
+      {
+        "species": "european_beech",
+        "share": 0.2
+      },
+      {
+        "species": "white_willow",
+        "share": 0.1
+      },
+      {
+        "species": "sessile_oak",
+        "share": 0.1
+      }
+    ],
+    "ground": {
+      "cover": 0.95,
+      "patchiness": 0.45,
+      "patch_m": 9
+    },
+    "plants": [
+      {
+        "plant": "fern",
+        "share": 0.15
+      },
+      {
+        "plant": "ostrich_fern",
+        "share": 0.1
+      },
+      {
+        "plant": "reeds",
+        "share": 0.08
+      },
+      {
+        "plant": "cattails",
+        "share": 0.05
+      },
+      {
+        "plant": "rushes",
+        "share": 0.05
+      },
+      {
+        "plant": "sedge",
+        "share": 0.08
+      },
+      {
+        "plant": "moss_carpet",
+        "share": 0.05
+      },
+      {
+        "plant": "tall_meadow_grass",
+        "share": 0.1
+      },
+      {
+        "plant": "lady_fern",
+        "share": 0.05
+      },
+      {
+        "plant": "wild_carrot",
+        "share": 0.005
+      },
+      {
+        "plant": "sea_beet",
+        "share": 0.03
+      },
+      {
+        "plant": "wild_wheat",
+        "share": 0.004
+      }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0.9
+    },
+    "fauna": [
+      {
+        "animal": "pheasant",
+        "weight": 6
+      },
+      {
+        "animal": "wild_duck",
+        "weight": 3
+      },
+      {
+        "animal": "wild_boar",
+        "weight": 6
+      },
+      {
+        "animal": "red_deer",
+        "weight": 3
+      },
+      {
+        "animal": "roe_deer",
+        "weight": 3
+      },
+      {
+        "animal": "water_buffalo",
+        "weight": 3
+      },
+      {
+        "animal": "brown_bear",
+        "weight": 1
+      },
+      {
+        "animal": "golden_jackal",
+        "weight": 4
+      },
+      {
+        "animal": "wolf",
+        "weight": 1
+      },
+      {
+        "animal": "fox",
+        "weight": 4
+      },
+      {
+        "animal": "rabbit",
+        "weight": 3
+      },
+      {
+        "animal": "frog",
+        "weight": 5
+      },
+      {
+        "animal": "salmon",
+        "weight": 4
+      },
+      {
+        "animal": "cod",
+        "weight": 3
+      },
+      {
+        "animal": "dolphin",
+        "weight": 2
+      },
+      {
+        "animal": "wall_lizard",
+        "weight": 2
+      },
+      {
+        "animal": "robin",
+        "weight": 2
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0x105334d47411b153",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.45,
+    "coast_shape": 0.4,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 5
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.35,
+      0.55
+    ],
+    "continent.lowland_m": [
+      0,
+      20
+    ]
+  },
+  "seed": 674999850
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_foliage_fan_1",
+  "textures": {
+    "leaves": "terraintool:block/foliage_fan_palm",
+    "particle": "terraintool:block/foliage_fan_palm"
+  }
+}

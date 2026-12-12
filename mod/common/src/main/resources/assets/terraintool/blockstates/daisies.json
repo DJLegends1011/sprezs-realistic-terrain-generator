@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/daisies"
+      },
+      {
+        "model": "terraintool:block/daisies",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/daisies",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/daisies",
+        "y": 270
+      }
+    ]
+  }
+}

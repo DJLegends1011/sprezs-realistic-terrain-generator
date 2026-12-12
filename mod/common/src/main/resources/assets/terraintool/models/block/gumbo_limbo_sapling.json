@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "terraintool:block/gumbo_limbo_sapling"
+  }
+}

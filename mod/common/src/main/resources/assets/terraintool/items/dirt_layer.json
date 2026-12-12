@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "terraintool:block/dirt_layer_height8"
+  }
+}

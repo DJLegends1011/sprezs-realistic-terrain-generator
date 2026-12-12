@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/reindeer_lichen"
+      },
+      {
+        "model": "terraintool:block/reindeer_lichen",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/reindeer_lichen",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/reindeer_lichen",
+        "y": 270
+      }
+    ]
+  }
+}

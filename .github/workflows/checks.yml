@@ -1,0 +1,156 @@
+# The checks every change goes through: on each pull request into main or an mc/* branch, and on
+# each push to them.
+#
+# A pull request's run costs nothing and can't reach anything: standard GitHub-hosted runners are
+# free for public repositories, a run from a fork gets no secrets and a read-only token, and the
+# repository asks a maintainer's approval before an outside contributor's run starts (Settings,
+# Actions, General: "Require approval for all external contributors"). A pull request's run only
+# reads the caches and keeps no jars, so it leaves nothing behind.
+#
+# One job on Linux and one on Windows, each doing what a contributor does by hand: the Rust is
+# laid out by `cargo fmt`, the generator passes its tests (the fingerprints of whole worlds among
+# them, which must come out the same on both systems), the generator's library is built, and the
+# mod and Far View are built with it and pass theirs. On Windows, where the committed generated
+# files are made, those are made again and must come out the same, and the tuner is built.
+name: Checks
+
+on:
+  pull_request:
+    branches:
+      - main
+      - 'mc/**'
+  push:
+    branches:
+      - main
+      - 'mc/**'
+
+# The checks only read the repository, whoever opened the pull request.
+permissions:
+  contents: read
+
+# A newer push to the same branch or pull request replaces the run under way.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            # Gradle looks for Linux's library under its target's own folder (mod/build.gradle).
+            cargo_target: --target x86_64-unknown-linux-gnu
+          - name: Windows
+            os: windows-latest
+            cargo_target: ''
+    steps:
+      - uses: actions/checkout@v4
+
+      # The version rust-toolchain.toml names, with rustfmt.
+      - name: Rust
+        run: rustup toolchain install --no-self-update
+
+      # Pull requests read the cache, and only pushes write it.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.event_name == 'push' }}
+
+      # The game's Java, which Gradle itself has to run on too (the Fabric plugin needs it).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name != 'push' }}
+
+      - name: The Rust is formatted
+        run: cargo fmt --all -- --check
+
+      # In release, as the library is built below: the tests make whole worlds.
+      - name: The generator's tests
+        run: cargo test --release ${{ matrix.cargo_target }} -p terrain-core -p mc-export -p mc-native
+
+      - name: The generator's library
+        run: cargo build --release ${{ matrix.cargo_target }} -p mc-native
+
+      # -Prequire_natives: the tests that call the library fail rather than skip if it isn't there.
+      - name: The mod and Far View, with their tests
+        working-directory: mod
+        run: ./gradlew build -Prequire_natives --console=plain
+
+      - uses: actions/setup-node@v4
+        if: runner.os == 'Windows'
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.13'
+
+      # Before the generators: the tuner's notices are made from its packages.
+      - name: The tuner's packages
+        if: runner.os == 'Windows'
+        working-directory: tuner
+        run: npm ci
+
+      # The generators run again: every file they make must be as committed (a picture by its
+      # pixels). Pillow at the version the committed pictures were made with.
+      - name: The generated files are up to date
+        if: runner.os == 'Windows'
+        run: |
+          python -m pip install pillow==10.4.0
+          python -I mod/tools/check_generated.py
+
+      # Every structure template saved as a build, as a structure block saves it, and read back
+      # unchanged: a build that changes nothing changes nothing.
+      - name: Builds read back as their templates
+        if: runner.os == 'Windows'
+        run: python -I structures/test_builds.py
+
+      # A pull request that changes library.bin has to have made it with structures/library.py:
+      # the generator places whatever the library holds, so one edited by hand could put
+      # anything into players' worlds, past every check a build goes through.
+      - name: library.bin is what structures/library.py makes
+        if: runner.os == 'Windows' && github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          git fetch --depth=1 origin "$BASE"
+          if git diff --quiet FETCH_HEAD HEAD -- crates/mc-export/src/structures/library.bin; then
+            echo "library.bin unchanged"
+          else
+            python -I structures/library.py --check
+          fi
+
+      # The tuner: its page and its app.
+      - name: The tuner
+        if: runner.os == 'Windows'
+        working-directory: tuner
+        run: |
+          npm run build
+          cargo check -p tuner
+
+      # Only a push's jars are kept, for a week: a pull request's are built from code nobody has
+      # reviewed yet, and nobody should be handed them.
+      - name: Keep the jars
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-${{ matrix.name }}
+          retention-days: 7
+          path: |
+            mod/fabric/build/libs/*.jar
+            mod/neoforge/build/libs/*.jar
+            farview/fabric/build/libs/*.jar
+            farview/neoforge/build/libs/*.jar
+          if-no-files-found: error

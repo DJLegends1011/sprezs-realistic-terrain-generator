@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/barrel_cactus"
+      },
+      {
+        "model": "terraintool:block/barrel_cactus",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/barrel_cactus",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/barrel_cactus",
+        "y": 270
+      }
+    ]
+  }
+}

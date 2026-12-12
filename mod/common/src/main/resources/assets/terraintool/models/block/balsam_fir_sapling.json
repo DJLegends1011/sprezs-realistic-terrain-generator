@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "terraintool:block/balsam_fir_sapling"
+  }
+}

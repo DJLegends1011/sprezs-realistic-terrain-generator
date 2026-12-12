@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#bark"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        6,
+        6
+      ],
+      "to": [
+        6,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#bark",
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#bark",
+          "uv": [
+            6,
+            0,
+            10,
+            6
+          ],
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

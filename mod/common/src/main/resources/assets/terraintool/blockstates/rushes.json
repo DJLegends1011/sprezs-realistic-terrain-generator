@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/rushes"
+      },
+      {
+        "model": "terraintool:block/rushes",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/rushes",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/rushes",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,2789 @@
+[
+  {
+    "id": "wolf",
+    "name": "Grey wolf",
+    "entity": "minecraft:wolf",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Canis lupus",
+    "note": "vanilla picks its coat by biome"
+  },
+  {
+    "id": "fox",
+    "name": "Red fox",
+    "entity": "minecraft:fox",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "vanilla",
+    "real": "Vulpes vulpes",
+    "note": "white in snow: the Arctic fox"
+  },
+  {
+    "id": "rabbit",
+    "name": "Rabbit or hare",
+    "entity": "minecraft:rabbit",
+    "category": "creature",
+    "group": [
+      2,
+      3
+    ],
+    "status": "vanilla",
+    "real": "Lepus, Oryctolagus, Sylvilagus",
+    "note": "coat by biome: brown, white in snow, gold in deserts"
+  },
+  {
+    "id": "sheep",
+    "name": "Feral sheep",
+    "entity": "minecraft:sheep",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Ovis aries",
+    "note": "Soay and hill sheep; wool for beds"
+  },
+  {
+    "id": "cow",
+    "name": "Wild cattle",
+    "entity": "minecraft:cow",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Bos taurus",
+    "note": "cold biomes give the shaggy Highland-like coat"
+  },
+  {
+    "id": "pig",
+    "name": "Feral pig",
+    "entity": "minecraft:pig",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Sus scrofa domesticus",
+    "note": "Polynesian pigs"
+  },
+  {
+    "id": "chicken",
+    "name": "Junglefowl",
+    "entity": "minecraft:chicken",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Gallus gallus",
+    "note": "the wild ancestor of the chicken, SE Asia; Polynesian moa"
+  },
+  {
+    "id": "horse",
+    "name": "Wild horse",
+    "entity": "minecraft:horse",
+    "category": "creature",
+    "group": [
+      2,
+      6
+    ],
+    "status": "vanilla",
+    "real": "Equus ferus caballus",
+    "note": "Retuerta horses of Doñana, Yakutian horses"
+  },
+  {
+    "id": "donkey",
+    "name": "Wild ass",
+    "entity": "minecraft:donkey",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "vanilla",
+    "real": "Equus africanus asinus",
+    "note": "feral burros of Death Valley, the kiang of Tibet"
+  },
+  {
+    "id": "llama",
+    "name": "Llama and guanaco",
+    "entity": "minecraft:llama",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "vanilla",
+    "real": "Lama glama"
+  },
+  {
+    "id": "goat",
+    "name": "Feral goat",
+    "entity": "minecraft:goat",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "vanilla",
+    "real": "Capra hircus",
+    "note": "the wild goats of Mallorca"
+  },
+  {
+    "id": "polar_bear",
+    "name": "Polar bear",
+    "entity": "minecraft:polar_bear",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "vanilla",
+    "real": "Ursus maritimus"
+  },
+  {
+    "id": "camel",
+    "name": "Dromedary",
+    "entity": "minecraft:camel",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "vanilla",
+    "real": "Camelus dromedarius"
+  },
+  {
+    "id": "armadillo",
+    "name": "Nine-banded armadillo",
+    "entity": "minecraft:armadillo",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "vanilla",
+    "real": "Dasypus novemcinctus"
+  },
+  {
+    "id": "parrot",
+    "name": "Grey parrot",
+    "entity": "minecraft:parrot",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "vanilla",
+    "real": "Psittacus erithacus"
+  },
+  {
+    "id": "frog",
+    "name": "Frog",
+    "entity": "minecraft:frog",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "vanilla",
+    "real": "Rana, Lithobates"
+  },
+  {
+    "id": "turtle",
+    "name": "Sea turtle",
+    "entity": "minecraft:turtle",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Chelonia, Caretta",
+    "note": "nests on sandy beaches"
+  },
+  {
+    "id": "salmon",
+    "name": "Salmon and trout",
+    "entity": "minecraft:salmon",
+    "category": "water_ambient",
+    "group": [
+      1,
+      5
+    ],
+    "status": "vanilla",
+    "real": "Salmo, Oncorhynchus"
+  },
+  {
+    "id": "cod",
+    "name": "Cod",
+    "entity": "minecraft:cod",
+    "category": "water_ambient",
+    "group": [
+      3,
+      6
+    ],
+    "status": "vanilla",
+    "real": "Gadus morhua"
+  },
+  {
+    "id": "tropical_fish",
+    "name": "Reef and river fish",
+    "entity": "minecraft:tropical_fish",
+    "category": "water_ambient",
+    "group": [
+      4,
+      8
+    ],
+    "status": "vanilla",
+    "real": "many"
+  },
+  {
+    "id": "pufferfish",
+    "name": "Pufferfish",
+    "entity": "minecraft:pufferfish",
+    "category": "water_ambient",
+    "group": [
+      1,
+      3
+    ],
+    "status": "vanilla",
+    "real": "Tetraodontidae"
+  },
+  {
+    "id": "squid",
+    "name": "Squid",
+    "entity": "minecraft:squid",
+    "category": "water_creature",
+    "group": [
+      1,
+      4
+    ],
+    "status": "vanilla",
+    "real": "Loligo"
+  },
+  {
+    "id": "dolphin",
+    "name": "Dolphin",
+    "entity": "minecraft:dolphin",
+    "category": "water_creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "vanilla",
+    "real": "Delphinus, Tursiops"
+  },
+  {
+    "id": "nautilus",
+    "name": "Nautilus",
+    "entity": "minecraft:nautilus",
+    "category": "water_creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "vanilla",
+    "real": "Nautilus pompilius",
+    "note": "Indo-Pacific reefs"
+  },
+  {
+    "id": "brown_bear",
+    "name": "Brown bear",
+    "entity": "terraintool:brown_bear",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Ursus arctos",
+    "base": "polar_bear",
+    "note": "grizzly in North America",
+    "scale": 1,
+    "health": 34,
+    "coat": {
+      "ramp": [
+        "#1e120a",
+        "#36220f",
+        "#4f3218",
+        "#6a4524",
+        "#845a30"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "black_bear",
+    "name": "Black bear",
+    "entity": "terraintool:black_bear",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Ursus americanus, U. thibetanus",
+    "base": "polar_bear",
+    "scale": 0.82,
+    "health": 26,
+    "coat": {
+      "ramp": [
+        "#0e0c0b",
+        "#171412",
+        "#201c19",
+        "#2b2521",
+        "#3a322c"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "spectacled_bear",
+    "name": "Spectacled bear",
+    "entity": "terraintool:spectacled_bear",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Tremarctos ornatus",
+    "base": "polar_bear",
+    "scale": 0.75,
+    "health": 24,
+    "coat": {
+      "ramp": [
+        "#100c0a",
+        "#1c1612",
+        "#271f19",
+        "#352a21",
+        "#4a3a2c"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "wild_boar",
+    "name": "Wild boar",
+    "entity": "terraintool:wild_boar",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Sus scrofa",
+    "base": "pig",
+    "note": "and feral hogs",
+    "scale": 1,
+    "health": 14,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#1a1410",
+        "#2a211a",
+        "#3a2e24",
+        "#4a3b2e",
+        "#5c4a3a"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:porkchop",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "red_river_hog",
+    "name": "Red river hog",
+    "entity": "terraintool:red_river_hog",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Potamochoerus porcus",
+    "base": "pig",
+    "scale": 0.85,
+    "health": 12,
+    "model": "warm",
+    "coat": {
+      "ramp": [
+        "#4a1a0c",
+        "#6e2812",
+        "#93381a",
+        "#b24c24",
+        "#c86634"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:porkchop",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "javelina",
+    "name": "Javelina",
+    "entity": "terraintool:javelina",
+    "category": "creature",
+    "group": [
+      2,
+      6
+    ],
+    "status": "new",
+    "real": "Dicotyles tajacu",
+    "base": "pig",
+    "scale": 0.75,
+    "health": 10,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#1c1a18",
+        "#2c2926",
+        "#3e3a35",
+        "#545049",
+        "#6c675e"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:porkchop",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "polynesian_pig",
+    "name": "Polynesian pig",
+    "entity": "terraintool:polynesian_pig",
+    "category": "creature",
+    "group": [2, 4],
+    "status": "new",
+    "real": "Sus scrofa (Pacific)",
+    "note": "brought by the voyagers; small, dark, often spotted",
+    "base": "pig",
+    "scale": 0.75,
+    "health": 10,
+    "model": "warm",
+    "coat": {
+      "ramp": ["#1a1614", "#2a2420", "#3e352e", "#57493e", "#73614f"]
+    },
+    "loot": [["minecraft:porkchop", 1, 2, true], ["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "lynx",
+    "name": "Lynx",
+    "entity": "terraintool:lynx",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Lynx lynx, L. canadensis",
+    "base": "ocelot",
+    "scale": 1.3,
+    "health": 16,
+    "coat": {
+      "ramp": [
+        "#4a3c2e",
+        "#6e5c48",
+        "#8e7a62",
+        "#ad9a80",
+        "#c8b8a0"
+      ]
+    },
+    "loot": [["minecraft:mutton", 1, 1, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "iberian_lynx",
+    "name": "Iberian lynx",
+    "entity": "terraintool:iberian_lynx",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Lynx pardinus",
+    "base": "ocelot",
+    "scale": 1.2,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#3e2a18",
+        "#6a4a2c",
+        "#92683e",
+        "#b48a54",
+        "#d0aa70"
+      ]
+    },
+    "loot": [["minecraft:mutton", 1, 1, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "cougar",
+    "name": "Cougar",
+    "entity": "terraintool:cougar",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Puma concolor",
+    "base": "ocelot",
+    "note": "the Florida panther too",
+    "scale": 1.65,
+    "health": 24,
+    "coat": {
+      "ramp": [
+        "#5e4026",
+        "#7a5534",
+        "#93693f",
+        "#aa7d4e",
+        "#c4955f"
+      ]
+    },
+    "loot": [["minecraft:mutton", 1, 2, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "snow_leopard",
+    "name": "Snow leopard",
+    "entity": "terraintool:snow_leopard",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Panthera uncia",
+    "base": "ocelot",
+    "scale": 1.5,
+    "health": 22,
+    "coat": {
+      "ramp": [
+        "#2e2e2c",
+        "#6a6a64",
+        "#a2a19a",
+        "#c8c6be",
+        "#e6e4dc"
+      ]
+    },
+    "loot": [["minecraft:mutton", 1, 2, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "leopard",
+    "name": "Leopard",
+    "entity": "terraintool:leopard",
+    "category": "creature",
+    "group": [
+      1,
+      1
+    ],
+    "status": "new",
+    "real": "Panthera pardus",
+    "base": "ocelot",
+    "scale": 1.6,
+    "health": 24,
+    "coat": {
+      "ramp": [
+        "#1a120a",
+        "#7a5218",
+        "#a8741e",
+        "#c8922e",
+        "#e0b050"
+      ]
+    },
+    "loot": [["minecraft:mutton", 1, 2, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "coyote",
+    "name": "Coyote",
+    "entity": "terraintool:coyote",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "new",
+    "real": "Canis latrans",
+    "base": "wolf",
+    "scale": 0.9,
+    "health": 8,
+    "coat": {
+      "ramp": [
+        "#3a3026",
+        "#5e4e3e",
+        "#8a7458",
+        "#b09a7a",
+        "#cbb898"
+      ]
+    },
+    "loot": [["minecraft:mutton", 0, 1, true], ["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "golden_jackal",
+    "name": "Golden jackal",
+    "entity": "terraintool:golden_jackal",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "new",
+    "real": "Canis aureus",
+    "base": "wolf",
+    "scale": 0.8,
+    "health": 8,
+    "coat": {
+      "ramp": [
+        "#3e2e1a",
+        "#6a5030",
+        "#94743e",
+        "#b8955a",
+        "#d4b47a"
+      ]
+    },
+    "loot": [["minecraft:mutton", 0, 1, true], ["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "ibex",
+    "name": "Alpine ibex",
+    "entity": "terraintool:ibex",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Capra ibex",
+    "base": "goat",
+    "scale": 1,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#2e2620",
+        "#4e4236",
+        "#6e5e4c",
+        "#8e7c66",
+        "#ab9a82"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "chamois",
+    "name": "Chamois",
+    "entity": "terraintool:chamois",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Rupicapra rupicapra",
+    "base": "goat",
+    "scale": 0.85,
+    "health": 12,
+    "coat": {
+      "ramp": [
+        "#1e1610",
+        "#33261a",
+        "#4a3826",
+        "#634c34",
+        "#e2d6c0"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "bighorn_sheep",
+    "name": "Bighorn sheep",
+    "entity": "terraintool:bighorn_sheep",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Ovis canadensis",
+    "base": "goat",
+    "note": "desert bighorn in Death Valley",
+    "scale": 1.05,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#3a2c20",
+        "#5a4532",
+        "#7a5f46",
+        "#9a7c5e",
+        "#d8ccb8"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:white_wool",
+        0,
+        1
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "dall_sheep",
+    "name": "Dall sheep",
+    "entity": "terraintool:dall_sheep",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Ovis dalli",
+    "base": "goat",
+    "scale": 1,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#8a8478",
+        "#b8b2a4",
+        "#d6d0c2",
+        "#e8e4d8",
+        "#f6f3ea"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:white_wool",
+        0,
+        2
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "barbary_sheep",
+    "name": "Barbary sheep",
+    "entity": "terraintool:barbary_sheep",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Ammotragus lervia",
+    "base": "goat",
+    "scale": 1,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#4a3420",
+        "#6e5032",
+        "#906c46",
+        "#b08a5e",
+        "#ccaa7c"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "himalayan_tahr",
+    "name": "Himalayan tahr",
+    "entity": "terraintool:himalayan_tahr",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Hemitragus jemlahicus",
+    "base": "goat",
+    "scale": 1,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#24180e",
+        "#3c2818",
+        "#563a22",
+        "#704c2e",
+        "#8a6038"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "bharal",
+    "name": "Bharal (blue sheep)",
+    "entity": "terraintool:bharal",
+    "category": "creature",
+    "group": [
+      2,
+      6
+    ],
+    "status": "new",
+    "real": "Pseudois nayaur",
+    "base": "goat",
+    "scale": 0.95,
+    "health": 12,
+    "coat": {
+      "ramp": [
+        "#3a3a40",
+        "#5a5a62",
+        "#7a7a82",
+        "#9a9aa2",
+        "#c4c4c8"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "mouflon",
+    "name": "Mouflon",
+    "entity": "terraintool:mouflon",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Ovis gmelini musimon",
+    "base": "goat",
+    "scale": 0.9,
+    "health": 12,
+    "coat": {
+      "ramp": [
+        "#2a160a",
+        "#4a2812",
+        "#6c3c1e",
+        "#8e542c",
+        "#d8c8b0"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:brown_wool",
+        0,
+        1
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "pronghorn",
+    "name": "Pronghorn",
+    "entity": "terraintool:pronghorn",
+    "category": "creature",
+    "group": [
+      2,
+      6
+    ],
+    "status": "new",
+    "real": "Antilocapra americana",
+    "base": "goat",
+    "scale": 1,
+    "health": 12,
+    "coat": {
+      "ramp": [
+        "#3e2a16",
+        "#7a5228",
+        "#a8743c",
+        "#c89458",
+        "#f0e6d4"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "dorcas_gazelle",
+    "name": "Dorcas gazelle",
+    "entity": "terraintool:dorcas_gazelle",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Gazella dorcas",
+    "base": "goat",
+    "scale": 0.8,
+    "health": 10,
+    "coat": {
+      "ramp": [
+        "#5a4428",
+        "#8a6a42",
+        "#b08e62",
+        "#cdb088",
+        "#ece0cc"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "bison",
+    "name": "American bison",
+    "entity": "terraintool:bison",
+    "category": "creature",
+    "group": [
+      3,
+      8
+    ],
+    "status": "new",
+    "real": "Bison bison",
+    "base": "cow",
+    "show": ["hump"],
+    "scale": 1.35,
+    "health": 30,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#120c08",
+        "#22160e",
+        "#342216",
+        "#4a301e",
+        "#5e3e26"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        2,
+        4,
+        true
+      ],
+      [
+        "minecraft:brown_wool",
+        0,
+        1
+      ],
+      [
+        "minecraft:leather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "muskox",
+    "name": "Muskox",
+    "entity": "terraintool:muskox",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Ovibos moschatus",
+    "base": "cow",
+    "scale": 1.05,
+    "health": 26,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#0e0b09",
+        "#1c1611",
+        "#2a2119",
+        "#3a2e22",
+        "#6a5a46"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:white_wool",
+        0,
+        2
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "yak",
+    "name": "Wild yak",
+    "entity": "terraintool:yak",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Bos mutus",
+    "base": "cow",
+    "show": ["hump"],
+    "scale": 1.3,
+    "health": 28,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#0c0a09",
+        "#181412",
+        "#241e1a",
+        "#322a24",
+        "#463a30"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        2,
+        4,
+        true
+      ],
+      [
+        "minecraft:black_wool",
+        0,
+        2
+      ],
+      [
+        "minecraft:leather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "water_buffalo",
+    "name": "Water buffalo",
+    "entity": "terraintool:water_buffalo",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Bubalus bubalis",
+    "base": "cow",
+    "scale": 1.2,
+    "health": 26,
+    "model": "warm",
+    "coat": {
+      "ramp": [
+        "#141416",
+        "#222226",
+        "#303036",
+        "#414148",
+        "#55555c"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "forest_buffalo",
+    "name": "African buffalo",
+    "entity": "terraintool:forest_buffalo",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Syncerus caffer",
+    "base": "cow",
+    "note": "the forest buffalo in Bateke and Kivu, the Cape buffalo on the savanna",
+    "scale": 1,
+    "health": 24,
+    "model": "warm",
+    "coat": {
+      "ramp": [
+        "#2a140a",
+        "#44200f",
+        "#5e2e16",
+        "#7a3e1e",
+        "#954e26"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "wild_turkey",
+    "name": "Wild turkey",
+    "entity": "terraintool:wild_turkey",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Meleagris gallopavo",
+    "base": "chicken",
+    "scale": 1.55,
+    "health": 8,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#1a120c",
+        "#2e2016",
+        "#4a3420",
+        "#6a4c2e",
+        "#8e6a44"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "ptarmigan",
+    "name": "Ptarmigan",
+    "entity": "terraintool:ptarmigan",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Lagopus muta, L. lagopus",
+    "base": "chicken",
+    "scale": 0.85,
+    "health": 4,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#8c8a84",
+        "#b8b6b0",
+        "#d8d6d0",
+        "#eceae4",
+        "#fbfaf6"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "capercaillie",
+    "name": "Capercaillie",
+    "entity": "terraintool:capercaillie",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "new",
+    "real": "Tetrao urogallus",
+    "base": "chicken",
+    "scale": 1.3,
+    "health": 6,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#0e0e10",
+        "#1c1c20",
+        "#2a2a30",
+        "#3c3c44",
+        "#54545e"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "pheasant",
+    "name": "Pheasant",
+    "entity": "terraintool:pheasant",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Phasianus colchicus, P. versicolor",
+    "base": "chicken",
+    "note": "named for the Phasis, the river of Colchis",
+    "scale": 1.15,
+    "health": 5,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#2a0e06",
+        "#5a2410",
+        "#8c3e1a",
+        "#b8602c",
+        "#d88a44"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "grouse",
+    "name": "Grouse",
+    "entity": "terraintool:grouse",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Lagopus scotica, Bonasa umbellus, Tetrastes bonasia",
+    "base": "chicken",
+    "note": "red grouse on moors, ruffed and hazel grouse in forests",
+    "scale": 1,
+    "health": 5,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#24180e",
+        "#422e1c",
+        "#644a30",
+        "#86684a",
+        "#a88a68"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "guineafowl",
+    "name": "Helmeted guineafowl",
+    "entity": "terraintool:guineafowl",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Numida meleagris",
+    "base": "chicken",
+    "scale": 1.1,
+    "health": 5,
+    "model": "cold",
+    "coat": {
+      "ramp": [
+        "#14181c",
+        "#22282e",
+        "#323a42",
+        "#465058",
+        "#5c6670"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "quail",
+    "name": "Quail",
+    "entity": "terraintool:quail",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Callipepla, Coturnix coturnix",
+    "base": "chicken",
+    "scale": 0.7,
+    "health": 3,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#2a2018",
+        "#4a3a2a",
+        "#6e5840",
+        "#927a5c",
+        "#b8a07e"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "partridge",
+    "name": "Partridge",
+    "entity": "terraintool:partridge",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Alectoris rufa, A. barbara, Perdix perdix",
+    "base": "chicken",
+    "note": "red-legged, Barbary, rock and grey partridges, the chukar",
+    "scale": 0.85,
+    "health": 4,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#3a3430",
+        "#5e5650",
+        "#847a70",
+        "#a89e92",
+        "#cac0b2"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "sandgrouse",
+    "name": "Sandgrouse",
+    "entity": "terraintool:sandgrouse",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Pterocles",
+    "base": "chicken",
+    "scale": 0.8,
+    "health": 4,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#5a4428",
+        "#7e6240",
+        "#a2845c",
+        "#c4a87c",
+        "#e2cca0"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "wild_duck",
+    "name": "Wild duck",
+    "entity": "terraintool:wild_duck",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Anas platyrhynchos, Somateria mollissima",
+    "base": "chicken",
+    "note": "mallards, black ducks, eiders in the Arctic",
+    "scale": 0.95,
+    "health": 4,
+    "model": "temperate",
+    "coat": {
+      "ramp": [
+        "#2a2018",
+        "#4a3a2a",
+        "#6a543c",
+        "#8c7254",
+        "#ae9472"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "red_deer",
+    "name": "Red deer",
+    "entity": "terraintool:red_deer",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Cervus elaphus",
+    "base": "deer",
+    "scale": 1,
+    "health": 16,
+    "antlers": "red",
+    "coat": {
+      "ramp": [
+        "#3a2210",
+        "#5a3418",
+        "#7a4a24",
+        "#94603a",
+        "#b8906a"
+      ],
+      "rump": "#d8c8a8"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "white_tailed_deer",
+    "name": "White-tailed deer",
+    "entity": "terraintool:white_tailed_deer",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Odocoileus virginianus",
+    "base": "deer",
+    "note": "the tiny Key deer in the Florida Keys",
+    "scale": 0.8,
+    "health": 12,
+    "antlers": "white_tailed",
+    "coat": {
+      "ramp": [
+        "#4a3420",
+        "#6e4e30",
+        "#8e6842",
+        "#a88258",
+        "#e8e0d0"
+      ],
+      "rump": "#f4f0e8"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "mule_deer",
+    "name": "Mule deer",
+    "entity": "terraintool:mule_deer",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Odocoileus hemionus",
+    "base": "deer",
+    "note": "black-tailed deer on the Pacific coast",
+    "scale": 0.85,
+    "health": 12,
+    "antlers": "white_tailed",
+    "coat": {
+      "ramp": [
+        "#4a4038",
+        "#6a5c50",
+        "#8a7a6a",
+        "#a69684",
+        "#ddd4c4"
+      ],
+      "rump": "#ece6da"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "elk",
+    "name": "Elk (wapiti)",
+    "entity": "terraintool:elk",
+    "category": "creature",
+    "group": [
+      3,
+      8
+    ],
+    "status": "new",
+    "real": "Cervus canadensis",
+    "base": "deer",
+    "note": "Roosevelt elk on the Pacific coast",
+    "scale": 1.2,
+    "health": 22,
+    "antlers": "red",
+    "coat": {
+      "ramp": [
+        "#2a1a10",
+        "#4a2e1a",
+        "#7a5432",
+        "#a07a52",
+        "#c8a87e"
+      ],
+      "rump": "#d8c4a0"
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "moose",
+    "name": "Moose",
+    "entity": "terraintool:moose",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Alces alces",
+    "base": "deer",
+    "scale": 1.35,
+    "health": 30,
+    "antlers": "moose",
+    "coat": {
+      "ramp": [
+        "#120c08",
+        "#1e140e",
+        "#2c1e14",
+        "#3c2a1c",
+        "#6a5a48"
+      ]
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        2,
+        4,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "reindeer",
+    "name": "Reindeer (caribou)",
+    "entity": "terraintool:reindeer",
+    "category": "creature",
+    "group": [
+      4,
+      8
+    ],
+    "status": "new",
+    "real": "Rangifer tarandus",
+    "base": "deer",
+    "scale": 0.9,
+    "health": 14,
+    "antlers": "reindeer",
+    "coat": {
+      "ramp": [
+        "#3a3430",
+        "#5a524a",
+        "#7a7066",
+        "#9a9084",
+        "#e6e2da"
+      ],
+      "rump": "#ece8e0"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "sika_deer",
+    "name": "Sika deer",
+    "entity": "terraintool:sika_deer",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Cervus nippon",
+    "base": "deer",
+    "scale": 0.75,
+    "health": 12,
+    "antlers": "red",
+    "coat": {
+      "ramp": [
+        "#3a2414",
+        "#5c3a20",
+        "#7e5232",
+        "#9c6c48",
+        "#e8dccc"
+      ],
+      "rump": "#f2ece2",
+      "spots": "#e8dcc8"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "roe_deer",
+    "name": "Roe deer",
+    "entity": "terraintool:roe_deer",
+    "category": "creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "new",
+    "real": "Capreolus capreolus",
+    "base": "deer",
+    "scale": 0.65,
+    "health": 10,
+    "antlers": "roe",
+    "coat": {
+      "ramp": [
+        "#4a2814",
+        "#6e3c1e",
+        "#8e522c",
+        "#a8683e",
+        "#e6dccc"
+      ],
+      "rump": "#f0eadc"
+    },
+    "loot": [
+      [
+        "minecraft:mutton",
+        1,
+        2,
+        true
+      ],
+      [
+        "minecraft:leather",
+        0,
+        1
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "gorilla",
+    "name": "Gorilla",
+    "entity": "terraintool:gorilla",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Gorilla beringei, G. gorilla",
+    "base": "ape",
+    "note": "mountain gorillas at Kivu, western lowland gorillas in Bateke",
+    "scale": 1.15,
+    "health": 40,
+    "coat": {
+      "ramp": [
+        "#0c0c0c",
+        "#161616",
+        "#202020",
+        "#2a2a2a",
+        "#363636"
+      ],
+      "skin": "#1c1c1e",
+      "saddle": "#9a9a96"
+    },
+    "loot": [["minecraft:beef", 1, 3, true], ["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "macaque",
+    "name": "Macaque",
+    "entity": "terraintool:macaque",
+    "category": "creature",
+    "group": [
+      3,
+      8
+    ],
+    "status": "new",
+    "real": "Macaca fuscata, M. mulatta, M. sylvanus",
+    "base": "ape",
+    "note": "snow monkeys in Japan, rhesus at Guilin, Barbary macaques in the Aurès",
+    "scale": 0.55,
+    "health": 10,
+    "show": [
+      "tail"
+    ],
+    "coat": {
+      "ramp": [
+        "#463c30",
+        "#665846",
+        "#867660",
+        "#a49680",
+        "#c4b69e"
+      ],
+      "skin": "#d07070"
+    },
+    "loot": [["minecraft:mutton", 0, 1, true]],
+    "built": true
+  },
+  {
+    "id": "golden_monkey",
+    "name": "Golden monkey",
+    "entity": "terraintool:golden_monkey",
+    "category": "creature",
+    "group": [
+      3,
+      6
+    ],
+    "status": "new",
+    "real": "Cercopithecus kandti",
+    "base": "ape",
+    "scale": 0.55,
+    "health": 8,
+    "show": [
+      "tail"
+    ],
+    "coat": {
+      "ramp": [
+        "#5e3210",
+        "#8e5418",
+        "#ba7426",
+        "#d8943c",
+        "#ecb25a"
+      ],
+      "limbs": "#1a1818",
+      "skin": "#2a2626"
+    },
+    "loot": [["minecraft:mutton", 0, 1, true]],
+    "built": true
+  },
+  {
+    "id": "alligator",
+    "name": "American alligator",
+    "entity": "terraintool:alligator",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Alligator mississippiensis",
+    "base": "crocodilian",
+    "scale": 1,
+    "health": 30,
+    "coat": {
+      "ramp": [
+        "#101410",
+        "#1a2016",
+        "#262e1e",
+        "#323c26",
+        "#40482e"
+      ],
+      "belly": "#d4ccaa",
+      "speckle": "#0a0c08",
+      "eye": "#c8c040"
+    },
+    "loot": [
+      [
+        "minecraft:leather",
+        1,
+        2
+      ],
+      [
+        "minecraft:chicken",
+        0,
+        2,
+        true
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "crocodile",
+    "name": "Crocodile",
+    "entity": "terraintool:crocodile",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Crocodylus acutus, Mecistops",
+    "base": "crocodilian",
+    "scale": 1.1,
+    "health": 32,
+    "coat": {
+      "ramp": [
+        "#24241a",
+        "#383826",
+        "#4e4e32",
+        "#666440",
+        "#807e52"
+      ],
+      "belly": "#ded6b6",
+      "speckle": "#18180e",
+      "eye": "#d0b840"
+    },
+    "loot": [
+      [
+        "minecraft:leather",
+        1,
+        2
+      ],
+      [
+        "minecraft:chicken",
+        0,
+        2,
+        true
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "harbour_seal",
+    "name": "Harbour seal",
+    "entity": "terraintool:harbour_seal",
+    "category": "creature",
+    "group": [
+      2,
+      5
+    ],
+    "status": "new",
+    "real": "Phoca vitulina",
+    "base": "pinniped",
+    "scale": 0.85,
+    "health": 14,
+    "coat": {
+      "ramp": [
+        "#34363a",
+        "#52565a",
+        "#72767a",
+        "#92969a",
+        "#b8bcbe"
+      ],
+      "belly": "#c4c4c0",
+      "speckle": "#24262a"
+    },
+    "loot": [
+      [
+        "minecraft:leather",
+        0,
+        2
+      ],
+      [
+        "minecraft:cod",
+        0,
+        2,
+        true
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "walrus",
+    "name": "Walrus",
+    "entity": "terraintool:walrus",
+    "category": "creature",
+    "group": [
+      2,
+      6
+    ],
+    "status": "new",
+    "real": "Odobenus rosmarus",
+    "base": "pinniped",
+    "scale": 1.5,
+    "health": 40,
+    "show": [
+      "tusks"
+    ],
+    "coat": {
+      "ramp": [
+        "#54302a",
+        "#744638",
+        "#94604c",
+        "#ae7a62",
+        "#c8967c"
+      ],
+      "horn": "#eee6ce"
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        3,
+        true
+      ],
+      [
+        "minecraft:leather",
+        1,
+        2
+      ],
+      [
+        "minecraft:bone",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "sea_otter",
+    "name": "Sea otter",
+    "entity": "terraintool:sea_otter",
+    "category": "water_creature",
+    "group": [
+      1,
+      3
+    ],
+    "status": "new",
+    "real": "Enhydra lutris",
+    "base": "pinniped",
+    "scale": 0.5,
+    "health": 8,
+    "coat": {
+      "ramp": [
+        "#1a120c",
+        "#2a1c12",
+        "#3a281a",
+        "#4a3624",
+        "#644a34"
+      ],
+      "face": "#b4a48a"
+    },
+    "loot": [["minecraft:cod", 0, 2, true], ["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "manatee",
+    "name": "Manatee",
+    "entity": "terraintool:manatee",
+    "category": "water_creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Trichechus manatus",
+    "base": "pinniped",
+    "scale": 1.6,
+    "health": 30,
+    "coat": {
+      "ramp": [
+        "#363634",
+        "#4a4a46",
+        "#5e5e5a",
+        "#72726e",
+        "#888884"
+      ],
+      "belly": "#76766e"
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        1,
+        2,
+        true
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "flamingo",
+    "name": "Flamingo",
+    "entity": "terraintool:flamingo",
+    "category": "creature",
+    "group": [
+      4,
+      10
+    ],
+    "status": "new",
+    "real": "Phoenicopterus",
+    "base": "wader",
+    "scale": 1,
+    "health": 8,
+    "show": [
+      "crook"
+    ],
+    "coat": {
+      "ramp": [
+        "#c04866",
+        "#dc6c88",
+        "#ea8ea2",
+        "#f2aebe",
+        "#f8cad4"
+      ],
+      "neck": "#ee98ac",
+      "beak": "#ecdcd2",
+      "skin": "#e07c96"
+    },
+    "loot": [
+      [
+        "minecraft:chicken",
+        1,
+        1,
+        true
+      ],
+      [
+        "minecraft:feather",
+        1,
+        3
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "heron",
+    "name": "Heron",
+    "entity": "terraintool:heron",
+    "category": "creature",
+    "group": [
+      1,
+      2
+    ],
+    "status": "new",
+    "real": "Ardea",
+    "base": "wader",
+    "scale": 0.95,
+    "health": 6,
+    "coat": {
+      "ramp": [
+        "#464c54",
+        "#666e76",
+        "#868e96",
+        "#a4acb2",
+        "#c4cace"
+      ],
+      "neck": "#d6dada",
+      "beak": "#d4b454",
+      "skin": "#86866a"
+    },
+    "loot": [["minecraft:chicken", 0, 1, true], ["minecraft:feather", 1, 3]],
+    "built": true
+  },
+  {
+    "id": "forest_elephant",
+    "name": "Forest elephant",
+    "entity": "terraintool:forest_elephant",
+    "category": "creature",
+    "group": [
+      2,
+      4
+    ],
+    "status": "new",
+    "real": "Loxodonta cyclotis",
+    "base": "elephant",
+    "scale": 1.7,
+    "health": 70,
+    "coat": {
+      "ramp": [
+        "#262624",
+        "#363634",
+        "#4a4a46",
+        "#5e5e5a",
+        "#74746c"
+      ],
+      "horn": "#e6dabe",
+      "speckle": "#22221f"
+    },
+    "loot": [
+      [
+        "minecraft:beef",
+        2,
+        5,
+        true
+      ],
+      [
+        "minecraft:leather",
+        2,
+        4
+      ],
+      [
+        "minecraft:bone",
+        0,
+        2
+      ]
+    ],
+    "built": true
+  },
+  {
+    "id": "reef_shark",
+    "name": "Blacktip reef shark",
+    "entity": "terraintool:reef_shark",
+    "category": "water_creature",
+    "group": [1, 2],
+    "status": "new",
+    "real": "Carcharhinus melanopterus",
+    "base": "shark",
+    "scale": 0.9,
+    "health": 20,
+    "coat": { "ramp": ["#2e3438", "#454d52", "#5d666c", "#768086", "#8e989e"], "belly": "#e6e6de" },
+    "loot": [["minecraft:cod", 0, 2, true]],
+    "built": true
+  },
+  {
+    "id": "great_white_shark",
+    "name": "Great white shark",
+    "entity": "terraintool:great_white_shark",
+    "category": "water_creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Carcharodon carcharias",
+    "base": "shark",
+    "scale": 1.9,
+    "health": 40,
+    "coat": { "ramp": ["#353b40", "#4b5258", "#626a71", "#7b848c", "#949ea6"], "belly": "#f0f0ea" },
+    "loot": [["minecraft:cod", 1, 3, true], ["minecraft:bone", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "manta_ray",
+    "name": "Manta ray",
+    "entity": "terraintool:manta_ray",
+    "category": "water_creature",
+    "group": [1, 2],
+    "status": "new",
+    "real": "Mobula alfredi",
+    "base": "ray",
+    "scale": 2.0,
+    "health": 20,
+    "coat": { "ramp": ["#141618", "#1e2124", "#2a2e32", "#383d42", "#474d53"], "belly": "#e8e6e0" },
+    "loot": [["minecraft:cod", 0, 2, true]],
+    "built": true
+  },
+  {
+    "id": "stingray",
+    "name": "Southern stingray",
+    "entity": "terraintool:stingray",
+    "category": "water_creature",
+    "group": [1, 3],
+    "status": "new",
+    "real": "Hypanus americanus, Dasyatis pastinaca",
+    "base": "ray",
+    "scale": 0.8,
+    "health": 10,
+    "coat": { "ramp": ["#4a3e30", "#5e4f3c", "#73614a", "#8a7559", "#a08a6b"], "belly": "#e4dccb" },
+    "loot": [["minecraft:cod", 0, 1, true]],
+    "built": true
+  },
+  {
+    "id": "rattlesnake",
+    "name": "Rattlesnake",
+    "entity": "terraintool:rattlesnake",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Crotalus",
+    "base": "snake",
+    "scale": 0.9,
+    "health": 6,
+    "show": ["venom"],
+    "coat": { "ramp": ["#5a4a34", "#77634a", "#937c5c", "#ad9570", "#c4ad86"], "belly": "#d8ccb0", "speckle": "#3a2c1e" },
+    "loot": [["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "adder",
+    "name": "Adder",
+    "entity": "terraintool:adder",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Vipera berus",
+    "base": "snake",
+    "scale": 0.7,
+    "health": 6,
+    "show": ["venom"],
+    "coat": { "ramp": ["#4a4a46", "#62615b", "#7a7870", "#928f85", "#a8a598"], "belly": "#3a3a38", "speckle": "#141414" },
+    "loot": [["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "rock_python",
+    "name": "Rock python",
+    "entity": "terraintool:rock_python",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Python sebae, Python bivittatus",
+    "base": "snake",
+    "scale": 1.8,
+    "health": 16,
+    "coat": { "ramp": ["#3e3220", "#56452c", "#6e5a3a", "#87704a", "#9e865c"], "belly": "#d6caa8", "speckle": "#22180e" },
+    "loot": [["minecraft:leather", 1, 2]],
+    "built": true
+  },
+  {
+    "id": "chuckwalla",
+    "name": "Chuckwalla",
+    "entity": "terraintool:chuckwalla",
+    "category": "creature",
+    "group": [1, 3],
+    "status": "new",
+    "real": "Sauromalus ater",
+    "base": "lizard",
+    "scale": 0.9,
+    "health": 6,
+    "coat": { "ramp": ["#1e1c1a", "#2e2a26", "#423c36", "#5a5048", "#76685c"], "belly": "#8a7c6c", "speckle": "#a0542a" },
+    "loot": [["minecraft:leather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "nile_monitor",
+    "name": "Nile monitor",
+    "entity": "terraintool:nile_monitor",
+    "category": "creature",
+    "group": [1, 2],
+    "status": "new",
+    "real": "Varanus niloticus",
+    "base": "lizard",
+    "scale": 1.7,
+    "health": 14,
+    "coat": { "ramp": ["#262818", "#363a22", "#4a4e2e", "#5e623a", "#747848"], "belly": "#c8c08a", "speckle": "#c8b448" },
+    "loot": [["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "wall_lizard",
+    "name": "Wall lizard",
+    "entity": "terraintool:wall_lizard",
+    "category": "creature",
+    "group": [2, 4],
+    "status": "new",
+    "real": "Podarcis",
+    "base": "lizard",
+    "scale": 0.5,
+    "health": 3,
+    "coat": { "ramp": ["#2e3a20", "#41522c", "#566a38", "#6c8246", "#859a58"], "belly": "#d8d2a8", "speckle": "#141810" },
+    "loot": [],
+    "built": true
+  },
+  {
+    "id": "beaver",
+    "name": "Beaver",
+    "entity": "terraintool:beaver",
+    "category": "creature",
+    "group": [1, 3],
+    "status": "new",
+    "real": "Castor canadensis, Castor fiber",
+    "base": "beaver",
+    "scale": 1.0,
+    "health": 12,
+    "coat": { "ramp": ["#24170e", "#342216", "#462e1e", "#5a3c28", "#6e4c34"], "belly": "#7a5a40", "horn": "#e07a1e" },
+    "loot": [["minecraft:leather", 0, 2]],
+    "built": true
+  },
+  {
+    "id": "golden_eagle",
+    "name": "Golden eagle",
+    "entity": "terraintool:golden_eagle",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Aquila chrysaetos",
+    "base": "raptor",
+    "scale": 1.3,
+    "health": 14,
+    "coat": { "ramp": ["#2a1a0e", "#3e2816", "#55381e", "#6e4a2a", "#8a6038"], "belly": "#4a3018", "beak": "#d8b040" },
+    "loot": [["minecraft:feather", 1, 3]],
+    "built": true
+  },
+  {
+    "id": "bald_eagle",
+    "name": "Bald eagle",
+    "entity": "terraintool:bald_eagle",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Haliaeetus leucocephalus",
+    "base": "raptor",
+    "scale": 1.3,
+    "health": 14,
+    "coat": { "ramp": ["#20160e", "#2e2014", "#3e2c1c", "#4e3824", "#60462e"], "belly": "#2e2014", "face": "#f2f0ea", "beak": "#e8c030" },
+    "loot": [["minecraft:feather", 1, 3]],
+    "built": true
+  },
+  {
+    "id": "andean_condor",
+    "name": "Andean condor",
+    "entity": "terraintool:andean_condor",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Vultur gryphus",
+    "base": "raptor",
+    "scale": 1.7,
+    "health": 16,
+    "coat": { "ramp": ["#0e0e10", "#18181a", "#222226", "#2e2e32", "#3c3c42"], "belly": "#1a1a1c", "face": "#b06a5a", "beak": "#d8cfc0" },
+    "loot": [["minecraft:feather", 2, 4]],
+    "built": true
+  },
+  {
+    "id": "osprey",
+    "name": "Osprey",
+    "entity": "terraintool:osprey",
+    "category": "creature",
+    "group": [1, 1],
+    "status": "new",
+    "real": "Pandion haliaetus",
+    "base": "raptor",
+    "scale": 1.0,
+    "health": 10,
+    "coat": { "ramp": ["#2e2418", "#42342a", "#58483a", "#d8d2c6", "#ece8e0"], "belly": "#f0ece4", "beak": "#2a2a2a" },
+    "loot": [["minecraft:feather", 1, 2]],
+    "built": true
+  },
+  {
+    "id": "robin",
+    "name": "European robin",
+    "entity": "terraintool:robin",
+    "category": "creature",
+    "group": [2, 4],
+    "status": "new",
+    "real": "Erithacus rubecula",
+    "base": "songbird",
+    "scale": 0.6,
+    "health": 3,
+    "coat": { "ramp": ["#4e4232", "#625440", "#76664e", "#8a785e", "#9e8c70"], "belly": "#d8743a", "beak": "#2a2420" },
+    "loot": [["minecraft:feather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "bee_eater",
+    "name": "Bee-eater",
+    "entity": "terraintool:bee_eater",
+    "category": "creature",
+    "group": [2, 5],
+    "status": "new",
+    "real": "Merops apiaster",
+    "base": "songbird",
+    "scale": 0.7,
+    "health": 3,
+    "coat": { "ramp": ["#7a4a1a", "#9a6224", "#c8a032", "#3aa0a0", "#3cb8c0"], "belly": "#46b8c4", "face": "#e8d040", "beak": "#1a1a1a" },
+    "loot": [["minecraft:feather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "mountain_bluebird",
+    "name": "Mountain bluebird",
+    "entity": "terraintool:mountain_bluebird",
+    "category": "creature",
+    "group": [2, 4],
+    "status": "new",
+    "real": "Sialia currucoides",
+    "base": "songbird",
+    "scale": 0.6,
+    "health": 3,
+    "coat": { "ramp": ["#2e6aa8", "#3a7cbc", "#4c90cc", "#62a4da", "#7cb8e6"], "belly": "#b8d4ec", "beak": "#1c1c1c" },
+    "loot": [["minecraft:feather", 0, 1]],
+    "built": true
+  },
+  {
+    "id": "sunbird",
+    "name": "Sunbird",
+    "entity": "terraintool:sunbird",
+    "category": "creature",
+    "group": [2, 4],
+    "status": "new",
+    "real": "Cinnyris",
+    "base": "songbird",
+    "scale": 0.5,
+    "health": 2,
+    "coat": { "ramp": ["#14402a", "#1c5a38", "#247448", "#2e8e58", "#3aa86a"], "belly": "#c0303a", "beak": "#141414" },
+    "loot": [["minecraft:feather", 0, 1]],
+    "built": true
+  }
+]

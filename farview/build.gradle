@@ -1,0 +1,79 @@
+// Sprez's Far View, against vanilla Minecraft: everything but the loaders' entry points and hooks
+// (FarPlatform and FarEvents say what they provide). The loaders' projects, fabric/ and neoforge/,
+// compile these sources and resources into their own jars (build/libs/sprezfarview-<version>+<minecraft>-<loader>.jar):
+// `gradlew :farview-fabric:build :farview-neoforge:build` in mod/. Subprojects of SRTG's build
+// (mod/settings.gradle), and a mod of their own.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev'
+}
+
+version = "1.2.0"
+group = "net.sprezmods"
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+}
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = rootProject.java_version as int
+}
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'Sponge'
+		url = 'https://repo.spongepowered.org/repository/maven-public'
+		content { includeGroupAndSubgroups 'org.spongepowered' }
+	}
+}
+
+// The development harness (src/dev: FarDev), which the loaders' dev clients run and no jar holds.
+// Compiled here too, against the far view itself, so a change that breaks it shows without
+// starting a game.
+sourceSets {
+	dev {
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+// The far view's code for Iris 1.12 (src/iris12; mod/build.gradle says why it is apart).
+rootProject.addIris12(project, 'src/iris12/java')
+
+neoForge {
+	neoFormVersion = rootProject.neo_form_version
+	accessTransformers.from('accesstransformer.cfg')
+	// The tests see Minecraft and its libraries as the far view's own classes do.
+	addModdingDependenciesTo(sourceSets.test)
+}
+
+// (Checked with the rest: `gradlew check` compiles the harness.)
+tasks.named('check') {
+	dependsOn tasks.named('devClasses')
+}
+
+dependencies {
+	compileOnly 'org.spongepowered:mixin:0.8.7'
+	// Mixin's opcodes (a field read's target).
+	compileOnly 'org.ow2.asm:asm:9.8'
+	// And its class nodes, which a mixin configuration's plugin is handed (DevMixins).
+	compileOnly 'org.ow2.asm:asm-tree:9.8'
+	// Iris, to draw through a shader pack's far-terrain programs (IrisFar*, loaded only when it is
+	// installed), and Sodium's config API, for the settings page (FarSodiumOptions, called only by
+	// Sodium): their Fabric jars (their classes are the same on every loader).
+	compileOnly rootProject.compileMods.iris
+	compileOnly rootProject.compileMods.sodium
+
+	// The tests (src/test): JUnit, run by `gradlew test` in mod/.
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	// Run in the build folder: Minecraft's logging, on the tests' classpath, writes logs/ where it runs.
+	workingDir = layout.buildDirectory.dir('test-run').get().asFile
+	doFirst { workingDir.mkdirs() }
+}

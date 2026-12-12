@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/sea_beet"
+      },
+      {
+        "model": "terraintool:block/sea_beet",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/sea_beet",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/sea_beet",
+        "y": 270
+      }
+    ]
+  }
+}

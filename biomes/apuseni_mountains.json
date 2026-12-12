@@ -1,0 +1,279 @@
+{
+  "name": "Apuseni Mountains",
+  "group": "Natural Wonders",
+  "description": "Forested limestone uplands cut by narrow gorges with grey ledged walls, sinkhole ponds in high meadows, beech below and spruce above.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): The Apuseni Mountains, Romania",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Apuseni Mountains",
+    "landform": "plateau",
+    "inputs": {
+      "relief_m": 110,
+      "valley_spacing_m": 700,
+      "hardness": 0.6,
+      "volcanism": 0,
+      "glaciation": 0,
+      "temperature_c": 7,
+      "precipitation_mm": 1200,
+      "wind_deg": 270,
+      "water_table": 0.5,
+      "smoothness": 0.6
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 40,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 2.5,
+      "sea_cliffs": 1,
+      "snowline_c": -3,
+      "soil_depth": 3,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 1,
+      "lake_density": 0.4,
+      "lake_size_m": 150,
+      "source_lakes": 0.3,
+      "river_lakes": 0
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.65,
+      "spacing_m": 6,
+      "clearings": 0.4,
+      "size": 1,
+      "height_0": 1,
+      "height_20": 1,
+      "height_40": 0.95,
+      "height_60": 0.9,
+      "height_80": 0.85,
+      "height_100": 0.8
+    },
+    "trees": [
+      {
+        "species": "european_beech",
+        "share": 0.45
+      },
+      {
+        "species": "norway_spruce",
+        "share": 0.35
+      },
+      {
+        "species": "sessile_oak",
+        "share": 0.1
+      },
+      {
+        "species": "downy_birch",
+        "share": 0.05
+      }
+    ],
+    "ground": {
+      "cover": 0.9,
+      "patchiness": 0.5,
+      "patch_m": 9
+    },
+    "plants": [
+      {
+        "plant": "meadow_grass",
+        "share": 0.3
+      },
+      {
+        "plant": "tall_meadow_grass",
+        "share": 0.1
+      },
+      {
+        "plant": "wildflowers",
+        "share": 0.08
+      },
+      {
+        "plant": "buttercups",
+        "share": 0.05
+      },
+      {
+        "plant": "daisies",
+        "share": 0.05
+      },
+      {
+        "plant": "fern",
+        "share": 0.08
+      },
+      {
+        "plant": "moss_carpet",
+        "share": 0.05
+      },
+      {
+        "plant": "leaf_litter",
+        "share": 0.05
+      },
+      {
+        "plant": "wood_anemone",
+        "share": 0.03
+      },
+      {
+        "plant": "wild_carrot",
+        "share": 0.005
+      }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "plateau": {
+      "height_m": 65,
+      "floor_m": 30,
+      "talus": 0.25,
+      "ledges": 1,
+      "amphitheatres": 0.45,
+      "pillars": 0.08,
+      "rock": 2,
+      "green": 0.5,
+      "coast": 0.8
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0.9,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0.3
+    },
+    "fauna": [
+      {
+        "animal": "grouse",
+        "weight": 3
+      },
+      {
+        "animal": "pheasant",
+        "weight": 2
+      },
+      {
+        "animal": "red_deer",
+        "weight": 5
+      },
+      {
+        "animal": "roe_deer",
+        "weight": 4
+      },
+      {
+        "animal": "wild_boar",
+        "weight": 5
+      },
+      {
+        "animal": "chamois",
+        "weight": 2
+      },
+      {
+        "animal": "brown_bear",
+        "weight": 2
+      },
+      {
+        "animal": "wolf",
+        "weight": 3
+      },
+      {
+        "animal": "lynx",
+        "weight": 1
+      },
+      {
+        "animal": "fox",
+        "weight": 5
+      },
+      {
+        "animal": "rabbit",
+        "weight": 4
+      },
+      {
+        "animal": "sheep",
+        "weight": 4
+      },
+      {
+        "animal": "cow",
+        "weight": 2
+      },
+      {
+        "animal": "salmon",
+        "weight": 5
+      },
+      {
+        "animal": "adder",
+        "weight": 1
+      },
+      {
+        "animal": "golden_eagle",
+        "weight": 1
+      },
+      {
+        "animal": "robin",
+        "weight": 2
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0x9f5816db96a35276",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.5,
+    "coast_shape": 0.5,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 40
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.4,
+      0.6
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ],
+    "plateau.height_m": [
+      50,
+      80
+    ]
+  },
+  "seed": 514034188
+}

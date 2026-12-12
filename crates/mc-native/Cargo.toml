@@ -1,0 +1,24 @@
+[package]
+name = "mc-native"
+version = "0.1.0"
+description = "The Minecraft mod's world generator: terrain-core's world of continents as chunks, behind a C ABI the mod calls through Java's foreign function API"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "terrain_native"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+terrain-core = { path = "../terrain-core" }
+mc-export = { path = "../mc-export" }
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Java's native interface (src/jni.rs), for the mod on Minecraft 1.21.1 and 1.20.1 (Java 21 and 17,
+# whose foreign function API isn't final or isn't there). On by default: one library serves every branch.
+jni = { version = "0.21", default-features = false, optional = true }
+
+[features]
+default = ["jni"]

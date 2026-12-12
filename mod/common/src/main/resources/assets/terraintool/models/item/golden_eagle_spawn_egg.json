@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "terraintool:item/golden_eagle_spawn_egg"
+  }
+}

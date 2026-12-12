@@ -1,0 +1,262 @@
+{
+  "name": "Lena Pillars",
+  "group": "Natural Wonders",
+  "description": "Ranks of grey stone pillars and towers lining the banks of a broad, slow river for mile after mile, the larch taiga running back from their tops.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): The Lena Pillars on the Lena River, Siberia",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Lena Pillars",
+    "landform": "plateau",
+    "inputs": {
+      "relief_m": 50,
+      "valley_spacing_m": 2000,
+      "hardness": 0.6,
+      "volcanism": 0,
+      "glaciation": 0,
+      "temperature_c": -6,
+      "precipitation_mm": 600,
+      "wind_deg": 270,
+      "water_table": 0.7,
+      "smoothness": 0.8
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 40,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.5,
+      "river_area_km2": 0.3,
+      "river_width": 10,
+      "sea_cliffs": 1,
+      "snowline_c": -15,
+      "soil_depth": 2,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 0.8,
+      "lake_density": 0.5,
+      "lake_size_m": 300,
+      "source_lakes": 0.2,
+      "river_lakes": 0
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.55,
+      "spacing_m": 6,
+      "clearings": 0.35,
+      "size": 1
+    },
+    "trees": [
+      {
+        "species": "dahurian_larch",
+        "share": 0.6
+      },
+      {
+        "species": "scots_pine",
+        "share": 0.2
+      },
+      {
+        "species": "paper_birch",
+        "share": 0.15
+      },
+      {
+        "species": "black_spruce",
+        "share": 0.05
+      }
+    ],
+    "ground": {
+      "cover": 0.85,
+      "patchiness": 0.5,
+      "patch_m": 10
+    },
+    "plants": [
+      {
+        "plant": "moss_carpet",
+        "share": 0.15
+      },
+      {
+        "plant": "bilberry",
+        "share": 0.12
+      },
+      {
+        "plant": "cotton_grass",
+        "share": 0.06
+      },
+      {
+        "plant": "sedge",
+        "share": 0.08
+      },
+      {
+        "plant": "short_grass",
+        "share": 0.12
+      },
+      {
+        "plant": "fern",
+        "share": 0.05
+      },
+      {
+        "plant": "leaf_litter",
+        "share": 0.05
+      },
+      {
+        "plant": "lingonberry",
+        "share": 0.15
+      },
+      {
+        "plant": "reindeer_lichen",
+        "share": 0.15
+      },
+      {
+        "plant": "meadow_grass",
+        "share": 0.12
+      },
+      { "plant": "sweet_berry_bush", "share": 0.015 }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "plateau": {
+      "height_m": 90,
+      "floor_m": 500,
+      "talus": 0.4,
+      "ledges": 0,
+      "amphitheatres": 0.3,
+      "pillars": 0.75,
+      "rock": 2,
+      "green": 0.25,
+      "coast": 0.5
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0.2,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0
+    },
+    "fauna": [
+      {
+        "animal": "grouse",
+        "weight": 3
+      },
+      {
+        "animal": "wild_duck",
+        "weight": 3
+      },
+      {
+        "animal": "reindeer",
+        "weight": 5
+      },
+      {
+        "animal": "moose",
+        "weight": 3
+      },
+      {
+        "animal": "roe_deer",
+        "weight": 2
+      },
+      {
+        "animal": "horse",
+        "weight": 3
+      },
+      {
+        "animal": "brown_bear",
+        "weight": 2
+      },
+      {
+        "animal": "wolf",
+        "weight": 3
+      },
+      {
+        "animal": "lynx",
+        "weight": 1
+      },
+      {
+        "animal": "fox",
+        "weight": 5
+      },
+      {
+        "animal": "rabbit",
+        "weight": 4
+      },
+      {
+        "animal": "capercaillie",
+        "weight": 3
+      },
+      {
+        "animal": "salmon",
+        "weight": 8
+      },
+      {
+        "animal": "beaver",
+        "weight": 2
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0x3c3b5a43c4dab766",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.55,
+    "coast_shape": 0.4,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 60
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.45,
+      0.65
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ],
+    "plateau.height_m": [
+      70,
+      110
+    ]
+  },
+  "seed": 953533660
+}

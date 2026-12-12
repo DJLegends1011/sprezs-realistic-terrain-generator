@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/lupine"
+      },
+      {
+        "model": "terraintool:block/lupine",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/lupine",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/lupine",
+        "y": 270
+      }
+    ]
+  }
+}

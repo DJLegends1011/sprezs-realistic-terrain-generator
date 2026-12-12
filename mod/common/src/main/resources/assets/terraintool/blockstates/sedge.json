@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/sedge"
+      },
+      {
+        "model": "terraintool:block/sedge",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/sedge",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/sedge",
+        "y": 270
+      }
+    ]
+  }
+}

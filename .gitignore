@@ -1,0 +1,50 @@
+/target
+node_modules/
+/tuner/dist
+*.log
+
+# Raw continent screenshots (resized copies go into the mod)
+/showcase/*.png
+/showcase/*.jpg
+
+# Python caches
+__pycache__/
+
+# Editors and systems
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local settings of the agents and tools people use here: they hold paths on the computer they
+# were made on, and sometimes keys.
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.env
+.env.*
+
+# Python virtual environments
+.venv/
+venv/
+
+# Other editors' project files and output
+bin/
+.classpath
+.project
+.settings/
+*.code-workspace
+.fleet/
+.zed/
+.gradle/
+
+# What a game or a build leaves behind (jars and zips are built, never committed)
+crash-reports/
+saves/
+screenshots/
+*.hprof
+hs_err_pid*
+*.jar
+!mod/gradle/wrapper/gradle-wrapper.jar
+*.zip

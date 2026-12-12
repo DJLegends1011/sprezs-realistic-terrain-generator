@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/heather"
+      },
+      {
+        "model": "terraintool:block/heather",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/heather",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/heather",
+        "y": 270
+      }
+    ]
+  }
+}

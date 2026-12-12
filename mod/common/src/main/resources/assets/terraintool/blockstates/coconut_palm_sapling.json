@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "terraintool:block/coconut_palm_sapling"
+    },
+    "stage=1": {
+      "model": "terraintool:block/coconut_palm_sapling"
+    }
+  }
+}

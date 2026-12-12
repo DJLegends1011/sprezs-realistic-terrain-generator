@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "terraintool:item/capercaillie_spawn_egg"
+  }
+}

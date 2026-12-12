@@ -1,0 +1,14 @@
+{
+  "key.sprezfarview.tuning": "Far View Tuning",
+  "key.sprezfarview.flip": "Far View A/B",
+  "options.sprezfarview.header": "Far View",
+  "options.sprezfarview": "Far View",
+  "options.sprezfarview.tooltip": "The land past your render distance, out to the horizon, drawn from the world's generator. Singleplayer worlds; off while Distant Horizons is installed.",
+  "options.sprezfarview.quality": "Far View Quality",
+  "options.sprezfarview.quality.potato": "Potato",
+  "options.sprezfarview.quality.low": "Low",
+  "options.sprezfarview.quality.medium": "Medium",
+  "options.sprezfarview.quality.high": "High",
+  "options.sprezfarview.quality.ultra": "Ultra",
+  "options.sprezfarview.quality.custom": "Custom"
+}

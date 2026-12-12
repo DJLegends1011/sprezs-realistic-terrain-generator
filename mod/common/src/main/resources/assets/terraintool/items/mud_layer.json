@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "terraintool:block/mud_layer_height8"
+  }
+}

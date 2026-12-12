@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/bush"
+      },
+      {
+        "model": "terraintool:block/bush",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/bush",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/bush",
+        "y": 270
+      }
+    ]
+  }
+}

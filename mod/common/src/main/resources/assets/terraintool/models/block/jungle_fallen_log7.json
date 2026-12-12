@@ -1,0 +1,8 @@
+{
+  "parent": "terraintool:block/template_fallen_log7",
+  "textures": {
+    "bark": "minecraft:block/jungle_log",
+    "end": "minecraft:block/jungle_log_top",
+    "particle": "minecraft:block/jungle_log"
+  }
+}

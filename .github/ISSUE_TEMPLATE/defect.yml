@@ -1,0 +1,68 @@
+name: Defect
+description: Something is broken or looks wrong
+type: Defect
+body:
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Which mod?
+      options:
+        - Sprez's Realistic Terrain Generator (SRTG)
+        - Sprez's Far View
+        - Both, or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect to happen? Screenshots help a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I see it myself?
+      description: The steps, if you know them. If it's about the land, please give the seed, the coordinates and what you chose on the Customize screen.
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: "26.3"
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options:
+        - Fabric
+        - NeoForge
+        - Forge
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: SRTG and Far View versions
+      description: As your mods folder or launcher shows them. Say if you don't have one of them installed.
+      placeholder: SRTG 1.0.0, Far View 1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods and shader packs
+      description: Does it still happen with only SRTG and Far View (and Fabric API, on Fabric) installed?
+  - type: textarea
+    id: far
+    attributes:
+      label: For Far View
+      description: "Your graphics card and its driver version, your Far View quality setting, any shader pack, and whether you were in singleplayer or on a server (and if so, whether the server has Far View too)."
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag in logs/latest.log, or the crash report. Have a look through it first, because it has your computer's user name in it.

@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_branch_east3",
+  "textures": {
+    "bark": "minecraft:block/dark_oak_log",
+    "particle": "minecraft:block/dark_oak_log"
+  }
+}

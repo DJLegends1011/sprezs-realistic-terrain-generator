@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_foliage_broad_2",
+  "textures": {
+    "leaves": "terraintool:block/foliage_hawthorn",
+    "particle": "terraintool:block/foliage_hawthorn"
+  }
+}

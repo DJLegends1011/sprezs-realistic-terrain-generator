@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.terraintool.neoforge.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "FireBlockInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

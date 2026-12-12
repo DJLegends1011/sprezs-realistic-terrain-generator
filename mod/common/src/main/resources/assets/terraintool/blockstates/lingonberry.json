@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/lingonberry"
+      },
+      {
+        "model": "terraintool:block/lingonberry",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/lingonberry",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/lingonberry",
+        "y": 270
+      }
+    ]
+  }
+}

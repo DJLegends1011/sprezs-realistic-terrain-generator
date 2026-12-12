@@ -1,0 +1,9 @@
+# Text is kept with LF line endings in the repository, whatever a checkout has.
+* text=auto
+
+# Shell scripts run in Linux (WSL included): keep their line endings LF on every checkout.
+*.sh text eol=lf
+
+# The licence texts stay byte for byte as the Free Software Foundation publishes them.
+COPYING text eol=lf
+COPYING.LESSER text eol=lf

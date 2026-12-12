@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "half=lower": [
+      {
+        "model": "terraintool:block/tall_meadow_grass_0"
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_0",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_0",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_0",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_1"
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_1",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_1",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_1",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_2"
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_2",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_2",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/tall_meadow_grass_2",
+        "y": 270
+      }
+    ],
+    "half=upper": {
+      "model": "terraintool:block/tall_meadow_grass_upper"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "stage=0": {
+      "model": "terraintool:block/gumbo_limbo_sapling"
+    },
+    "stage=1": {
+      "model": "terraintool:block/gumbo_limbo_sapling"
+    }
+  }
+}

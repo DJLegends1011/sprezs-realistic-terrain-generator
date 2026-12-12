@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "dev.terraintool.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "SpawnPlacementsInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

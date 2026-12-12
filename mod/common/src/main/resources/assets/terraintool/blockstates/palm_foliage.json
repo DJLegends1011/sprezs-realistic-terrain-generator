@@ -1,0 +1,59 @@
+{
+  "variants": {
+    "facing=east": [
+      {
+        "model": "terraintool:block/palm_foliage_frond_0"
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_1"
+      }
+    ],
+    "facing=south": [
+      {
+        "model": "terraintool:block/palm_foliage_frond_0",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_1",
+        "y": 90
+      }
+    ],
+    "facing=west": [
+      {
+        "model": "terraintool:block/palm_foliage_frond_0",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_1",
+        "y": 180
+      }
+    ],
+    "facing=north": [
+      {
+        "model": "terraintool:block/palm_foliage_frond_0",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_1",
+        "y": 270
+      }
+    ],
+    "facing=up": [
+      {
+        "model": "terraintool:block/palm_foliage_frond_up_0"
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_up_0",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_up_0",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/palm_foliage_frond_up_0",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,6 @@
+# How `cargo fmt` lays out the Rust in this repository (the automated checks run `cargo fmt --check`).
+#
+# The generator is dense numeric code: 120 columns, and anything that fits on a line stays on one,
+# rather than rustfmt's default of breaking struct literals, calls and chains well before the edge.
+max_width = 120
+use_small_heuristics = "Max"

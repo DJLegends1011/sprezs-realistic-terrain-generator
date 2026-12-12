@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_foliage_broad_0",
+  "textures": {
+    "leaves": "terraintool:block/foliage_beech",
+    "particle": "terraintool:block/foliage_beech"
+  }
+}

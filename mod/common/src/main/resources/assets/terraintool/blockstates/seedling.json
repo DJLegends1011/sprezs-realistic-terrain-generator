@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/seedling"
+      },
+      {
+        "model": "terraintool:block/seedling",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/seedling",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/seedling",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/poppies"
+      },
+      {
+        "model": "terraintool:block/poppies",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/poppies",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/poppies",
+        "y": 270
+      }
+    ]
+  }
+}

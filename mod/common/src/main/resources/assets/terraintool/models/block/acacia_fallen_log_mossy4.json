@@ -1,0 +1,9 @@
+{
+  "parent": "terraintool:block/template_fallen_log_mossy4",
+  "textures": {
+    "bark": "minecraft:block/acacia_log",
+    "end": "minecraft:block/acacia_log_top",
+    "particle": "minecraft:block/acacia_log",
+    "moss": "minecraft:block/moss_block"
+  }
+}

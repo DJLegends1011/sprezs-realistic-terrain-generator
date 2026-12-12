@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_branch_core_y2",
+  "textures": {
+    "bark": "minecraft:block/jungle_log",
+    "particle": "minecraft:block/jungle_log"
+  }
+}

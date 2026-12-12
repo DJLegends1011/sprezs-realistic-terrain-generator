@@ -1,0 +1,116 @@
+// SRTG for Fabric: common/'s sources and resources, with Fabric's entry points and hooks
+// (dev.terraintool.fabric). build/libs/srtg-<version>+26.3-fabric.jar.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+base {
+	archivesName = 'srtg'
+}
+
+// (The far view's project first: its development harness's classes are named below.)
+evaluationDependsOn(':farview-fabric')
+// The dev clients have Sprez's Far View too, unless -Pno_farview leaves it out: SRTG alone, as many play it.
+def withFarView = !rootProject.hasProperty('no_farview')
+
+sourceSets {
+	main {
+		java.srcDir '../common/src/main/java'
+		resources.srcDir '../common/src/main/resources'
+		// Human-made art, laid out as in the jar (docs/ART.md): the generators leave its files to it.
+		resources.srcDir '../../art'
+		// Of it, only art goes in (the mod's textures, models, blockstates and sounds) and its
+		// credits: a pull request's "art" could otherwise slip a data pack function or code into
+		// every jar.
+		def art = file('../../art').canonicalPath + File.separator
+		resources.exclude { FileTreeElement f ->
+			!f.directory && f.file.canonicalPath.startsWith(art) && !(f.relativePath.pathString ==~
+					/CREDITS\.md|assets\/terraintool\/(textures|models|blockstates|sounds)\/[a-z0-9_\/.-]+\.(png|png\.mcmeta|json|ogg)/)
+		}
+	}
+	// The development harnesses (common's and Fabric's own, which read Sprez's Far View): part
+	// of the mod in the dev clients below, and in no jar.
+	dev {
+		java.srcDir '../common/src/dev/java'
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+loom {
+	runs {
+		// The game directory stays mod/run (Far View's build and the tools read its mods folder).
+		client {
+			client()
+			configName = 'Fabric Client'
+			runDir '../run'
+			// With the development harnesses (they start when asked to: -Dterraintool.devshots).
+			source sourceSets.dev
+			// The dev client saves a screenshot for each "VIEW name" a test datapack announces (DevShots).
+			vmArg '-Dterraintool.devshots=true'
+			// Where chunk generation's time goes (world/Profile.java, printed by DevPerf).
+			vmArg '-Dterraintool.profile=true'
+		}
+		server {
+			server()
+			configName = 'Fabric Server'
+			runDir '../run-server'
+		}
+		// The far-view benchmark's client (tools/bench.py): a game directory of its own with no
+		// mods folder of its own; the harness picks the mods for each run (Distant Horizons, Voxy
+		// or neither) with -Dfabric.addMods.
+		bench {
+			inherit client
+			configName = 'Bench Client'
+			runDir '../run-bench'
+			vmArg '-Dterraintool.devshots=true'
+			vmArg '-Dterraintool.profile=true'
+		}
+	}
+
+	mods {
+		'terraintool' {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.dev
+		}
+		// Sprez's Far View (../farview), in the dev clients beside it.
+		if (withFarView) {
+			'sprezfarview' {
+				sourceSet 'main', ':farview-fabric'
+				sourceSet 'dev', ':farview-fabric'
+			}
+		}
+	}
+}
+
+dependencies {
+	compileOnly rootProject.compileMods.distantHorizons
+	compileOnly rootProject.compileMods.iris
+	// Sprez's Far View (../farview), a mod of its own: SRTG offers it the continents' far ground
+	// where it is installed (ContinentsFarSource).
+	compileOnly project(':farview-fabric')
+	if (withFarView) {
+		runtimeOnly project(':farview-fabric')
+		// Its development harness, in the dev clients with SRTG's own.
+		devRuntimeOnly rootProject.project(':farview-fabric').sourceSets.dev.output
+	}
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	// The terrain generator for each platform (rootProject.natives), loaded through the foreign
+	// function API (dev.terraintool.world.Native).
+	rootProject.bundleNatives(it)
+	rootProject.bundleLicence(it, true)
+	filesMatching('fabric.mod.json') {
+		expand 'version': version
+	}
+}
+
+jar {
+	archiveClassifier = 'fabric'
+}

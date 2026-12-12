@@ -1,0 +1,81 @@
+// Sprez's Far View for NeoForge: ../src's sources and resources (the far view itself), with
+// NeoForge's entry point and hooks (net.sprezmods.farview.neoforge). build/libs/sprezfarview-<version>+26.3-neoforge.jar:
+// `gradlew :farview-neoforge:build` in mod/.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev'
+}
+
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.3).
+evaluationDependsOn(':farview')
+version = "${project(':farview').version}+${rootProject.minecraft_version}"
+group = "net.sprezmods"
+
+base {
+	archivesName = "sprezfarview"
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+}
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = rootProject.java_version as int
+}
+
+repositories {
+	mavenCentral()
+}
+
+sourceSets {
+	main {
+		java.srcDir '../src/main/java'
+		resources.srcDir '../src/main/resources'
+	}
+	// The development harness (FarDev): part of the mod in the dev client, and in no jar.
+	dev {
+		java.srcDir '../src/dev/java'
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+// The far view's code for Iris 1.12 (../src/iris12; mod/build.gradle says why it is apart).
+rootProject.addIris12(project, '../src/iris12/java')
+
+neoForge {
+	version = rootProject.neoforge_version
+	runs {
+		// The far view's own dev client on NeoForge, without SRTG (game directory farview/neoforge/run).
+		farviewClient {
+			client()
+			gameDirectory = project.file('run')
+			sourceSet = sourceSets.dev
+		}
+	}
+	mods {
+		sprezfarview {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.dev
+		}
+	}
+}
+
+dependencies {
+	compileOnly rootProject.compileMods.iris
+	compileOnly rootProject.compileMods.sodium
+}
+
+processResources {
+	// The licence's texts (mod/build.gradle).
+	rootProject.bundleLicence(it, false)
+	def version = project.version
+	inputs.property 'version', version
+	filesMatching('META-INF/neoforge.mods.toml') {
+		expand 'version': version
+	}
+}
+
+jar {
+	archiveClassifier = 'neoforge'
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/wood_anemone"
+      },
+      {
+        "model": "terraintool:block/wood_anemone",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/wood_anemone",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/wood_anemone",
+        "y": 270
+      }
+    ]
+  }
+}

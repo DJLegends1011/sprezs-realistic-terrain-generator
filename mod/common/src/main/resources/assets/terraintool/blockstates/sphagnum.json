@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/sphagnum"
+      },
+      {
+        "model": "terraintool:block/sphagnum",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/sphagnum",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/sphagnum",
+        "y": 270
+      }
+    ]
+  }
+}

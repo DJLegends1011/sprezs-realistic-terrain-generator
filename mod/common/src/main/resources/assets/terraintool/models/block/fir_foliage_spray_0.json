@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_foliage_spray_0",
+  "textures": {
+    "leaves": "terraintool:block/foliage_fir",
+    "particle": "terraintool:block/foliage_fir"
+  }
+}

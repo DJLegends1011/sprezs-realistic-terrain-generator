@@ -1,0 +1,320 @@
+{
+  "name": "Lake Country",
+  "description": "Finland or the Canadian Shield: low hills of ice-scoured granite, more lake than land in places, pine and spruce with birch and aspen, heather, bilberry and lupines, lily pads in the bays.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "a starting point",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Lake Country",
+    "landform": "ranges",
+    "inputs": {
+      "relief_m": 70,
+      "valley_spacing_m": 550,
+      "hardness": 0.85,
+      "volcanism": 0,
+      "glaciation": 0.95,
+      "temperature_c": 5.5,
+      "precipitation_mm": 750,
+      "wind_deg": 270,
+      "water_table": 0.5,
+      "smoothness": 0.65
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 34,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 6,
+      "sea_cliffs": 1,
+      "snowline_c": -3,
+      "soil_depth": 2,
+      "strata": 6,
+      "u_valley": 0.4,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 3,
+      "lake_density": 8,
+      "lake_size_m": 900,
+      "source_lakes": 1,
+      "river_lakes": 1
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.7,
+      "spacing_m": 6,
+      "clearings": 0.35,
+      "size": 1,
+      "height_0": 1.05,
+      "height_20": 1,
+      "height_40": 0.95,
+      "height_60": 0.88,
+      "height_80": 0.78,
+      "height_100": 0.6
+    },
+    "trees": [
+      {
+        "species": "scots_pine",
+        "share": 0.35
+      },
+      {
+        "species": "norway_spruce",
+        "share": 0.25
+      },
+      {
+        "species": "downy_birch",
+        "share": 0.2
+      },
+      {
+        "species": "quaking_aspen",
+        "share": 0.1
+      },
+      {
+        "species": "black_spruce",
+        "share": 0.08
+      },
+      {
+        "species": "white_willow",
+        "share": 0.03
+      }
+    ],
+    "ground": {
+      "cover": 0.88,
+      "patchiness": 0.55,
+      "patch_m": 9
+    },
+    "plants": [
+      {
+        "plant": "heather",
+        "share": 0.16
+      },
+      {
+        "plant": "bilberry",
+        "share": 0.14
+      },
+      {
+        "plant": "moss_carpet",
+        "share": 0.1
+      },
+      {
+        "plant": "meadow_grass",
+        "share": 0.18
+      },
+      {
+        "plant": "golden_grass",
+        "share": 0.05
+      },
+      {
+        "plant": "lupine",
+        "share": 0.05
+      },
+      {
+        "plant": "dead_bracken",
+        "share": 0.03
+      },
+      {
+        "plant": "bracken",
+        "share": 0.05
+      },
+      {
+        "plant": "lady_fern",
+        "share": 0.04
+      },
+      {
+        "plant": "wood_anemone",
+        "share": 0.03
+      },
+      {
+        "plant": "cotton_grass",
+        "share": 0.04
+      },
+      {
+        "plant": "sedge",
+        "share": 0.05
+      },
+      {
+        "plant": "reeds",
+        "share": 0.06
+      },
+      {
+        "plant": "rushes",
+        "share": 0.04
+      },
+      {
+        "plant": "water_lily",
+        "share": 0.05
+      },
+      {
+        "plant": "lily_pad",
+        "share": 0.03
+      },
+      {
+        "plant": "seedling",
+        "share": 0.02
+      },
+      {
+        "plant": "sphagnum",
+        "share": 0.04
+      },
+      {
+        "plant": "wild_carrot",
+        "share": 0.005
+      },
+      {
+        "plant": "pumpkin_vine",
+        "share": 0.0015
+      },
+      {
+        "plant": "lingonberry",
+        "share": 0.06
+      },
+      { "plant": "sweet_berry_bush", "share": 0.015 }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0.3
+    },
+    "fauna": [
+      {
+        "animal": "grouse",
+        "weight": 3
+      },
+      {
+        "animal": "wild_duck",
+        "weight": 3
+      },
+      {
+        "animal": "moose",
+        "weight": 5
+      },
+      {
+        "animal": "reindeer",
+        "weight": 3
+      },
+      {
+        "animal": "roe_deer",
+        "weight": 3
+      },
+      {
+        "animal": "brown_bear",
+        "weight": 1
+      },
+      {
+        "animal": "lynx",
+        "weight": 1
+      },
+      {
+        "animal": "wolf",
+        "weight": 3
+      },
+      {
+        "animal": "fox",
+        "weight": 6
+      },
+      {
+        "animal": "rabbit",
+        "weight": 5
+      },
+      {
+        "animal": "capercaillie",
+        "weight": 4
+      },
+      {
+        "animal": "sheep",
+        "weight": 3
+      },
+      {
+        "animal": "salmon",
+        "weight": 10
+      },
+      {
+        "animal": "cod",
+        "weight": 5
+      },
+      {
+        "animal": "adder",
+        "weight": 1
+      },
+      {
+        "animal": "beaver",
+        "weight": 2
+      },
+      {
+        "animal": "bald_eagle",
+        "weight": 1
+      },
+      {
+        "animal": "robin",
+        "weight": 2
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0x30545751cb95e54a",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.38,
+    "coast_shape": 1,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 30
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.3,
+      0.5
+    ],
+    "continent.lowland_m": [
+      0,
+      60
+    ]
+  },
+  "seed": 1907
+}

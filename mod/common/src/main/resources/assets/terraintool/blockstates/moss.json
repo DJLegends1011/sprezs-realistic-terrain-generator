@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/moss"
+      },
+      {
+        "model": "terraintool:block/moss",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/moss",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/moss",
+        "y": 270
+      }
+    ]
+  }
+}

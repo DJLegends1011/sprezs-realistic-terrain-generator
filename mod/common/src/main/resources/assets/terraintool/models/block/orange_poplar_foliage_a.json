@@ -1,0 +1,6 @@
+{
+  "parent": "terraintool:block/template_foliage_cube_a",
+  "textures": {
+    "leaves": "minecraft:block/orange_poplar_leaves"
+  }
+}

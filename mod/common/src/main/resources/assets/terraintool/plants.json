@@ -1,0 +1,404 @@
+[
+  {
+    "id": "meadow_grass",
+    "name": "Meadow grass",
+    "block": "terraintool:meadow_grass",
+    "vanilla": "minecraft:short_grass"
+  },
+  {
+    "id": "tall_meadow_grass",
+    "name": "Tall meadow grass",
+    "block": "terraintool:tall_meadow_grass",
+    "vanilla": "minecraft:short_grass"
+  },
+  {
+    "id": "golden_grass",
+    "name": "Golden grass",
+    "block": "terraintool:golden_grass",
+    "vanilla": "minecraft:short_dry_grass"
+  },
+  {
+    "id": "tall_golden_grass",
+    "name": "Tall golden grass",
+    "block": "terraintool:tall_golden_grass",
+    "vanilla": "minecraft:tall_dry_grass"
+  },
+  {
+    "id": "short_grass",
+    "name": "Grass (vanilla)",
+    "block": "minecraft:short_grass"
+  },
+  {
+    "id": "tall_grass",
+    "name": "Tall grass (vanilla)",
+    "block": "minecraft:tall_grass"
+  },
+  {
+    "id": "bracken",
+    "name": "Bracken",
+    "block": "terraintool:bracken",
+    "vanilla": "minecraft:fern"
+  },
+  {
+    "id": "dead_bracken",
+    "name": "Dead bracken",
+    "block": "terraintool:dead_bracken",
+    "vanilla": "minecraft:short_dry_grass"
+  },
+  {
+    "id": "fern",
+    "name": "Fern",
+    "block": "minecraft:fern"
+  },
+  {
+    "id": "large_fern",
+    "name": "Large fern",
+    "block": "minecraft:large_fern"
+  },
+  {
+    "id": "bilberry",
+    "name": "Bilberry",
+    "block": "terraintool:bilberry",
+    "vanilla": "minecraft:bush"
+  },
+  {
+    "id": "bush",
+    "name": "Low shrub",
+    "block": "terraintool:bush",
+    "vanilla": "minecraft:bush"
+  },
+  {
+    "id": "sedge",
+    "name": "Sedge",
+    "block": "terraintool:sedge",
+    "vanilla": "minecraft:short_grass"
+  },
+  {
+    "id": "reeds",
+    "name": "Reeds",
+    "block": "terraintool:reeds",
+    "vanilla": "minecraft:tall_grass"
+  },
+  {
+    "id": "leaf_litter",
+    "name": "Leaf litter",
+    "block": "terraintool:leaf_litter",
+    "vanilla": "minecraft:leaf_litter"
+  },
+  {
+    "id": "moss_carpet",
+    "name": "Moss",
+    "block": "terraintool:moss",
+    "vanilla": "minecraft:moss_carpet"
+  },
+  {
+    "id": "brown_mushroom",
+    "name": "Brown mushroom",
+    "block": "minecraft:brown_mushroom"
+  },
+  {
+    "id": "firefly_bush",
+    "name": "Firefly bush",
+    "block": "minecraft:firefly_bush"
+  },
+  {
+    "id": "wildflowers",
+    "name": "Wildflowers",
+    "block": "minecraft:wildflowers"
+  },
+  {
+    "id": "lupine",
+    "name": "Lupine",
+    "block": "terraintool:lupine",
+    "vanilla": "minecraft:cornflower"
+  },
+  {
+    "id": "poppy",
+    "name": "Poppy",
+    "block": "minecraft:poppy"
+  },
+  {
+    "id": "oxeye_daisy",
+    "name": "Oxeye daisy",
+    "block": "minecraft:oxeye_daisy"
+  },
+  {
+    "id": "cornflower",
+    "name": "Cornflower",
+    "block": "minecraft:cornflower"
+  },
+  {
+    "id": "dandelion",
+    "name": "Dandelion",
+    "block": "minecraft:dandelion"
+  },
+  {
+    "id": "short_dry_grass",
+    "name": "Dry grass",
+    "block": "minecraft:short_dry_grass"
+  },
+  {
+    "id": "tall_dry_grass",
+    "name": "Tall dry grass",
+    "block": "minecraft:tall_dry_grass"
+  },
+  {
+    "id": "dead_bush",
+    "name": "Dead bush",
+    "block": "minecraft:dead_bush"
+  },
+  {
+    "id": "heather",
+    "name": "Heather",
+    "block": "terraintool:heather",
+    "vanilla": "minecraft:bush"
+  },
+  {
+    "id": "cotton_grass",
+    "name": "Cotton grass",
+    "block": "terraintool:cotton_grass",
+    "vanilla": "minecraft:azure_bluet"
+  },
+  {
+    "id": "water_lily",
+    "name": "Water lily",
+    "block": "terraintool:water_lily",
+    "vanilla": "minecraft:lily_pad"
+  },
+  {
+    "id": "lily_pad",
+    "name": "Lily pad (vanilla)",
+    "block": "minecraft:lily_pad"
+  },
+  {
+    "id": "cactus",
+    "name": "Cactus (vanilla)",
+    "block": "minecraft:cactus"
+  },
+  {
+    "id": "prickly_pear",
+    "name": "Prickly pear",
+    "block": "terraintool:prickly_pear",
+    "vanilla": "minecraft:bush"
+  },
+  {
+    "id": "barrel_cactus",
+    "name": "Barrel cactus",
+    "block": "terraintool:barrel_cactus",
+    "vanilla": "minecraft:cactus"
+  },
+  {
+    "id": "cholla",
+    "name": "Cholla",
+    "block": "terraintool:cholla",
+    "vanilla": "minecraft:dead_bush"
+  },
+  {
+    "id": "brittlebush",
+    "name": "Brittlebush",
+    "block": "terraintool:brittlebush",
+    "vanilla": "minecraft:dandelion"
+  },
+  {
+    "id": "ocotillo",
+    "name": "Ocotillo",
+    "block": "terraintool:ocotillo",
+    "vanilla": "minecraft:dead_bush"
+  },
+  {
+    "id": "lady_fern",
+    "name": "Lady fern",
+    "block": "terraintool:lady_fern",
+    "vanilla": "minecraft:fern"
+  },
+  {
+    "id": "ostrich_fern",
+    "name": "Ostrich fern",
+    "block": "terraintool:ostrich_fern",
+    "vanilla": "minecraft:fern"
+  },
+  {
+    "id": "poppies",
+    "name": "Field poppies",
+    "block": "terraintool:poppies",
+    "vanilla": "minecraft:poppy"
+  },
+  {
+    "id": "daisies",
+    "name": "Oxeye daisies",
+    "block": "terraintool:daisies",
+    "vanilla": "minecraft:oxeye_daisy"
+  },
+  {
+    "id": "cornflowers",
+    "name": "Cornflowers",
+    "block": "terraintool:cornflowers",
+    "vanilla": "minecraft:cornflower"
+  },
+  {
+    "id": "buttercups",
+    "name": "Buttercups",
+    "block": "terraintool:buttercups",
+    "vanilla": "minecraft:dandelion"
+  },
+  {
+    "id": "seedling",
+    "name": "Conifer seedling",
+    "block": "terraintool:seedling",
+    "vanilla": "minecraft:fern"
+  },
+  {
+    "id": "wood_anemone",
+    "name": "Wood anemone",
+    "block": "terraintool:wood_anemone",
+    "vanilla": "minecraft:lily_of_the_valley"
+  },
+  {
+    "id": "rushes",
+    "name": "Soft rush",
+    "block": "terraintool:rushes",
+    "vanilla": "minecraft:short_grass"
+  },
+  {
+    "id": "cattails",
+    "name": "Bulrush",
+    "block": "terraintool:cattails",
+    "vanilla": "minecraft:tall_grass"
+  },
+  {
+    "id": "foxglove",
+    "name": "Foxglove",
+    "block": "terraintool:foxglove",
+    "vanilla": "minecraft:lilac"
+  },
+  {
+    "id": "sphagnum",
+    "name": "Sphagnum moss",
+    "block": "terraintool:sphagnum",
+    "vanilla": "minecraft:moss_carpet"
+  },
+  {
+    "id": "seagrass",
+    "name": "Seagrass (vanilla)",
+    "block": "minecraft:seagrass"
+  },
+  {
+    "id": "tall_seagrass",
+    "name": "Tall seagrass (vanilla)",
+    "block": "minecraft:tall_seagrass"
+  },
+  {
+    "id": "tube_coral",
+    "name": "Tube coral (vanilla)",
+    "block": "minecraft:tube_coral"
+  },
+  {
+    "id": "brain_coral",
+    "name": "Brain coral (vanilla)",
+    "block": "minecraft:brain_coral"
+  },
+  {
+    "id": "bubble_coral",
+    "name": "Bubble coral (vanilla)",
+    "block": "minecraft:bubble_coral"
+  },
+  {
+    "id": "fire_coral",
+    "name": "Fire coral (vanilla)",
+    "block": "minecraft:fire_coral"
+  },
+  {
+    "id": "horn_coral",
+    "name": "Horn coral (vanilla)",
+    "block": "minecraft:horn_coral"
+  },
+  {
+    "id": "tube_coral_fan",
+    "name": "Tube coral fan (vanilla)",
+    "block": "minecraft:tube_coral_fan"
+  },
+  {
+    "id": "brain_coral_fan",
+    "name": "Brain coral fan (vanilla)",
+    "block": "minecraft:brain_coral_fan"
+  },
+  {
+    "id": "bubble_coral_fan",
+    "name": "Bubble coral fan (vanilla)",
+    "block": "minecraft:bubble_coral_fan"
+  },
+  {
+    "id": "fire_coral_fan",
+    "name": "Fire coral fan (vanilla)",
+    "block": "minecraft:fire_coral_fan"
+  },
+  {
+    "id": "horn_coral_fan",
+    "name": "Horn coral fan (vanilla)",
+    "block": "minecraft:horn_coral_fan"
+  },
+  {
+    "id": "wild_carrot",
+    "name": "Wild carrot",
+    "block": "terraintool:wild_carrot",
+    "vanilla": "minecraft:carrots"
+  },
+  {
+    "id": "wild_potato",
+    "name": "Wild potato",
+    "block": "terraintool:wild_potato",
+    "vanilla": "minecraft:potatoes"
+  },
+  {
+    "id": "sea_beet",
+    "name": "Sea beet",
+    "block": "terraintool:sea_beet",
+    "vanilla": "minecraft:beetroots"
+  },
+  {
+    "id": "wild_wheat",
+    "name": "Wild wheat",
+    "block": "terraintool:wild_wheat",
+    "vanilla": "minecraft:wheat"
+  },
+  {
+    "id": "wild_sugarcane",
+    "name": "Wild sugarcane",
+    "block": "terraintool:wild_sugarcane",
+    "vanilla": "minecraft:sugar_cane"
+  },
+  {
+    "id": "pumpkin_vine",
+    "name": "Pumpkin vine",
+    "block": "terraintool:pumpkin_vine",
+    "vanilla": "minecraft:pumpkin"
+  },
+  {
+    "id": "melon_vine",
+    "name": "Melon vine",
+    "block": "terraintool:melon_vine",
+    "vanilla": "minecraft:melon"
+  },
+  {
+    "id": "reindeer_lichen",
+    "name": "Reindeer lichen",
+    "block": "terraintool:reindeer_lichen",
+    "vanilla": "minecraft:pale_moss_carpet"
+  },
+  {
+    "id": "lingonberry",
+    "name": "Lingonberry",
+    "block": "terraintool:lingonberry",
+    "vanilla": "minecraft:bush"
+  },
+  {
+    "id": "sweet_berry_bush",
+    "name": "Sweet berry bush (vanilla)",
+    "block": "minecraft:sweet_berry_bush"
+  },
+  {
+    "id": "kelp",
+    "name": "Kelp (vanilla)",
+    "block": "minecraft:kelp_plant"
+  }
+]

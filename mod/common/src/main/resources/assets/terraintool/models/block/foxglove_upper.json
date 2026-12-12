@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "terraintool:block/foxglove_1"
+  },
+  "elements": []
+}

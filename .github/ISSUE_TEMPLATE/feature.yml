@@ -1,0 +1,22 @@
+name: Feature
+description: Something you'd like to be able to do
+type: Feature
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would you like to be able to do?
+      description: In the game, or in the code.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: A picture of the real place is great if it's about terrain. Say so if you'd like to build it yourself.

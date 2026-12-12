@@ -1,0 +1,9 @@
+{
+  "parent": "terraintool:block/template_fallen_log_mossy2",
+  "textures": {
+    "bark": "minecraft:block/jungle_log",
+    "end": "minecraft:block/jungle_log_top",
+    "particle": "minecraft:block/jungle_log",
+    "moss": "minecraft:block/moss_block"
+  }
+}

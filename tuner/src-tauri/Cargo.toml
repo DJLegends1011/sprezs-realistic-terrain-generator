@@ -1,0 +1,23 @@
+[package]
+name = "tuner"
+version = "1.0.0"
+description = "Terrain Tuner: find the inputs for a biome, save them as presets"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "tuner_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+rayon = "1"
+serde_json = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+terrain-core = { path = "../../crates/terrain-core" }
+mc-export = { path = "../../crates/mc-export" }

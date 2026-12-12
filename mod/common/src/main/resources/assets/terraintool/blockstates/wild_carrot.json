@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/wild_carrot"
+      },
+      {
+        "model": "terraintool:block/wild_carrot",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/wild_carrot",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/wild_carrot",
+        "y": 270
+      }
+    ]
+  }
+}

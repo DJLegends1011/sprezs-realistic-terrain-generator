@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/prickly_pear"
+      },
+      {
+        "model": "terraintool:block/prickly_pear",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/prickly_pear",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/prickly_pear",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/wild_wheat"
+      },
+      {
+        "model": "terraintool:block/wild_wheat",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/wild_wheat",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/wild_wheat",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/wild_potato"
+      },
+      {
+        "model": "terraintool:block/wild_potato",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/wild_potato",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/wild_potato",
+        "y": 270
+      }
+    ]
+  }
+}

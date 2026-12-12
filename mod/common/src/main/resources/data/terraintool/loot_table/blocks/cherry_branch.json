@@ -1,0 +1,136 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_silk_touch",
+              "name": "terraintool:cherry_branch"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "1"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.125
+                  }
+                }
+              ],
+              "name": "minecraft:stick"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "2"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.5
+                  }
+                }
+              ],
+              "name": "minecraft:stick"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "3"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 1
+                },
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.125
+                  },
+                  "add": true
+                }
+              ],
+              "name": "minecraft:stick"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "4"
+                }
+              },
+              "name": "minecraft:cherry_log"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "5"
+                }
+              },
+              "name": "minecraft:cherry_log"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "6"
+                }
+              },
+              "name": "minecraft:cherry_log"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:cherry_branch",
+                "state": {
+                  "thickness": "7"
+                }
+              },
+              "name": "minecraft:cherry_log"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "terraintool:blocks/cherry_branch"
+}

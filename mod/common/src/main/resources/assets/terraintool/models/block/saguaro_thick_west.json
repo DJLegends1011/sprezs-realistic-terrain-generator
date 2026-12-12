@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "side": "terraintool:block/saguaro",
+    "top": "terraintool:block/saguaro_top",
+    "particle": "terraintool:block/saguaro"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        4,
+        4
+      ],
+      "to": [
+        3,
+        12,
+        12
+      ],
+      "faces": {
+        "up": {
+          "texture": "#side",
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#side",
+          "rotation": 90
+        },
+        "north": {
+          "texture": "#side",
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#side",
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

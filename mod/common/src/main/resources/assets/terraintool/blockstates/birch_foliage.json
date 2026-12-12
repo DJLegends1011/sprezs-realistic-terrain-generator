@@ -1,0 +1,51 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/birch_foliage_broad_0"
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_0",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_0",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_0",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_1"
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_1",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_1",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_1",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_2"
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_2",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_2",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/birch_foliage_broad_2",
+        "y": 270
+      }
+    ]
+  }
+}

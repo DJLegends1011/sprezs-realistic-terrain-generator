@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sprez's Terrain Tuner</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <!-- The Sprez mark: the drawing of the brand's sprez-mark-white.svg (a near islet with two palms
+         in front of the horizon, a continent and a far islet behind), its strokes in the text colour.
+         The front lines are written once and used twice: drawn, and as the mask that clears a gap in
+         the back lines round them. -->
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <defs>
+        <g id="sprez-mark-front" transform="translate(-4 -108)">
+          <path d="M 104 800 C 200 768 380 768 470 796"/>
+          <path d="M 276 776 C 278.8 599.6 312.4 482 332 384"/>
+          <path d="M 332 384 C 320.9 325 261.8 294.2 200.7 344.3"/>
+          <path d="M 332 384 C 294.9 366.3 248.5 381.6 225.1 444.2"/>
+          <path d="M 332 384 C 357 329.4 421.8 313.8 469 377.3"/>
+          <path d="M 332 384 C 372.3 375.8 413.6 401.9 421.2 468.3"/>
+          <path d="M 332 384 C 337.4 340.1 354.4 308.2 390.2 294.2"/>
+          <path d="M 228 779 C 225 704.8 189 655.2 168 614"/>
+          <path d="M 168 614 C 152.8 582.4 114.8 573.9 87.8 611.5"/>
+          <path d="M 168 614 C 144.4 609.6 120.5 625.3 116.7 664.2"/>
+          <path d="M 168 614 C 173.9 579.4 208.1 560.8 244.4 589.5"/>
+          <path d="M 168 614 C 189.5 603.3 216.8 611.7 231.1 648.1"/>
+        </g>
+        <mask id="sprez-mark-behind" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+          <rect width="1024" height="1024" fill="#ffffff"/>
+          <use href="#sprez-mark-front" fill="none" stroke="#000000" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+        </mask>
+        <symbol id="sprez-mark" viewBox="60 166 906 656">
+          <g fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+            <g mask="url(#sprez-mark-behind)">
+              <g transform="translate(-4 -108)">
+                <path d="M 84 520 H 440 C 450 520 452 500 466 498 C 496 494 524 490 550 476 C 594 452 612 396 632 350 C 639 335 656 335 663 349 C 684 390 706 428 746 446 C 776 460 804 462 826 470 C 846 478 854 498 858 520 H 890 C 900 500 938 498 950 520"/>
+                <path d="M 566 566 H 706"/>
+                <path d="M 612 608 H 668"/>
+                <path d="M 660 704 C 720 686 810 686 880 702"/>
+                <path d="M 790 690 C 790.5 656.7 796.5 634.5 800 616"/>
+                <path d="M 800 616 C 793.9 589 766.2 575.7 738.8 599.8"/>
+                <path d="M 800 616 C 782.6 608.5 761.4 616.2 751.6 645.5"/>
+                <path d="M 800 616 C 810.7 590.4 840.3 582.2 863.1 610.7"/>
+                <path d="M 800 616 C 818.5 611.6 837.9 622.9 842.5 653.4"/>
+                <path d="M 232 858 H 408"/>
+                <path d="M 462 858 H 690"/>
+                <path d="M 356 910 H 590"/>
+              </g>
+            </g>
+            <use href="#sprez-mark-front"/>
+          </g>
+        </symbol>
+      </defs>
+    </svg>
+    <!-- Shown while the app starts. main.js fades it out once the panel is built, or at once if
+         starting fails; style.css fades it out by itself after a while if neither happens. -->
+    <div class="splash" id="splash" aria-hidden="true">
+      <svg class="splash-mark" viewBox="0 0 906 656"><use href="#sprez-mark"/></svg>
+      <div class="splash-name">Sprez's Terrain Tuner</div>
+    </div>
+    <div class="app">
+      <main class="viewport" id="viewport">
+        <canvas id="gl" aria-label="3D view of the generated terrain"></canvas>
+        <canvas id="lab" hidden aria-label="Tree lab: variants of the species"></canvas>
+        <canvas id="world" hidden aria-label="World map: the continents as the game lays them out. Drag to move, scroll to zoom, click a continent, double-click to open it"></canvas>
+        <img id="ref-overlay" hidden alt="Reference photo laid over the view" />
+        <div class="hud top">
+          <div class="caption" id="caption"></div>
+          <div class="vbtns">
+            <button type="button" id="btn-world" aria-pressed="false" title="The world of continents, as the game will lay it out">World</button>
+            <button type="button" id="btn-orbit" aria-pressed="true">Orbit</button>
+            <button type="button" id="btn-walk" aria-pressed="false">Walk</button>
+            <button type="button" id="btn-continent" title="Frame the whole continent">Whole continent</button>
+            <button type="button" id="btn-detail" title="Close in on where the view looks">Close up</button>
+            <button type="button" id="btn-grid" aria-pressed="false">Chunk grid</button>
+          </div>
+        </div>
+        <div class="hud bottom">
+          <div class="minimap-wrap">
+            <div class="seg mapmode" id="mapmode" role="group" aria-label="Map shows" hidden>
+              <button type="button" data-v="relief">Relief</button>
+              <button type="button" data-v="biomes">Biomes</button>
+            </div>
+            <canvas id="minimap" width="600" height="600" aria-label="Continent map. Click a region to select it, double-click to look there"></canvas>
+            <span class="minimap-hint" id="minimap-hint">Click to look there.</span>
+          </div>
+          <dl class="stats" id="stats"></dl>
+        </div>
+        <div class="walk-help" id="walk-help" hidden>
+          Click to look · <b>WASD</b> move · <b>Shift</b> sprint · <b>F</b> fly · <b>Space</b>/<b>C</b> up/down while flying · <b>Esc</b> release
+        </div>
+        <div class="busy" id="busy" hidden></div>
+        <div class="err" id="err" hidden></div>
+      </main>
+      <aside class="panel" id="panel" aria-label="Terrain controls"></aside>
+      <aside class="panel" id="world-panel" hidden aria-label="World controls"></aside>
+    </div>
+    <dialog class="about" id="about" aria-labelledby="about-title">
+      <div class="about-head">
+        <svg class="about-mark" viewBox="0 0 906 656" aria-hidden="true"><use href="#sprez-mark"/></svg>
+        <div>
+          <h2 id="about-title">Sprez's Terrain Tuner</h2>
+          <p class="about-version" id="about-version"></p>
+        </div>
+      </div>
+      <p>Shapes continents for Sprez's Realistic Terrain Generator (SRTG), a mod for Minecraft, and exports them as worlds to play. Made by Sprez: sprezmods.net</p>
+      <p>Block textures are read from your own Minecraft installation. None come with the tuner.</p>
+      <h3>Licence</h3>
+      <p>Copyright (C) Sprez and SRTG's contributors.</p>
+      <p>The tuner is free software under the GNU Lesser General Public License, version 3 only (LGPL-3.0-only), whose text is in COPYING.LESSER. It adds permissions to the GNU General Public License, version 3, whose text is in COPYING. Both files come with the tuner, and so does THIRD-PARTY-NOTICES.txt, which lists the libraries it is built with and their licences. The source code is at github.com/sprezmods/sprezs-realistic-terrain-generator.</p>
+      <p>The names Sprez, Sprez's Realistic Terrain Generator and Sprez's Terrain Tuner, and the Sprez logo, are not covered by that licence. They are reserved.</p>
+      <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.</p>
+      <h3>References</h3>
+      <p id="about-refs-intro"></p>
+      <ul class="about-refs" id="about-refs"></ul>
+      <button type="button" class="btn" id="about-close">Close</button>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

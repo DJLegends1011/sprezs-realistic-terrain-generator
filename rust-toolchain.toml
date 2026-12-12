@@ -1,0 +1,6 @@
+# The Rust everyone builds with, the automated checks included: a newer one could lay the code out
+# differently or warn where this one doesn't. Raise it on purpose, in a change of its own.
+[toolchain]
+channel = "1.88.0"
+components = ["rustfmt"]
+profile = "minimal"

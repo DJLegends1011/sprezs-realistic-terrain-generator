@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/buttercups"
+      },
+      {
+        "model": "terraintool:block/buttercups",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/buttercups",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/buttercups",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/bracken"
+      },
+      {
+        "model": "terraintool:block/bracken",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/bracken",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/bracken",
+        "y": 270
+      }
+    ]
+  }
+}

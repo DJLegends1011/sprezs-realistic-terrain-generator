@@ -1,0 +1,29 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		maven {
+			name = 'NeoForged'
+			url = 'https://maven.neoforged.net/releases'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'terraintool'
+
+// SRTG for two loaders (docs/BRANCHING.md: loaders are subprojects): common/ is the mod itself,
+// against vanilla Minecraft; fabric/ and neoforge/ each build a jar of it with their loader's entry
+// points and hooks.
+include 'common', 'fabric', 'neoforge'
+
+// Sprez's Far View, a mod of its own beside this one (../farview): farview/ is the far view itself,
+// against vanilla Minecraft; farview/fabric and farview/neoforge each build a jar of it with their
+// loader's entry points and hooks.
+include 'farview', 'farview-fabric', 'farview-neoforge'
+project(':farview').projectDir = file('../farview')
+project(':farview-fabric').projectDir = file('../farview/fabric')
+project(':farview-neoforge').projectDir = file('../farview/neoforge')

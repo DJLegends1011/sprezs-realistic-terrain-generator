@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/meadow_grass"
+      },
+      {
+        "model": "terraintool:block/meadow_grass",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/meadow_grass",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/meadow_grass",
+        "y": 270
+      }
+    ]
+  }
+}

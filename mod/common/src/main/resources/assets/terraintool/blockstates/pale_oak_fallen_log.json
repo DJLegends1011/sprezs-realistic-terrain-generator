@@ -1,0 +1,102 @@
+{
+  "variants": {
+    "axis=x,mossy=false,thickness=2": {
+      "model": "terraintool:block/pale_oak_fallen_log2"
+    },
+    "axis=z,mossy=false,thickness=2": {
+      "model": "terraintool:block/pale_oak_fallen_log2",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=2": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy2"
+    },
+    "axis=z,mossy=true,thickness=2": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy2",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=3": {
+      "model": "terraintool:block/pale_oak_fallen_log3"
+    },
+    "axis=z,mossy=false,thickness=3": {
+      "model": "terraintool:block/pale_oak_fallen_log3",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=3": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy3"
+    },
+    "axis=z,mossy=true,thickness=3": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy3",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=4": {
+      "model": "terraintool:block/pale_oak_fallen_log4"
+    },
+    "axis=z,mossy=false,thickness=4": {
+      "model": "terraintool:block/pale_oak_fallen_log4",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=4": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy4"
+    },
+    "axis=z,mossy=true,thickness=4": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy4",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=5": {
+      "model": "terraintool:block/pale_oak_fallen_log5"
+    },
+    "axis=z,mossy=false,thickness=5": {
+      "model": "terraintool:block/pale_oak_fallen_log5",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=5": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy5"
+    },
+    "axis=z,mossy=true,thickness=5": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy5",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=6": {
+      "model": "terraintool:block/pale_oak_fallen_log6"
+    },
+    "axis=z,mossy=false,thickness=6": {
+      "model": "terraintool:block/pale_oak_fallen_log6",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=6": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy6"
+    },
+    "axis=z,mossy=true,thickness=6": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy6",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=7": {
+      "model": "terraintool:block/pale_oak_fallen_log7"
+    },
+    "axis=z,mossy=false,thickness=7": {
+      "model": "terraintool:block/pale_oak_fallen_log7",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=7": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy7"
+    },
+    "axis=z,mossy=true,thickness=7": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy7",
+      "y": 90
+    },
+    "axis=x,mossy=false,thickness=8": {
+      "model": "terraintool:block/pale_oak_fallen_log8"
+    },
+    "axis=z,mossy=false,thickness=8": {
+      "model": "terraintool:block/pale_oak_fallen_log8",
+      "y": 90
+    },
+    "axis=x,mossy=true,thickness=8": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy8"
+    },
+    "axis=z,mossy=true,thickness=8": {
+      "model": "terraintool:block/pale_oak_fallen_log_mossy8",
+      "y": 90
+    }
+  }
+}

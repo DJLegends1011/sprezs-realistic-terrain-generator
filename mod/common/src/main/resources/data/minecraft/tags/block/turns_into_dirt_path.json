@@ -1,0 +1,8 @@
+{
+  "values": [
+    "terraintool:grass_layer",
+    "terraintool:dirt_layer",
+    "terraintool:coarse_dirt_layer",
+    "terraintool:podzol_layer"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#leaves"
+  },
+  "elements": [
+    {
+      "from": [
+        -1,
+        -4,
+        8
+      ],
+      "to": [
+        29,
+        26,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          14,
+          11,
+          8
+        ],
+        "x": 0,
+        "y": 80,
+        "z": -42
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#leaves",
+          "tintindex": 0
+        },
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#leaves",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        -2,
+        8
+      ],
+      "to": [
+        24,
+        22,
+        8
+      ],
+      "rotation": {
+        "origin": [
+          12,
+          10,
+          8
+        ],
+        "x": 0,
+        "y": 130,
+        "z": -25
+      },
+      "faces": {
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#leaves",
+          "tintindex": 0
+        },
+        "north": {
+          "uv": [
+            16,
+            0,
+            0,
+            16
+          ],
+          "texture": "#leaves",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

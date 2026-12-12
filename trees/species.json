@@ -1,0 +1,243 @@
+[
+  {
+    "id": "sugar_maple", "name": "Sugar maple", "form": "broadleaf", "wood": "poplar", "leaf": "maple",
+    "shape": { "height_m": 24, "height_var": 0.2, "trunk_cm": 60, "crown_base": 0.35, "crown_width": 0.55, "widest": 0.5, "upturn": 0.35, "gnarl": 0.25, "leaf_density": 0.6, "leaf_size": 1.6, "cold_c": 5, "warm_c": 18, "clumping": 0.4 }
+  },
+  {
+    "id": "red_oak", "name": "Northern red oak", "form": "broadleaf", "wood": "oak", "leaf": "oak",
+    "shape": { "height_m": 22, "height_var": 0.2, "trunk_cm": 70, "crown_base": 0.3, "crown_width": 0.7, "widest": 0.55, "upturn": 0.2, "gnarl": 0.45, "leaf_density": 0.6, "leaf_size": 1.5, "cold_c": 5.5, "warm_c": 22, "clumping": 0.5 }
+  },
+  {
+    "id": "paper_birch", "name": "Paper birch", "form": "broadleaf", "wood": "birch", "leaf": "birch",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 30, "crown_base": 0.4, "crown_width": 0.5, "widest": 0.5, "upturn": 0.45, "gnarl": 0.3, "leaf_density": 0.65, "leaf_size": 1.5, "cold_c": -4, "warm_c": 16, "clumping": 0.35 }
+  },
+  {
+    "id": "eastern_white_pine", "name": "Eastern white pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 30, "height_var": 0.2, "trunk_cm": 80, "crown_base": 0.4, "crown_width": 0.45, "widest": 0.4, "upturn": 0.5, "gnarl": 0.45, "leaf_density": 0.55, "leaf_size": 1.3, "whorl_m": 1.3, "droop": 0, "cold_c": -2, "warm_c": 20, "dead_branches": 0.55 }
+  },
+  {
+    "id": "balsam_fir", "name": "Balsam fir", "form": "conifer", "wood": "spruce", "leaf": "fir",
+    "shape": { "height_m": 16, "height_var": 0.25, "trunk_cm": 35, "crown_base": 0.08, "crown_width": 0.3, "widest": 0.04, "upturn": 0.2, "gnarl": 0.1, "leaf_density": 0.8, "leaf_size": 1, "whorl_m": 0.6, "droop": 5, "cold_c": -8, "warm_c": 14, "dead_branches": 0.5 }
+  },
+  {
+    "id": "red_spruce", "name": "Red spruce", "form": "conifer", "wood": "spruce", "leaf": "spruce",
+    "shape": { "height_m": 22, "height_var": 0.2, "trunk_cm": 45, "crown_base": 0.15, "crown_width": 0.32, "widest": 0.1, "upturn": 0.3, "gnarl": 0.15, "leaf_density": 0.75, "leaf_size": 1.1, "whorl_m": 0.7, "droop": 15, "cold_c": -8, "warm_c": 15, "dead_branches": 0.7 }
+  },
+  {
+    "id": "pinyon_pine", "name": "Pinyon pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 30, "crown_base": 0.08, "crown_width": 0.85, "widest": 0.35, "upturn": 0.35, "gnarl": 0.7, "leaf_density": 0.65, "leaf_size": 1, "whorl_m": 0.6, "droop": -10, "cold_c": 4, "warm_c": 24, "dead_branches": 0.25 }
+  },
+  {
+    "id": "utah_juniper", "name": "Utah juniper", "form": "broadleaf", "wood": "acacia", "leaf": "juniper",
+    "shape": { "height_m": 5, "height_var": 0.3, "trunk_cm": 35, "crown_base": 0.05, "crown_width": 0.95, "widest": 0.4, "upturn": 0.25, "gnarl": 0.9, "leaf_density": 0.75, "leaf_size": 1.3, "cold_c": 3, "warm_c": 26, "clumping": 0.3 }
+  },
+  {
+    "id": "umbrella_acacia", "name": "Umbrella thorn acacia", "form": "broadleaf", "wood": "acacia", "leaf": "acacia",
+    "shape": { "height_m": 9, "height_var": 0.3, "trunk_cm": 35, "crown_base": 0.55, "crown_width": 1.25, "widest": 0.85, "upturn": 0.6, "gnarl": 0.5, "leaf_density": 0.65, "leaf_size": 1.3, "cold_c": 15, "warm_c": 36, "clumping": 0.45 }
+  },
+  {
+    "id": "black_spruce", "name": "Black spruce", "form": "conifer", "wood": "spruce", "leaf": "spruce",
+    "shape": { "height_m": 8, "height_var": 0.35, "trunk_cm": 15, "crown_base": 0.1, "crown_width": 0.25, "widest": 0.06, "upturn": 0.15, "gnarl": 0.35, "leaf_density": 0.9, "leaf_size": 1, "whorl_m": 0.45, "droop": 20, "cold_c": -12, "warm_c": 12, "dead_branches": 0.6 }
+  },
+  {
+    "id": "european_beech", "name": "European beech", "form": "broadleaf", "wood": "pale_oak", "leaf": "beech",
+    "shape": { "height_m": 25, "height_var": 0.2, "trunk_cm": 70, "crown_base": 0.3, "crown_width": 0.7, "widest": 0.5, "upturn": 0.3, "gnarl": 0.3, "leaf_density": 0.7, "leaf_size": 1.6, "cold_c": 5, "warm_c": 18, "clumping": 0.3 }
+  },
+  {
+    "id": "hawthorn", "name": "Hawthorn", "form": "broadleaf", "wood": "oak", "leaf": "hawthorn",
+    "shape": { "height_m": 6, "height_var": 0.3, "trunk_cm": 25, "crown_base": 0.15, "crown_width": 0.9, "widest": 0.45, "upturn": 0.2, "gnarl": 0.8, "leaf_density": 0.7, "leaf_size": 1.1, "cold_c": 4, "warm_c": 20, "clumping": 0.25 }
+  },
+  {
+    "id": "norway_spruce", "name": "Norway spruce", "form": "conifer", "wood": "spruce", "leaf": "spruce",
+    "shape": { "height_m": 30, "height_var": 0.2, "trunk_cm": 60, "crown_base": 0.1, "crown_width": 0.3, "widest": 0.08, "upturn": 0.45, "gnarl": 0.15, "leaf_density": 0.75, "leaf_size": 1.2, "whorl_m": 0.8, "droop": 25, "cold_c": -8, "warm_c": 14, "dead_branches": 0.75 }
+  },
+  {
+    "id": "scots_pine", "name": "Scots pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 25, "height_var": 0.2, "trunk_cm": 50, "crown_base": 0.55, "crown_width": 0.35, "widest": 0.6, "upturn": 0.6, "gnarl": 0.5, "leaf_density": 0.6, "leaf_size": 1.2, "whorl_m": 1, "droop": 0, "cold_c": -6, "warm_c": 18, "dead_branches": 0.65 }
+  },
+  {
+    "id": "downy_birch", "name": "Downy birch", "form": "broadleaf", "wood": "birch", "leaf": "birch",
+    "shape": { "height_m": 14, "height_var": 0.3, "trunk_cm": 25, "crown_base": 0.35, "crown_width": 0.5, "widest": 0.45, "upturn": 0.4, "gnarl": 0.4, "leaf_density": 0.65, "leaf_size": 1.4, "cold_c": -8, "warm_c": 15, "clumping": 0.35 }
+  },
+  {
+    "id": "white_willow", "name": "White willow", "form": "broadleaf", "wood": "oak", "leaf": "willow",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 70, "crown_base": 0.22, "crown_width": 0.8, "widest": 0.6, "upturn": 0.15, "gnarl": 0.55, "leaf_density": 0.75, "leaf_size": 1.8, "clumping": 0.3, "cold_c": -2, "warm_c": 26, "wet": 1 }
+  },
+  {
+    "id": "quaking_aspen", "name": "Quaking aspen", "form": "broadleaf", "wood": "birch", "leaf": "aspen",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 30, "crown_base": 0.5, "crown_width": 0.38, "widest": 0.5, "upturn": 0.5, "gnarl": 0.25, "leaf_density": 0.6, "leaf_size": 1.4, "clumping": 0.3, "cold_c": -10, "warm_c": 18 }
+  },
+  {
+    "id": "saguaro", "name": "Saguaro", "form": "cactus", "wood": "acacia", "leaf": "acacia",
+    "shape": { "height_m": 8, "height_var": 0.4, "trunk_cm": 50, "cold_c": 11, "warm_c": 46 }
+  },
+  {
+    "id": "palo_verde", "name": "Foothill palo verde", "form": "broadleaf", "wood": "acacia", "leaf": "acacia",
+    "shape": { "height_m": 5.5, "height_var": 0.3, "trunk_cm": 22, "crown_base": 0.15, "crown_width": 1.35, "widest": 0.6, "upturn": 0.55, "gnarl": 0.55, "leaf_density": 0.35, "leaf_size": 1, "clumping": 0.5, "cold_c": 11, "warm_c": 46 }
+  },
+  {
+    "id": "velvet_mesquite", "name": "Velvet mesquite", "form": "broadleaf", "wood": "dark_oak", "leaf": "acacia",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 35, "crown_base": 0.2, "crown_width": 1.4, "widest": 0.6, "upturn": 0.4, "gnarl": 0.75, "leaf_density": 0.5, "leaf_size": 1.2, "clumping": 0.45, "wet": 0.35, "cold_c": 9, "warm_c": 45 }
+  },
+  {
+    "id": "tulip_poplar", "name": "Tulip poplar", "form": "broadleaf", "wood": "poplar", "leaf": "yellow_poplar",
+    "shape": { "height_m": 32, "height_var": 0.2, "trunk_cm": 80, "crown_base": 0.5, "crown_width": 0.42, "widest": 0.55, "upturn": 0.5, "gnarl": 0.15, "leaf_density": 0.6, "leaf_size": 1.5, "cold_c": 4, "warm_c": 22, "clumping": 0.35 }
+  },
+  {
+    "id": "red_maple", "name": "Red maple", "form": "broadleaf", "wood": "poplar", "leaf": "red_poplar",
+    "shape": { "height_m": 20, "height_var": 0.25, "trunk_cm": 45, "crown_base": 0.35, "crown_width": 0.6, "widest": 0.5, "upturn": 0.35, "gnarl": 0.3, "leaf_density": 0.6, "leaf_size": 1.5, "cold_c": 0, "warm_c": 24, "clumping": 0.4 }
+  },
+  {
+    "id": "shagbark_hickory", "name": "Shagbark hickory", "form": "broadleaf", "wood": "oak", "leaf": "orange_poplar",
+    "shape": { "height_m": 24, "height_var": 0.2, "trunk_cm": 55, "crown_base": 0.45, "crown_width": 0.5, "widest": 0.6, "upturn": 0.4, "gnarl": 0.35, "leaf_density": 0.55, "leaf_size": 1.5, "cold_c": 4, "warm_c": 22, "clumping": 0.45 }
+  },
+  {
+    "id": "rhododendron", "name": "Rosebay rhododendron", "form": "broadleaf", "wood": "oak", "leaf": "azalea",
+    "shape": { "height_m": 4, "height_var": 0.3, "trunk_cm": 14, "crown_base": 0.05, "crown_width": 1.3, "widest": 0.5, "upturn": 0.25, "gnarl": 0.8, "leaf_density": 0.8, "leaf_size": 1.1, "cold_c": 2, "warm_c": 22, "clumping": 0.25 }
+  },
+  {
+    "id": "japanese_cherry", "name": "Japanese cherry", "form": "broadleaf", "wood": "cherry", "leaf": "cherry",
+    "shape": { "height_m": 9, "height_var": 0.25, "trunk_cm": 40, "crown_base": 0.25, "crown_width": 1.15, "widest": 0.62, "upturn": 0.25, "gnarl": 0.6, "leaf_density": 0.7, "leaf_size": 1.4, "cold_c": 2, "warm_c": 22, "clumping": 0.45 }
+  },
+  {
+    "id": "japanese_maple", "name": "Japanese maple", "form": "broadleaf", "wood": "poplar", "leaf": "red_poplar",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 25, "crown_base": 0.2, "crown_width": 1.15, "widest": 0.6, "upturn": 0.2, "gnarl": 0.55, "leaf_density": 0.55, "leaf_size": 1.2, "cold_c": 2, "warm_c": 24, "clumping": 0.5 }
+  },
+  {
+    "id": "sugi", "name": "Japanese cedar", "form": "conifer", "wood": "spruce", "leaf": "fir",
+    "shape": { "height_m": 34, "height_var": 0.15, "trunk_cm": 90, "crown_base": 0.35, "crown_width": 0.26, "widest": 0.06, "upturn": 0.35, "gnarl": 0.1, "leaf_density": 0.8, "leaf_size": 1.1, "whorl_m": 0.9, "droop": 5, "cold_c": 2, "warm_c": 22, "dead_branches": 0.7 }
+  },
+  {
+    "id": "japanese_red_pine", "name": "Japanese red pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 45, "crown_base": 0.55, "crown_width": 0.6, "widest": 0.62, "upturn": 0.55, "gnarl": 0.85, "leaf_density": 0.6, "leaf_size": 1.2, "whorl_m": 1.1, "droop": -5, "cold_c": 0, "warm_c": 24, "dead_branches": 0.4 }
+  },
+  {
+    "id": "coast_redwood", "name": "Coast redwood", "form": "conifer", "wood": "cherry", "leaf": "fir",
+    "shape": { "height_m": 52, "height_var": 0.2, "trunk_cm": 300, "crown_base": 0.45, "crown_width": 0.24, "widest": 0.15, "upturn": 0.3, "gnarl": 0.15, "leaf_density": 0.75, "leaf_size": 1.2, "whorl_m": 1.4, "droop": 12, "cold_c": 6, "warm_c": 20, "dead_branches": 0.6 }
+  },
+  {
+    "id": "douglas_fir", "name": "Douglas fir", "form": "conifer", "wood": "spruce", "leaf": "spruce",
+    "shape": { "height_m": 42, "height_var": 0.2, "trunk_cm": 130, "crown_base": 0.35, "crown_width": 0.3, "widest": 0.12, "upturn": 0.35, "gnarl": 0.2, "leaf_density": 0.7, "leaf_size": 1.2, "whorl_m": 1.1, "droop": 18, "cold_c": 0, "warm_c": 20, "dead_branches": 0.7 }
+  },
+  {
+    "id": "bigleaf_maple", "name": "Bigleaf maple", "form": "broadleaf", "wood": "oak", "leaf": "maple",
+    "shape": { "height_m": 22, "height_var": 0.25, "trunk_cm": 70, "crown_base": 0.3, "crown_width": 0.8, "widest": 0.55, "upturn": 0.3, "gnarl": 0.55, "leaf_density": 0.65, "leaf_size": 1.8, "cold_c": 4, "warm_c": 22, "clumping": 0.45 }
+  },
+  {
+    "id": "red_alder", "name": "Red alder", "form": "broadleaf", "wood": "birch", "leaf": "oak",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 35, "crown_base": 0.45, "crown_width": 0.45, "widest": 0.5, "upturn": 0.45, "gnarl": 0.3, "leaf_density": 0.6, "leaf_size": 1.4, "wet": 0.5, "cold_c": 2, "warm_c": 22, "clumping": 0.35 }
+  },
+  {
+    "id": "stone_pine", "name": "Stone pine", "form": "conifer", "wood": "acacia", "leaf": "pine",
+    "shape": { "height_m": 17, "height_var": 0.2, "trunk_cm": 60, "crown_base": 0.62, "crown_width": 0.8, "widest": 0.82, "upturn": 0.7, "gnarl": 0.5, "leaf_density": 0.7, "leaf_size": 1.4, "whorl_m": 1.2, "droop": -15, "cold_c": 8, "warm_c": 28, "dead_branches": 0.3 }
+  },
+  {
+    "id": "olive", "name": "Olive", "form": "broadleaf", "wood": "pale_oak", "leaf": "pale_oak",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 55, "crown_base": 0.25, "crown_width": 1.1, "widest": 0.55, "upturn": 0.3, "gnarl": 0.95, "leaf_density": 0.55, "leaf_size": 1.2, "cold_c": 10, "warm_c": 30, "clumping": 0.5 }
+  },
+  {
+    "id": "italian_cypress", "name": "Italian cypress", "form": "conifer", "wood": "spruce", "leaf": "juniper",
+    "shape": { "height_m": 18, "height_var": 0.25, "trunk_cm": 40, "crown_base": 0.04, "crown_width": 0.13, "widest": 0.35, "upturn": 0.9, "gnarl": 0.05, "leaf_density": 0.9, "leaf_size": 1, "whorl_m": 0.5, "droop": -30, "cold_c": 7, "warm_c": 28 }
+  },
+  {
+    "id": "cork_oak", "name": "Cork oak", "form": "broadleaf", "wood": "dark_oak", "leaf": "dark_oak",
+    "shape": { "height_m": 13, "height_var": 0.25, "trunk_cm": 70, "crown_base": 0.3, "crown_width": 1, "widest": 0.55, "upturn": 0.25, "gnarl": 0.7, "leaf_density": 0.65, "leaf_size": 1.4, "cold_c": 8, "warm_c": 30, "clumping": 0.45 }
+  },
+  {
+    "id": "red_mangrove", "name": "Red mangrove", "form": "mangrove", "wood": "mangrove", "leaf": "mangrove",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 25, "crown_base": 0.2, "crown_width": 1.1, "widest": 0.5, "upturn": 0.3, "gnarl": 0.6, "leaf_density": 0.75, "leaf_size": 1.2, "clumping": 0.3, "wet": 1, "water_m": 1, "cold_c": 18, "warm_c": 40 }
+  },
+  {
+    "id": "buttonwood", "name": "Buttonwood", "form": "broadleaf", "wood": "dark_oak", "leaf": "pale_oak",
+    "shape": { "height_m": 6, "height_var": 0.3, "trunk_cm": 30, "crown_base": 0.15, "crown_width": 1, "widest": 0.5, "upturn": 0.3, "gnarl": 0.85, "leaf_density": 0.65, "leaf_size": 1.1, "clumping": 0.4, "wet": 0.6, "cold_c": 18, "warm_c": 40 }
+  },
+  {
+    "id": "coconut_palm", "name": "Coconut palm", "form": "palm", "wood": "jungle", "leaf": "palm",
+    "shape": { "height_m": 16, "height_var": 0.3, "trunk_cm": 32, "crown_base": 0.9, "crown_width": 0.75, "widest": 0.5, "upturn": 0.2, "gnarl": 0.7, "leaf_density": 0.75, "leaf_size": 0.65, "droop": 55, "cold_c": 20, "warm_c": 40 }
+  },
+  {
+    "id": "cabbage_palm", "name": "Cabbage palm", "form": "palm", "wood": "jungle", "leaf": "fan_palm",
+    "shape": { "height_m": 11, "height_var": 0.25, "trunk_cm": 38, "crown_base": 0.85, "crown_width": 0.6, "widest": 0.5, "upturn": 0.9, "gnarl": 0.1, "leaf_density": 1, "leaf_size": 0.7, "droop": 15, "cold_c": 16, "warm_c": 40 }
+  },
+  {
+    "id": "gumbo_limbo", "name": "Gumbo limbo", "form": "broadleaf", "wood": "cherry", "leaf": "jungle",
+    "shape": { "height_m": 12, "height_var": 0.25, "trunk_cm": 50, "crown_base": 0.3, "crown_width": 1, "widest": 0.6, "upturn": 0.35, "gnarl": 0.6, "leaf_density": 0.55, "leaf_size": 1.3, "clumping": 0.45, "cold_c": 18, "warm_c": 40 }
+  },
+  {
+    "id": "sea_grape", "name": "Sea grape", "form": "broadleaf", "wood": "oak", "leaf": "jungle",
+    "shape": { "height_m": 4.5, "height_var": 0.3, "trunk_cm": 20, "crown_base": 0.05, "crown_width": 1.3, "widest": 0.5, "upturn": 0.25, "gnarl": 0.8, "leaf_density": 0.75, "leaf_size": 1.2, "clumping": 0.3, "cold_c": 18, "warm_c": 40 }
+  },
+  {
+    "id": "slash_pine", "name": "Slash pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 22, "height_var": 0.2, "trunk_cm": 45, "crown_base": 0.6, "crown_width": 0.4, "widest": 0.6, "upturn": 0.55, "gnarl": 0.45, "leaf_density": 0.6, "leaf_size": 1.3, "whorl_m": 1.2, "droop": 0, "cold_c": 12, "warm_c": 32, "dead_branches": 0.5 }
+  },
+  {
+    "id": "black_mangrove", "name": "Black mangrove", "form": "broadleaf", "wood": "mangrove", "leaf": "mangrove",
+    "shape": { "height_m": 6, "height_var": 0.3, "trunk_cm": 22, "crown_base": 0.15, "crown_width": 0.9, "widest": 0.5, "upturn": 0.3, "gnarl": 0.65, "leaf_density": 0.7, "leaf_size": 1.1, "clumping": 0.35, "wet": 1, "water_m": 0.3, "cold_c": 18, "warm_c": 40 }
+  },
+  {
+    "id": "date_palm", "name": "Date palm", "form": "palm", "wood": "jungle", "leaf": "palm",
+    "shape": { "height_m": 17, "height_var": 0.3, "trunk_cm": 42, "crown_base": 0.9, "crown_width": 0.7, "widest": 0.5, "upturn": 0.55, "gnarl": 0.3, "leaf_density": 0.95, "leaf_size": 0.7, "droop": 35, "wet": 0.75, "cold_c": 14, "warm_c": 40 }
+  },
+  {
+    "id": "bald_cypress", "name": "Bald cypress", "form": "conifer", "wood": "mangrove", "leaf": "larch",
+    "shape": { "height_m": 26, "height_var": 0.25, "trunk_cm": 90, "crown_base": 0.35, "crown_width": 0.45, "widest": 0.3, "upturn": 0.3, "gnarl": 0.4, "leaf_density": 0.6, "leaf_size": 1.3, "whorl_m": 1.2, "droop": 5, "dead_branches": 0.3, "wet": 0.7, "water_m": 1.5, "cold_c": 8, "warm_c": 32 }
+  },
+  {
+    "id": "european_larch", "name": "European larch", "form": "conifer", "wood": "spruce", "leaf": "larch",
+    "shape": { "height_m": 30, "height_var": 0.2, "trunk_cm": 60, "crown_base": 0.25, "crown_width": 0.32, "widest": 0.1, "upturn": 0.35, "gnarl": 0.2, "leaf_density": 0.55, "leaf_size": 1.1, "whorl_m": 0.9, "droop": 20, "dead_branches": 0.4, "cold_c": -10, "warm_c": 14 }
+  },
+  {
+    "id": "dahurian_larch", "name": "Dahurian larch", "form": "conifer", "wood": "spruce", "leaf": "larch",
+    "shape": { "height_m": 18, "height_var": 0.3, "trunk_cm": 35, "crown_base": 0.3, "crown_width": 0.25, "widest": 0.1, "upturn": 0.4, "gnarl": 0.35, "leaf_density": 0.45, "leaf_size": 1, "whorl_m": 0.9, "droop": 15, "dead_branches": 0.6, "cold_c": -20, "warm_c": 8 }
+  },
+  {
+    "id": "monterey_cypress", "name": "Monterey cypress", "form": "broadleaf", "wood": "spruce", "leaf": "juniper",
+    "shape": { "height_m": 18, "height_var": 0.3, "trunk_cm": 80, "crown_base": 0.35, "crown_width": 1.4, "widest": 0.75, "upturn": 0.25, "gnarl": 0.85, "leaf_density": 0.85, "leaf_size": 1.6, "clumping": 0.6, "cold_c": 9, "warm_c": 22 }
+  },
+  {
+    "id": "coast_live_oak", "name": "Coast live oak", "form": "broadleaf", "wood": "oak", "leaf": "oak",
+    "shape": { "height_m": 16, "height_var": 0.25, "trunk_cm": 90, "crown_base": 0.2, "crown_width": 1.3, "widest": 0.55, "upturn": 0.25, "gnarl": 0.8, "leaf_density": 0.75, "leaf_size": 1.4, "clumping": 0.4, "cold_c": 8, "warm_c": 24 }
+  },
+  {
+    "id": "aleppo_pine", "name": "Aleppo pine", "form": "conifer", "wood": "acacia", "leaf": "pine",
+    "shape": { "height_m": 18, "height_var": 0.3, "trunk_cm": 50, "crown_base": 0.5, "crown_width": 0.6, "widest": 0.6, "upturn": 0.6, "gnarl": 0.75, "leaf_density": 0.55, "leaf_size": 1.3, "whorl_m": 1.1, "droop": -5, "dead_branches": 0.3, "cold_c": 10, "warm_c": 30 }
+  },
+  {
+    "id": "deodar", "name": "Deodar cedar", "form": "conifer", "wood": "spruce", "leaf": "spruce",
+    "shape": { "height_m": 35, "height_var": 0.2, "trunk_cm": 90, "crown_base": 0.1, "crown_width": 0.45, "widest": 0.1, "upturn": 0.25, "gnarl": 0.25, "leaf_density": 0.75, "leaf_size": 1.3, "whorl_m": 1, "droop": 30, "dead_branches": 0.3, "cold_c": 2, "warm_c": 18 }
+  },
+  {
+    "id": "lodgepole_pine", "name": "Lodgepole pine", "form": "conifer", "wood": "spruce", "leaf": "pine",
+    "shape": { "height_m": 25, "height_var": 0.2, "trunk_cm": 35, "crown_base": 0.55, "crown_width": 0.2, "widest": 0.2, "upturn": 0.6, "gnarl": 0.25, "leaf_density": 0.6, "leaf_size": 1, "whorl_m": 0.8, "droop": 0, "dead_branches": 0.7, "cold_c": -8, "warm_c": 12 }
+  },
+  {
+    "id": "subalpine_fir", "name": "Subalpine fir", "form": "conifer", "wood": "spruce", "leaf": "fir",
+    "shape": { "height_m": 20, "height_var": 0.3, "trunk_cm": 35, "crown_base": 0.05, "crown_width": 0.18, "widest": 0.05, "upturn": 0.6, "gnarl": 0.2, "leaf_density": 0.85, "leaf_size": 1, "whorl_m": 0.5, "droop": 10, "cold_c": -10, "warm_c": 8 }
+  },
+  {
+    "id": "eucalyptus", "name": "Eucalyptus", "form": "broadleaf", "wood": "pale_oak", "leaf": "acacia",
+    "shape": { "height_m": 30, "height_var": 0.3, "trunk_cm": 70, "crown_base": 0.5, "crown_width": 0.6, "widest": 0.6, "upturn": 0.7, "gnarl": 0.5, "leaf_density": 0.45, "leaf_size": 1.2, "clumping": 0.7, "cold_c": 10, "warm_c": 30 }
+  },
+  {
+    "id": "sweet_chestnut", "name": "Sweet chestnut", "form": "broadleaf", "wood": "oak", "leaf": "beech",
+    "shape": { "height_m": 25, "height_var": 0.2, "trunk_cm": 100, "crown_base": 0.3, "crown_width": 0.9, "widest": 0.5, "upturn": 0.35, "gnarl": 0.6, "leaf_density": 0.75, "leaf_size": 1.5, "clumping": 0.4, "cold_c": 6, "warm_c": 18 }
+  },
+  {
+    "id": "sessile_oak", "name": "Sessile oak", "form": "broadleaf", "wood": "oak", "leaf": "oak",
+    "shape": { "height_m": 22, "height_var": 0.25, "trunk_cm": 80, "crown_base": 0.35, "crown_width": 0.9, "widest": 0.55, "upturn": 0.3, "gnarl": 0.65, "leaf_density": 0.7, "leaf_size": 1.4, "clumping": 0.45, "cold_c": 3, "warm_c": 17 }
+  },
+  {
+    "id": "strawberry_tree", "name": "Strawberry tree", "form": "broadleaf", "wood": "cherry", "leaf": "hawthorn",
+    "shape": { "height_m": 8, "height_var": 0.3, "trunk_cm": 30, "crown_base": 0.25, "crown_width": 1, "widest": 0.5, "upturn": 0.4, "gnarl": 0.7, "leaf_density": 0.8, "leaf_size": 1.1, "clumping": 0.4, "cold_c": 7, "warm_c": 22 }
+  },
+  {
+    "id": "tamarisk", "name": "Tamarisk", "form": "broadleaf", "wood": "acacia", "leaf": "pale_oak",
+    "shape": { "height_m": 6, "height_var": 0.3, "trunk_cm": 25, "crown_base": 0.2, "crown_width": 1.1, "widest": 0.6, "upturn": 0.5, "gnarl": 0.7, "leaf_density": 0.6, "leaf_size": 1, "clumping": 0.5, "wet": 0.5, "cold_c": 8, "warm_c": 40 }
+  },
+  {
+    "id": "polylepis", "name": "Polylepis", "form": "broadleaf", "wood": "cherry", "leaf": "hawthorn",
+    "shape": { "height_m": 7, "height_var": 0.3, "trunk_cm": 30, "crown_base": 0.2, "crown_width": 0.9, "widest": 0.5, "upturn": 0.3, "gnarl": 0.9, "leaf_density": 0.7, "leaf_size": 1, "clumping": 0.5, "cold_c": -2, "warm_c": 14 }
+  },
+  {"id": "cacao", "name": "Cacao", "form": "broadleaf", "wood": "jungle", "leaf": "jungle", "pods": "cocoa", "shape": {"height_m": 7, "height_var": 0.2, "trunk_cm": 30, "crown_base": 0.3, "crown_width": 0.9, "widest": 0.55, "upturn": 0.3, "gnarl": 0.5, "leaf_density": 0.7, "leaf_size": 1.4, "clumping": 0.35, "cold_c": 15, "warm_c": 40}}
+]

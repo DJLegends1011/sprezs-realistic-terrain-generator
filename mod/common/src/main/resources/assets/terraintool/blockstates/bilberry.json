@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/bilberry"
+      },
+      {
+        "model": "terraintool:block/bilberry",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/bilberry",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/bilberry",
+        "y": 270
+      }
+    ]
+  }
+}

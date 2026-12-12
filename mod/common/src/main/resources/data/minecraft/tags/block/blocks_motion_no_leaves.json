@@ -1,0 +1,17 @@
+{
+  "values": [
+    "terraintool:grass_layer",
+    "terraintool:dirt_layer",
+    "terraintool:coarse_dirt_layer",
+    "terraintool:podzol_layer",
+    "terraintool:mud_layer",
+    "terraintool:moss_layer",
+    "terraintool:sand_layer",
+    "terraintool:red_sand_layer",
+    "terraintool:gravel_layer",
+    "terraintool:stone_layer",
+    "terraintool:andesite_layer",
+    "terraintool:tuff_layer",
+    "terraintool:smooth_basalt_layer"
+  ]
+}

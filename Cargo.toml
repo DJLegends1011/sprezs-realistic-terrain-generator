@@ -1,0 +1,21 @@
+[workspace]
+members = ["crates/terrain-core", "crates/mc-export", "crates/mc-native", "tuner/src-tauri"]
+resolver = "3"
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.88"
+license = "LGPL-3.0-only"
+
+# Generation is far too slow unoptimised, even while iterating on the tuner.
+[profile.dev.package.terrain-core]
+opt-level = 3
+
+[profile.dev.package.mc-export]
+opt-level = 3
+
+[profile.dev.package.mc-native]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 2

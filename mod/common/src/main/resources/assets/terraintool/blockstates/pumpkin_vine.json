@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/pumpkin_vine"
+      },
+      {
+        "model": "terraintool:block/pumpkin_vine",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/pumpkin_vine",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/pumpkin_vine",
+        "y": 270
+      }
+    ]
+  }
+}

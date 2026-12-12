@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_branch_east6",
+  "textures": {
+    "bark": "minecraft:block/cherry_log",
+    "particle": "minecraft:block/cherry_log"
+  }
+}

@@ -1,0 +1,149 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.neoforged.moddev' version "${moddev_version}" apply false
+}
+
+// The mods SRTG and Far View are compiled against and run without (Distant Horizons, Iris,
+// Sodium), from Modrinth's Maven repository, each by its version's number there. Of Distant
+// Horizons, only its API, which it publishes on its own so that nothing else of it is used: 7.2.0
+// is the one Distant Horizons 3.3.4 carries.
+ext.compileMods = [
+	distantHorizons: 'maven.modrinth:distanthorizonsapi:7.2.0',
+	iris           : 'maven.modrinth:iris:1.11.7+26.3-fabric',
+	sodium         : 'maven.modrinth:sodium:mc26.3-0.9.3-alpha.1-fabric',
+	// Iris 1.12 and the Sodium it needs, for Far View's code for it alone (addIris12).
+	iris12         : 'maven.modrinth:iris:1.12.3+26.3-fabric',
+	sodium12       : 'maven.modrinth:sodium:mc26.3-0.9.4-fabric',
+]
+
+// Far View's code for Iris 1.12 and later (farview/src/iris12, at srcDir from project p): Iris 1.12
+// rewrote the far-terrain classes the rest of Far View is compiled against (Iris 1.11's), so this
+// is compiled on its own against Iris 1.12, and made part of p's main output, so its jar and the dev
+// clients have it beside the rest. Which of the two the game uses is picked as it starts, by the
+// Iris installed (IrisMixins, IrisFar.version).
+ext.addIris12 = { Project p, String srcDir ->
+	p.sourceSets.create('iris12') { it.java.srcDir srcDir }
+	def main = p.sourceSets.main
+	def iris12 = p.sourceSets.iris12
+	p.dependencies.add('iris12CompileOnly', compileMods.iris12)
+	p.dependencies.add('iris12CompileOnly', compileMods.sodium12)
+	// The rest of Far View, and what it is compiled against but Iris 1.11 and its Sodium.
+	iris12.compileClasspath = p.files(main.java.classesDirectory) +
+			main.compileClasspath.filter { f -> !(f.name.startsWith('iris-') || f.name.startsWith('sodium-')) } +
+			p.configurations.iris12CompileClasspath
+	main.output.dir(iris12.java.classesDirectory, builtBy: p.tasks.named('compileIris12Java'))
+}
+allprojects {
+	repositories {
+		exclusiveContent {
+			forRepository {
+				maven {
+					name = 'Modrinth'
+					url = 'https://api.modrinth.com/maven'
+				}
+			}
+			filter { includeGroup 'maven.modrinth' }
+		}
+	}
+}
+
+// The terrain generator (crates/mc-native), one library per platform, which each loader's jar
+// carries in natives/<platform>/ for dev.terraintool.world.Native to load. Windows' comes from
+// `cargo build -p mc-native --release`, Linux's from tools/build-linux-native.sh (in WSL on
+// Windows; linked against glibc 2.17). A jar built without one can't make SRTG worlds there, and
+// says so in the game instead of crashing; -Pskip_natives builds one without any, to see that.
+//
+// -Prelease builds the jars to publish. Their libraries are the ones built for release
+// (tools/build_release_native.py and tools/build-linux-native.sh, which leave this computer's paths
+// out of them), taken from target/release-native, where nothing else writes: a plain cargo build
+// writes target/release, paths and all, and a release can't pick that up by mistake. Both have to
+// be there, and the build stops if either names this computer's user folder or anything in the
+// private list of names (see tools/release_check.py).
+def release = hasProperty('release')
+ext.natives = hasProperty('skip_natives') ? [:] : release ? [
+	'windows-x86_64': file('../target/release-native/release/terrain_native.dll'),
+	'linux-x86_64'  : file('../target/release-native/linux-x86_64/libterrain_native.so'),
+] : [
+	'windows-x86_64': file('../target/release/terrain_native.dll'),
+	'linux-x86_64'  : file('../target/x86_64-unknown-linux-gnu/release/libterrain_native.so'),
+]
+// What a released library mustn't hold, lower-case: this computer's user folder in each form a
+// build may write it, and the lines of the private list (SRTG_PRIVATE_NAMES, else
+// ~/.config/srtg/private-names.txt; never in the repository). Worked out as the build is set up,
+// so the check below needs nothing from the project when it runs.
+ext.privateNames = {
+	String home = System.getProperty('user.home')
+	String user = new File(home).name
+	Set<String> names = [home, home.replace('\\', '/'), "\\users\\${user}".toString(), "/users/${user}".toString(),
+			"/home/${user}".toString(), "/mnt/c/users/${user}".toString()] as Set
+	File list = new File(System.getenv('SRTG_PRIVATE_NAMES') ?: "${home}/.config/srtg/private-names.txt")
+	if (list.isFile()) {
+		list.readLines('UTF-8').collect { it.trim() }.findAll { it && !it.startsWith('#') }.each { names << it }
+	}
+	names.findAll { it.length() >= 4 }.collect { it.toLowerCase(Locale.ROOT) }
+}
+ext.bundleNatives = { task ->
+	Map<String, File> libs = new LinkedHashMap<>(natives)
+	List<String> hidden = release ? privateNames() : []
+	libs.each { platform, lib ->
+		task.from(lib) { into "natives/${platform}" }
+	}
+	task.doFirst { t ->
+		libs.each { platform, lib ->
+			if (!lib.exists()) {
+				if (release) {
+					throw new GradleException("No terrain generator for ${platform} built for release (${lib}): build it with tools/build_release_native.py or tools/build-linux-native.sh")
+				}
+				t.logger.warn("No terrain generator for ${platform} (${lib} isn't built): this jar can't make SRTG worlds there")
+			} else if (release) {
+				// Each name as written, with its backslashes doubled (as escaped in a string), in UTF-8
+				// and in UTF-16, against the library's bytes.
+				String bytes = new String(lib.bytes, 'ISO-8859-1').toLowerCase(Locale.ROOT)
+				boolean named = hidden.any { n ->
+					[n, n.replace('\\', '\\\\')].any { v ->
+						bytes.contains(new String(v.getBytes('UTF-8'), 'ISO-8859-1')) || bytes.contains(new String(v.getBytes('UTF-16LE'), 'ISO-8859-1'))
+					}
+				}
+				if (named) {
+					throw new GradleException("The terrain generator for ${platform} (${lib}) names this computer or a private name: build it again with tools/build_release_native.py or tools/build-linux-native.sh")
+				}
+			}
+		}
+	}
+}
+
+// The licence's texts, which every jar carries in META-INF/ (COPYING.LESSER and the GPL it builds
+// on); with withNotices, the generator's third-party notices too (THIRD-PARTY-NOTICES.txt, written
+// by tools/notices.py), for the jars that carry the native library.
+ext.bundleLicence = { task, boolean withNotices ->
+	task.from([file('../COPYING'), file('../COPYING.LESSER')]) { into 'META-INF' }
+	if (withNotices) {
+		task.from(file('../THIRD-PARTY-NOTICES.txt')) { into 'META-INF' }
+	}
+}
+
+// SRTG's three projects (Far View's, ../farview, set themselves up).
+configure(subprojects.findAll { !it.name.startsWith('farview') }) {
+	apply plugin: 'java'
+	group = rootProject.group
+	// Jars are <name>-<version>+<minecraft version>-<loader>.jar (docs/BRANCHING.md), and the mod's
+	// version carries the Minecraft version too (1.0.0+26.3).
+	version = "${rootProject.version}+${rootProject.minecraft_version}"
+
+	java {
+		toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+	}
+	tasks.withType(JavaCompile).configureEach {
+		it.options.encoding = 'UTF-8'
+		it.options.release = rootProject.java_version as int
+	}
+
+	repositories {
+		mavenCentral()
+		maven {
+			name = 'Sponge'
+			url = 'https://repo.spongepowered.org/repository/maven-public'
+			content { includeGroupAndSubgroups 'org.spongepowered' }
+		}
+	}
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_foliage_hanging_1",
+  "textures": {
+    "leaves": "terraintool:block/foliage_willow",
+    "particle": "terraintool:block/foliage_willow"
+  }
+}

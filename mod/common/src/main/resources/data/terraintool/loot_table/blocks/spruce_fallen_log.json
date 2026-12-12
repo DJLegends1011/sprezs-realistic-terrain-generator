@@ -1,0 +1,177 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "condition": "minecraft:tool/can_silk_touch",
+              "name": "terraintool:spruce_fallen_log"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "2"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.5
+                  }
+                }
+              ],
+              "name": "minecraft:stick"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "3"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 1
+                },
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.125
+                  },
+                  "add": true
+                }
+              ],
+              "name": "minecraft:stick"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "4"
+                }
+              },
+              "name": "minecraft:spruce_planks"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "5"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 1
+                },
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.563
+                  },
+                  "add": true
+                }
+              ],
+              "name": "minecraft:spruce_planks"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "6"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 2
+                },
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.25
+                  },
+                  "add": true
+                }
+              ],
+              "name": "minecraft:spruce_planks"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "7"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 3
+                },
+                {
+                  "type": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.063
+                  },
+                  "add": true
+                }
+              ],
+              "name": "minecraft:spruce_planks"
+            },
+            {
+              "type": "minecraft:item",
+              "condition": {
+                "type": "minecraft:match_block",
+                "blocks": "terraintool:spruce_fallen_log",
+                "state": {
+                  "thickness": "8"
+                }
+              },
+              "modifier": [
+                {
+                  "type": "minecraft:set_count",
+                  "count": 4
+                }
+              ],
+              "name": "minecraft:spruce_planks"
+            }
+          ]
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "terraintool:blocks/spruce_fallen_log"
+}

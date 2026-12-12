@@ -1,0 +1,1649 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y1"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "1",
+            "up": "true"
+          },
+          {
+            "thickness": "1",
+            "down": "true"
+          },
+          {
+            "thickness": "1",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x1"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "1",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "1",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z1"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "1",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "1",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north1"
+      },
+      "when": {
+        "thickness": "1",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east1"
+      },
+      "when": {
+        "thickness": "1",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south1"
+      },
+      "when": {
+        "thickness": "1",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west1"
+      },
+      "when": {
+        "thickness": "1",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up1"
+      },
+      "when": {
+        "thickness": "1",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down1"
+      },
+      "when": {
+        "thickness": "1",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw1"
+      },
+      "when": {
+        "thickness": "1",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y2"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "2",
+            "up": "true"
+          },
+          {
+            "thickness": "2",
+            "down": "true"
+          },
+          {
+            "thickness": "2",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x2"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "2",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "2",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z2"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "2",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "2",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north2"
+      },
+      "when": {
+        "thickness": "2",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east2"
+      },
+      "when": {
+        "thickness": "2",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south2"
+      },
+      "when": {
+        "thickness": "2",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west2"
+      },
+      "when": {
+        "thickness": "2",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up2"
+      },
+      "when": {
+        "thickness": "2",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down2"
+      },
+      "when": {
+        "thickness": "2",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw2"
+      },
+      "when": {
+        "thickness": "2",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y3"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "3",
+            "up": "true"
+          },
+          {
+            "thickness": "3",
+            "down": "true"
+          },
+          {
+            "thickness": "3",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x3"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "3",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "3",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z3"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "3",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "3",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north3"
+      },
+      "when": {
+        "thickness": "3",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east3"
+      },
+      "when": {
+        "thickness": "3",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south3"
+      },
+      "when": {
+        "thickness": "3",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west3"
+      },
+      "when": {
+        "thickness": "3",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up3"
+      },
+      "when": {
+        "thickness": "3",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down3"
+      },
+      "when": {
+        "thickness": "3",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw3"
+      },
+      "when": {
+        "thickness": "3",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y4"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "4",
+            "up": "true"
+          },
+          {
+            "thickness": "4",
+            "down": "true"
+          },
+          {
+            "thickness": "4",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x4"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "4",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "4",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z4"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "4",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "4",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north4"
+      },
+      "when": {
+        "thickness": "4",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east4"
+      },
+      "when": {
+        "thickness": "4",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south4"
+      },
+      "when": {
+        "thickness": "4",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west4"
+      },
+      "when": {
+        "thickness": "4",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up4"
+      },
+      "when": {
+        "thickness": "4",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down4"
+      },
+      "when": {
+        "thickness": "4",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw4"
+      },
+      "when": {
+        "thickness": "4",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y5"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "5",
+            "up": "true"
+          },
+          {
+            "thickness": "5",
+            "down": "true"
+          },
+          {
+            "thickness": "5",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x5"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "5",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "5",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z5"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "5",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "5",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north5"
+      },
+      "when": {
+        "thickness": "5",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east5"
+      },
+      "when": {
+        "thickness": "5",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south5"
+      },
+      "when": {
+        "thickness": "5",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west5"
+      },
+      "when": {
+        "thickness": "5",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up5"
+      },
+      "when": {
+        "thickness": "5",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down5"
+      },
+      "when": {
+        "thickness": "5",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw5"
+      },
+      "when": {
+        "thickness": "5",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y6"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "6",
+            "up": "true"
+          },
+          {
+            "thickness": "6",
+            "down": "true"
+          },
+          {
+            "thickness": "6",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x6"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "6",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "6",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z6"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "6",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "6",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north6"
+      },
+      "when": {
+        "thickness": "6",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east6"
+      },
+      "when": {
+        "thickness": "6",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south6"
+      },
+      "when": {
+        "thickness": "6",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west6"
+      },
+      "when": {
+        "thickness": "6",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up6"
+      },
+      "when": {
+        "thickness": "6",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down6"
+      },
+      "when": {
+        "thickness": "6",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw6"
+      },
+      "when": {
+        "thickness": "6",
+        "diagonal": "sw|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_y7"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "7",
+            "up": "true"
+          },
+          {
+            "thickness": "7",
+            "down": "true"
+          },
+          {
+            "thickness": "7",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "false",
+            "south": "false",
+            "diagonal": "none|nu|nd|su|sd|eu|ed|wu|wd|ne|nw|se|sw"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_x7"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "7",
+            "up": "false",
+            "down": "false",
+            "east": "true"
+          },
+          {
+            "thickness": "7",
+            "up": "false",
+            "down": "false",
+            "west": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_core_z7"
+      },
+      "when": {
+        "OR": [
+          {
+            "thickness": "7",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "north": "true"
+          },
+          {
+            "thickness": "7",
+            "up": "false",
+            "down": "false",
+            "east": "false",
+            "west": "false",
+            "south": "true"
+          }
+        ]
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_north7"
+      },
+      "when": {
+        "thickness": "7",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_east7"
+      },
+      "when": {
+        "thickness": "7",
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_south7"
+      },
+      "when": {
+        "thickness": "7",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_west7"
+      },
+      "when": {
+        "thickness": "7",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_up7"
+      },
+      "when": {
+        "thickness": "7",
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_down7"
+      },
+      "when": {
+        "thickness": "7",
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nu7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "nu|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nd7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "nd|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_su7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "su|nd_su"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sd7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "sd|nu_sd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_eu7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "eu|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ed7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "ed|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wu7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "wu|ed_wu"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_wd7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "wd|eu_wd"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_ne7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "ne|ne_sw"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_nw7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "nw|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_se7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "se|nw_se"
+      }
+    },
+    {
+      "apply": {
+        "model": "terraintool:block/jungle_branch_diag_sw7"
+      },
+      "when": {
+        "thickness": "7",
+        "diagonal": "sw|ne_sw"
+      }
+    }
+  ]
+}

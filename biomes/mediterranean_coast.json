@@ -1,0 +1,283 @@
+{
+  "name": "Mediterranean Coast",
+  "description": "Provence, Tuscany or the Greek islands: warm limestone hills, coves and beaches, umbrella pines along the shore, olive groves and cork oak, rows of dark cypress, golden grass and poppies in the open, prickly pear on the rocks.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "a starting point",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Mediterranean Coast",
+    "landform": "ranges",
+    "inputs": {
+      "relief_m": 120,
+      "valley_spacing_m": 600,
+      "hardness": 0.45,
+      "volcanism": 0,
+      "glaciation": 0,
+      "temperature_c": 16,
+      "precipitation_mm": 600,
+      "wind_deg": 270,
+      "water_table": 0.25,
+      "smoothness": 0.62
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 38,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 4,
+      "sea_cliffs": 1.3,
+      "snowline_c": -3,
+      "soil_depth": 2,
+      "strata": 6,
+      "u_valley": 0.1,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 1.5,
+      "lake_density": 0.3,
+      "lake_size_m": 400,
+      "source_lakes": 0.2,
+      "river_lakes": 0.2
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.45,
+      "spacing_m": 8,
+      "clearings": 0.5,
+      "size": 1,
+      "height_0": 1,
+      "height_20": 1,
+      "height_40": 0.95,
+      "height_60": 0.9,
+      "height_80": 0.8,
+      "height_100": 0.65
+    },
+    "trees": [
+      {
+        "species": "stone_pine",
+        "share": 0.25
+      },
+      {
+        "species": "olive",
+        "share": 0.25
+      },
+      {
+        "species": "cork_oak",
+        "share": 0.25
+      },
+      {
+        "species": "italian_cypress",
+        "share": 0.15
+      },
+      {
+        "species": "white_willow",
+        "share": 0.02
+      }
+    ],
+    "ground": {
+      "cover": 0.75,
+      "patchiness": 0.55,
+      "patch_m": 12
+    },
+    "plants": [
+      {
+        "plant": "golden_grass",
+        "share": 0.28
+      },
+      {
+        "plant": "short_dry_grass",
+        "share": 0.12
+      },
+      {
+        "plant": "bush",
+        "share": 0.14
+      },
+      {
+        "plant": "wildflowers",
+        "share": 0.05
+      },
+      {
+        "plant": "poppies",
+        "share": 0.05
+      },
+      {
+        "plant": "lupine",
+        "share": 0.03
+      },
+      {
+        "plant": "cornflowers",
+        "share": 0.02
+      },
+      {
+        "plant": "daisies",
+        "share": 0.03
+      },
+      {
+        "plant": "prickly_pear",
+        "share": 0.03
+      },
+      {
+        "plant": "dead_bush",
+        "share": 0.03
+      },
+      {
+        "plant": "meadow_grass",
+        "share": 0.08
+      },
+      {
+        "plant": "leaf_litter",
+        "share": 0.06
+      },
+      {
+        "plant": "reeds",
+        "share": 0.02
+      },
+      {
+        "plant": "wild_carrot",
+        "share": 0.005
+      },
+      {
+        "plant": "sea_beet",
+        "share": 0.03
+      },
+      {
+        "plant": "wild_wheat",
+        "share": 0.004
+      }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0.4,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0
+    },
+    "fauna": [
+      {
+        "animal": "partridge",
+        "weight": 4
+      },
+      {
+        "animal": "quail",
+        "weight": 2
+      },
+      {
+        "animal": "wild_boar",
+        "weight": 6
+      },
+      {
+        "animal": "goat",
+        "weight": 6
+      },
+      {
+        "animal": "rabbit",
+        "weight": 8
+      },
+      {
+        "animal": "fox",
+        "weight": 4
+      },
+      {
+        "animal": "sheep",
+        "weight": 4
+      },
+      {
+        "animal": "golden_jackal",
+        "weight": 1
+      },
+      {
+        "animal": "turtle",
+        "weight": 2
+      },
+      {
+        "animal": "cod",
+        "weight": 6
+      },
+      {
+        "animal": "squid",
+        "weight": 3
+      },
+      {
+        "animal": "dolphin",
+        "weight": 2
+      },
+      {
+        "animal": "stingray",
+        "weight": 2
+      },
+      {
+        "animal": "wall_lizard",
+        "weight": 4
+      },
+      {
+        "animal": "bee_eater",
+        "weight": 3
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0x044f1567da35f9b8",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.35,
+    "coast_shape": 1,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 50
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.25,
+      0.4
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ]
+  },
+  "seed": 1907
+}

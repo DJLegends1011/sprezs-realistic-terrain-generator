@@ -1,0 +1,54 @@
+{
+  "variants": {
+    "half=lower": [
+      {
+        "model": "terraintool:block/ostrich_fern_0"
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_0",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_0",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_0",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_1"
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_1",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_1",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_1",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_2"
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_2",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_2",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/ostrich_fern_2",
+        "y": 270
+      }
+    ],
+    "half=upper": {
+      "model": "terraintool:block/ostrich_fern_upper"
+    }
+  }
+}

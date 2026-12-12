@@ -1,0 +1,243 @@
+{
+  "name": "Andes: the Apurímac",
+  "group": "Natural Wonders",
+  "description": "A river roaring at the bottom of one of the deepest canyons on earth, its walls falling in long dry slopes and cliffs from high grassy puna, with polylepis woods in the ravines and eucalyptus by the farms.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): The canyon of the Apurímac River, Andes, Peru",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Andes: the Apurímac",
+    "landform": "plateau",
+    "inputs": {
+      "relief_m": 170,
+      "valley_spacing_m": 900,
+      "hardness": 0.75,
+      "volcanism": 0,
+      "glaciation": 0.3,
+      "temperature_c": 14,
+      "precipitation_mm": 650,
+      "wind_deg": 270,
+      "water_table": 0.4,
+      "smoothness": 0.5
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 34,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 12,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 6,
+      "sea_cliffs": 1,
+      "snowline_c": -6,
+      "soil_depth": 2,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 1,
+      "lake_density": 0.1,
+      "lake_size_m": 250,
+      "source_lakes": 0.3,
+      "river_lakes": 0
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.25,
+      "spacing_m": 8,
+      "clearings": 0.5,
+      "size": 1,
+      "height_0": 1,
+      "height_20": 0.9,
+      "height_40": 0.8,
+      "height_60": 0.6,
+      "height_80": 0.45,
+      "height_100": 0.3
+    },
+    "trees": [
+      {
+        "species": "polylepis",
+        "share": 0.4
+      },
+      {
+        "species": "eucalyptus",
+        "share": 0.3
+      },
+      {
+        "species": "velvet_mesquite",
+        "share": 0.3
+      }
+    ],
+    "ground": {
+      "cover": 0.6,
+      "patchiness": 0.55,
+      "patch_m": 12
+    },
+    "plants": [
+      {
+        "plant": "golden_grass",
+        "share": 0.3
+      },
+      {
+        "plant": "tall_golden_grass",
+        "share": 0.15
+      },
+      {
+        "plant": "short_dry_grass",
+        "share": 0.1
+      },
+      {
+        "plant": "bush",
+        "share": 0.08
+      },
+      {
+        "plant": "prickly_pear",
+        "share": 0.05
+      },
+      {
+        "plant": "cholla",
+        "share": 0.03
+      },
+      {
+        "plant": "lupine",
+        "share": 0.03
+      },
+      {
+        "plant": "wild_potato",
+        "share": 0.02
+      }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "plateau": {
+      "height_m": 170,
+      "floor_m": 40,
+      "talus": 0.6,
+      "ledges": 1,
+      "amphitheatres": 0.2,
+      "pillars": 0,
+      "rock": 2,
+      "green": 0.65,
+      "coast": 0.6
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0.4,
+      "tubes": 0,
+      "ice": 0,
+      "lush": 0
+    },
+    "fauna": [
+      {
+        "animal": "quail",
+        "weight": 3
+      },
+      {
+        "animal": "wild_duck",
+        "weight": 2
+      },
+      {
+        "animal": "llama",
+        "weight": 8
+      },
+      {
+        "animal": "spectacled_bear",
+        "weight": 1
+      },
+      {
+        "animal": "cougar",
+        "weight": 1
+      },
+      {
+        "animal": "white_tailed_deer",
+        "weight": 2
+      },
+      {
+        "animal": "fox",
+        "weight": 3
+      },
+      {
+        "animal": "rabbit",
+        "weight": 3
+      },
+      {
+        "animal": "sheep",
+        "weight": 3
+      },
+      {
+        "animal": "salmon",
+        "weight": 4
+      },
+      {
+        "animal": "andean_condor",
+        "weight": 1
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0xae149f752b1314a8",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.55,
+    "coast_shape": 0.4,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 30
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.45,
+      0.65
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ],
+    "plateau.height_m": [
+      140,
+      200
+    ]
+  },
+  "seed": 2951538
+}

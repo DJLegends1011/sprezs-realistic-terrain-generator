@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/golden_grass"
+      },
+      {
+        "model": "terraintool:block/golden_grass",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/golden_grass",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/golden_grass",
+        "y": 270
+      }
+    ]
+  }
+}

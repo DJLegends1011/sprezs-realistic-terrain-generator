@@ -1,0 +1,248 @@
+{
+  "name": "Muldrow Glacier",
+  "group": "Natural Wonders",
+  "description": "A great glacier pouring from the snowfields of high peaks down a long valley, striped with moraine, ending in gravel and braided meltwater; tundra and a few spruce below.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): Muldrow Glacier, Denali, Alaska",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Muldrow Glacier",
+    "landform": "ranges",
+    "inputs": {
+      "relief_m": 340,
+      "valley_spacing_m": 1500,
+      "hardness": 0.85,
+      "volcanism": 0,
+      "glaciation": 0.8,
+      "temperature_c": -2,
+      "precipitation_mm": 900,
+      "wind_deg": 270,
+      "water_table": 0.6,
+      "smoothness": 0.5
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 38,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 1,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 12,
+      "lithology": 0.4000000059604645,
+      "meander": 1.6,
+      "river_area_km2": 0.3,
+      "river_width": 6,
+      "sea_cliffs": 1,
+      "snowline_c": -7.2,
+      "soil_depth": 1,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4
+    },
+    "water": {
+      "rivers": 2,
+      "lake_density": 0.8,
+      "lake_size_m": 300,
+      "source_lakes": 0.4,
+      "river_lakes": 0,
+      "glaciers": 2.4,
+      "icebergs": 0
+    },
+    "canyon": {
+      "formation_m": 250,
+      "large_share": 0.12,
+      "variety": 0.35,
+      "coverage": 0.18,
+      "height_m": 90,
+      "talus": 0.35
+    },
+    "flora": {
+      "cover": 0.15,
+      "spacing_m": 9,
+      "clearings": 0.6,
+      "size": 1,
+      "height_0": 1,
+      "height_20": 0.85,
+      "height_40": 0.5,
+      "height_60": 0.15,
+      "height_80": 0,
+      "height_100": 0
+    },
+    "trees": [
+      {
+        "species": "black_spruce",
+        "share": 0.6
+      },
+      {
+        "species": "paper_birch",
+        "share": 0.25
+      },
+      {
+        "species": "quaking_aspen",
+        "share": 0.15
+      }
+    ],
+    "ground": {
+      "cover": 0.6,
+      "patchiness": 0.6,
+      "patch_m": 12
+    },
+    "plants": [
+      {
+        "plant": "moss_carpet",
+        "share": 0.2
+      },
+      {
+        "plant": "cotton_grass",
+        "share": 0.12
+      },
+      {
+        "plant": "sedge",
+        "share": 0.15
+      },
+      {
+        "plant": "bilberry",
+        "share": 0.12
+      },
+      {
+        "plant": "bush",
+        "share": 0.12
+      },
+      {
+        "plant": "meadow_grass",
+        "share": 0.1
+      },
+      {
+        "plant": "golden_grass",
+        "share": 0.08
+      },
+      {
+        "plant": "lupine",
+        "share": 0.05
+      },
+      {
+        "plant": "reindeer_lichen",
+        "share": 0.08
+      },
+      {
+        "plant": "lingonberry",
+        "share": 0.06
+      },
+      { "plant": "sweet_berry_bush", "share": 0.015 },
+      { "plant": "kelp", "share": 0.2 }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0,
+      "tubes": 0,
+      "ice": 1,
+      "lush": 0
+    },
+    "fauna": [
+      {
+        "animal": "grouse",
+        "weight": 2
+      },
+      {
+        "animal": "wild_duck",
+        "weight": 2
+      },
+      {
+        "animal": "moose",
+        "weight": 4
+      },
+      {
+        "animal": "reindeer",
+        "weight": 4
+      },
+      {
+        "animal": "dall_sheep",
+        "weight": 4
+      },
+      {
+        "animal": "brown_bear",
+        "weight": 2
+      },
+      {
+        "animal": "wolf",
+        "weight": 3
+      },
+      {
+        "animal": "lynx",
+        "weight": 1
+      },
+      {
+        "animal": "fox",
+        "weight": 4
+      },
+      {
+        "animal": "rabbit",
+        "weight": 4
+      },
+      {
+        "animal": "ptarmigan",
+        "weight": 3
+      },
+      {
+        "animal": "salmon",
+        "weight": 10
+      },
+      {
+        "animal": "bald_eagle",
+        "weight": 1
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0xf85e85f25a678653",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.55,
+    "coast_shape": 0.4,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 120
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.45,
+      0.65
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ]
+  },
+  "seed": 790231627
+}

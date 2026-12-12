@@ -1,0 +1,7 @@
+{
+  "parent": "terraintool:block/template_branch_up5",
+  "textures": {
+    "bark": "minecraft:block/oak_log",
+    "particle": "minecraft:block/oak_log"
+  }
+}

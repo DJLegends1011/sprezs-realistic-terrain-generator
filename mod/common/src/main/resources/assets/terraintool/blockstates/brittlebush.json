@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/brittlebush"
+      },
+      {
+        "model": "terraintool:block/brittlebush",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/brittlebush",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/brittlebush",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/cholla"
+      },
+      {
+        "model": "terraintool:block/cholla",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/cholla",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/cholla",
+        "y": 270
+      }
+    ]
+  }
+}

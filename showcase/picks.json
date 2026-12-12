@@ -1,0 +1,192 @@
+{
+  "_about": "Which screenshots the game's Customize screen shows for each continent, in order (the first is also the list's thumbnail). Paths are relative to .minecraft/screenshots. Run make_pictures.py after changing this.",
+  "Lake Country": [
+    "Lake Country/2026-10-12_13.43.33.png",
+    "Lake Country/2026-10-12_13.51.13.png",
+    "Lake Country/2026-10-12_13.52.44.png",
+    "Lake Country/2026-10-12_13.48.23.png"
+  ],
+  "Highland Glens": [
+    "Highland Glens/2026-10-12_14.00.21.png",
+    "Highland Glens/2026-10-12_13.57.57.png",
+    "Highland Glens/2026-10-12_14.00.43.png",
+    "Highland Glens/2026-10-12_13.59.18.png"
+  ],
+  "Blue Ridge": [
+    "Blue Ridge/2026-10-12_14.03.26.png",
+    "Blue Ridge/2026-10-12_14.03.40.png",
+    "Blue Ridge/2026-10-12_14.03.50.png",
+    "Blue Ridge/2026-10-12_14.09.27.png"
+  ],
+  "Cherry Valleys": [
+    "Cherry Valley/2026-10-12_14.10.59.png",
+    "Cherry Valley/2026-10-12_14.12.22.png",
+    "Cherry Valley/2026-10-12_14.14.43.png",
+    "Cherry Valley/2026-10-12_14.14.59.png"
+  ],
+  "Redwood Coast": [
+    "Redwood coast/2026-10-12_14.18.22.png",
+    "Redwood coast/2026-10-12_14.17.52.png",
+    "Redwood coast/2026-10-12_14.17.44.png",
+    "Redwood coast/2026-10-12_14.19.57.png"
+  ],
+  "Abiod Valley": [
+    "Abiod Valley/2026-10-12_16.24.48.png",
+    "Abiod Valley/2026-10-12_16.22.36.png",
+    "Abiod Valley/2026-10-12_16.20.55.png",
+    "Abiod Valley/2026-10-12_16.25.10.png"
+  ],
+  "Ahaggar Mountains": [
+    "Ahaggar Mountains/2026-10-12_16.30.14.png",
+    "Ahaggar Mountains/2026-10-12_16.30.48.png",
+    "Ahaggar Mountains/2026-10-12_16.31.51.png"
+  ],
+  "Andes: the Apurímac": [
+    "Andes The Apurimac/2026-10-12_16.33.39.png",
+    "Andes The Apurimac/2026-10-12_16.37.05.png",
+    "Andes The Apurimac/2026-10-12_16.34.39.png",
+    "Andes The Apurimac/2026-10-12_16.37.26.png"
+  ],
+  "Apuseni Mountains": [
+    "Apuseni Mountains/2026-10-12_16.38.19.png",
+    "Apuseni Mountains/2026-10-12_16.38.51.png",
+    "Apuseni Mountains/2026-10-12_16.39.27.png"
+  ],
+  "Bateke Plateaus": [
+    "Bateke Plateaus/2026-10-12_16.12.02.png",
+    "Bateke Plateaus/2026-10-12_16.13.33.png",
+    "Bateke Plateaus/2026-10-12_16.14.47.png",
+    "Bateke Plateaus/2026-10-12_16.16.36.png"
+  ],
+  "Big Sur": [
+    "Big Sur/2026-10-12_16.48.40.png",
+    "Big Sur/2026-10-12_16.49.37.png",
+    "Big Sur/2026-10-12_16.49.10.png",
+    "Big Sur/2026-10-12_16.47.19.png"
+  ],
+  "Bora Bora": [
+    "Bora Bora/2026-10-12_15.42.18.png",
+    "Bora Bora/2026-10-12_15.43.42.png",
+    "Bora Bora/2026-10-12_15.50.33.png",
+    "Bora Bora/2026-10-12_15.50.36.png"
+  ],
+  "Cape Formentor": [
+    "Cape Formentor/2026-10-12_17.09.16.png",
+    "Cape Formentor/2026-10-12_17.09.41.png",
+    "Cape Formentor/2026-10-12_17.10.21.png",
+    "Cape Formentor/2026-10-12_17.08.52.png"
+  ],
+  "Colchis": [
+    "Colchis/2026-10-12_16.54.59.png",
+    "Colchis/2026-10-12_16.56.53.png",
+    "Colchis/2026-10-12_16.52.31.png",
+    "Colchis/2026-10-12_16.55.53.png"
+  ],
+  "Crimean Peninsula": [
+    "Crimean Peninsula/2026-10-12_17.00.38.png",
+    "Crimean Peninsula/2026-10-12_16.59.10.png",
+    "Crimean Peninsula/2026-10-12_16.58.45.png"
+  ],
+  "Death Valley": [
+    "Death Valley/2026-10-12_16.09.54.png",
+    "Death Valley/2026-10-12_16.07.03.png",
+    "Death Valley/2026-10-12_16.10.18.png",
+    "Death Valley/2026-10-12_16.06.38.png"
+  ],
+  "Dells of the Wisconsin": [
+    "Dells of the Wisconsin/2026-10-12_16.18.26.png",
+    "Dells of the Wisconsin/2026-10-12_16.19.34.png",
+    "Dells of the Wisconsin/2026-10-12_16.18.46.png",
+    "Dells of the Wisconsin/2026-10-12_16.17.27.png"
+  ],
+  "Dolomites": [
+    "Dolomites/2026-10-12_15.22.10.png",
+    "Dolomites/2026-10-12_15.22.30.png",
+    "Dolomites/2026-10-12_15.23.06.png",
+    "Dolomites/2026-10-12_15.23.16.png"
+  ],
+  "Everglades": [
+    "Everglades/2026-10-12_17.03.05.png",
+    "Everglades/2026-10-12_17.03.18.png",
+    "Everglades/2026-10-12_17.04.47.png",
+    "Everglades/2026-10-12_17.04.06.png"
+  ],
+  "Florida Keys": [
+    "Florida Keys/2026-10-12_15.12.39.png",
+    "Florida Keys/2026-10-12_15.14.37.png",
+    "Florida Keys/2026-10-12_15.11.49.png",
+    "Florida Keys/2026-10-12_15.12.54.png"
+  ],
+  "Grand Tetons": [
+    "Grand Tetons/2026-10-12_17.13.21.png",
+    "Grand Tetons/2026-10-12_17.14.45.png",
+    "Grand Tetons/2026-10-12_17.15.48.png",
+    "Grand Tetons/2026-10-12_17.15.17.png"
+  ],
+  "Himalayas": [
+    "Himalayas/2026-10-12_17.18.50.png",
+    "Himalayas/2026-10-12_17.23.59.png",
+    "Himalayas/2026-10-12_17.21.41.png",
+    "Himalayas/2026-10-12_17.23.04.png"
+  ],
+  "Kweilin Karst": [
+    "Kweilin Karst/2026-10-12_15.30.48.png",
+    "Kweilin Karst/2026-10-12_15.32.11.png",
+    "Kweilin Karst/2026-10-12_15.29.59.png",
+    "Kweilin Karst/2026-10-12_15.31.14.png"
+  ],
+  "Lake Kivu": [
+    "Lake Kivu/2026-10-12_17.36.50.png",
+    "Lake Kivu/2026-10-12_17.38.14.png",
+    "Lake Kivu/2026-10-12_17.33.11.png",
+    "Lake Kivu/2026-10-12_17.38.40.png"
+  ],
+  "Lakes of Killarney": [
+    "Lakes of Killarney/2026-10-12_17.30.08.png",
+    "Lakes of Killarney/2026-10-12_17.28.25.png",
+    "Lakes of Killarney/2026-10-12_17.30.44.png",
+    "Lakes of Killarney/2026-10-12_17.26.33.png"
+  ],
+  "Las Marismas": [
+    "Las Marismas/2026-10-12_17.48.23.png",
+    "Las Marismas/2026-10-12_17.47.45.png",
+    "Las Marismas/2026-10-12_17.47.09.png",
+    "Las Marismas/2026-10-12_17.46.49.png"
+  ],
+  "Lena Pillars": [
+    "Lena Pillars/2026-10-12_17.41.10.png",
+    "Lena Pillars/2026-10-12_19.12.08.png",
+    "Lena Pillars/2026-10-12_19.14.07.png",
+    "Lena Pillars/2026-10-12_19.12.31.png"
+  ],
+  "Mediterranean Coast": [
+    "Mediterranean Coast/2026-10-12_15.04.12.png",
+    "Mediterranean Coast/2026-10-12_15.07.18.png",
+    "Mediterranean Coast/2026-10-12_15.04.30.png",
+    "Mediterranean Coast/2026-10-12_15.03.42.png"
+  ],
+  "Moorea": [
+    "Moorea/2026-10-12_17.51.35.png",
+    "Moorea/2026-10-12_17.52.12.png",
+    "Moorea/2026-10-12_17.53.02.png",
+    "Moorea/2026-10-12_17.52.08.png"
+  ],
+  "The Arctic": [
+    "The Arctic/2026-10-12_15.59.52.png",
+    "The Arctic/2026-10-12_15.57.31.png",
+    "The Arctic/2026-10-12_15.59.35.png",
+    "The Arctic/2026-10-12_15.59.11.png"
+  ],
+  "Ben Nevis": [
+    "Ben Nevis/2026-10-12_19.10.15.png",
+    "Ben Nevis/2026-10-12_19.09.09.png",
+    "Ben Nevis/2026-10-12_19.10.03.png",
+    "Ben Nevis/2026-10-12_19.09.50.png"
+  ],
+  "Muldrow Glacier": [
+    "Muldrow Glacier/2026-10-12_19.22.08.png",
+    "Muldrow Glacier/2026-10-12_19.19.54.png",
+    "Muldrow Glacier/2026-10-12_19.21.04.png",
+    "Muldrow Glacier/2026-10-12_19.22.16.png"
+  ]
+}

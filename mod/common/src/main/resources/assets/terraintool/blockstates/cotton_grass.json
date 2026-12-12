@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/cotton_grass"
+      },
+      {
+        "model": "terraintool:block/cotton_grass",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/cotton_grass",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/cotton_grass",
+        "y": 270
+      }
+    ]
+  }
+}

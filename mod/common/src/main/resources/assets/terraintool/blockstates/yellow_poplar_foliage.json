@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_a"
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_a",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_a",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_a",
+        "y": 270
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_b"
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_b",
+        "y": 90
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_b",
+        "y": 180
+      },
+      {
+        "model": "terraintool:block/yellow_poplar_foliage_b",
+        "y": 270
+      }
+    ]
+  }
+}

@@ -1,0 +1,212 @@
+{
+  "name": "Ahaggar Mountains",
+  "group": "Natural Wonders",
+  "description": "Black volcanic plugs and needles standing up from a high desert of red-brown sand and granite, wadis threading between them with a few acacias and tamarisks.",
+  "source": {
+    "made": "2026-10-12",
+    "from": "\"Natural Wonders of the World\" (Reader's Digest): The Ahaggar (Hoggar) Mountains, Algeria",
+    "history": [
+      "2026-10-12: made as a starter continent."
+    ]
+  },
+  "biome": {
+    "name": "Ahaggar Mountains",
+    "landform": "canyon",
+    "inputs": {
+      "relief_m": 150,
+      "valley_spacing_m": 1400,
+      "hardness": 0.75,
+      "volcanism": 0.3,
+      "glaciation": 0,
+      "temperature_c": 20,
+      "precipitation_mm": 50,
+      "wind_deg": 270,
+      "water_table": 0.05,
+      "smoothness": 0.55
+    },
+    "engine": {
+      "alpine_c": 4,
+      "banding": 0.800000011920929,
+      "bare_slope_deg": 20,
+      "basin_depth": 30,
+      "belt_scale_km": 2.5,
+      "concavity": 0.44999998807907104,
+      "detail_amp": 1,
+      "detail_scale": 28,
+      "dunes": 0.7,
+      "erosion_steps": 120,
+      "gullies": 1.00000001490116,
+      "lake_min_depth": 0.300000004470348,
+      "lapse_c_per_km": 6.5,
+      "lithology": 0.4000000059604645,
+      "meander": 1.90000002831221,
+      "river_area_km2": 0.3,
+      "river_width": 2,
+      "sea_cliffs": 1,
+      "snowline_c": -3,
+      "soil_depth": 1,
+      "strata": 6,
+      "u_valley": 0.100000001490116,
+      "uplift_contrast": 0.4,
+      "sand_red": 0.65
+    },
+    "water": {
+      "rivers": 0.3,
+      "lake_density": 0,
+      "lake_size_m": 200,
+      "source_lakes": 0,
+      "river_lakes": 0
+    },
+    "canyon": {
+      "formation_m": 110,
+      "large_share": 0.04,
+      "variety": 0.4,
+      "coverage": 0.09,
+      "height_m": 130,
+      "talus": 0.4,
+      "rock": 3,
+      "green_tops": 0,
+      "riverside": 0,
+      "dome": 0.2,
+      "pinnacles": 0.7
+    },
+    "flora": {
+      "cover": 0.03,
+      "spacing_m": 12,
+      "clearings": 0.4,
+      "size": 1
+    },
+    "trees": [
+      {
+        "species": "umbrella_acacia",
+        "share": 0.5
+      },
+      {
+        "species": "tamarisk",
+        "share": 0.5
+      }
+    ],
+    "ground": {
+      "cover": 0.07,
+      "patchiness": 0.6,
+      "patch_m": 20
+    },
+    "plants": [
+      {
+        "plant": "dead_bush",
+        "share": 0.35
+      },
+      {
+        "plant": "short_dry_grass",
+        "share": 0.3
+      },
+      {
+        "plant": "brittlebush",
+        "share": 0.15
+      },
+      {
+        "plant": "tall_dry_grass",
+        "share": 0.1
+      }
+    ],
+    "placement": {
+      "coast": 0,
+      "frequency": 1,
+      "size": 1
+    },
+    "caves": {
+      "amount": 1,
+      "karst": 0,
+      "tubes": 0.4,
+      "ice": 0,
+      "lush": 0
+    },
+    "fauna": [
+      {
+        "animal": "sandgrouse",
+        "weight": 4
+      },
+      {
+        "animal": "partridge",
+        "weight": 2
+      },
+      {
+        "animal": "camel",
+        "weight": 4
+      },
+      {
+        "animal": "barbary_sheep",
+        "weight": 4
+      },
+      {
+        "animal": "dorcas_gazelle",
+        "weight": 4
+      },
+      {
+        "animal": "rabbit",
+        "weight": 4
+      },
+      {
+        "animal": "fox",
+        "weight": 3
+      },
+      {
+        "animal": "golden_jackal",
+        "weight": 2
+      },
+      {
+        "animal": "donkey",
+        "weight": 2
+      },
+      {
+        "animal": "goat",
+        "weight": 2
+      },
+      {
+        "animal": "cod",
+        "weight": 4
+      }
+    ]
+  },
+  "test": {
+    "seed": 1907,
+    "size_blocks": 2048,
+    "land_fraction": 0.5
+  },
+  "fingerprint": "0xf2e420e47ec9a8fe",
+  "continent": {
+    "size_blocks": 8192,
+    "cell_blocks": 32,
+    "land_fraction": 0.6,
+    "coast_shape": 0.3,
+    "region_km": 1,
+    "blend_m": 600,
+    "lowland_m": 60
+  },
+  "world": {
+    "meters_per_block": 1,
+    "sea_level": 63,
+    "world_top": 1024,
+    "warp_amp": 20,
+    "warp_scale": 256
+  },
+  "ranges": {
+    "continent.size_blocks": [
+      4096,
+      12288
+    ],
+    "continent.land_fraction": [
+      0.5,
+      0.7
+    ],
+    "continent.lowland_m": [
+      0,
+      150
+    ],
+    "canyon.height_m": [
+      110,
+      180
+    ]
+  },
+  "seed": 534276201
+}

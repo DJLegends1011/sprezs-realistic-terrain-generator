@@ -1,0 +1,84 @@
+// The mod itself, against vanilla Minecraft: everything but the loaders' entry points and hooks
+// (dev.terraintool.platform says what they provide). The loaders compile these sources into their
+// own jars.
+plugins {
+	id 'net.neoforged.moddev'
+}
+
+// The development harnesses (src/dev: screenshots, measures, films, scripted walks), which the
+// loaders' dev clients run and no jar holds. Compiled here too, against the mod itself, so a
+// change that breaks them shows without starting a game.
+sourceSets {
+	dev {
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+neoForge {
+	neoFormVersion = neo_form_version
+	accessTransformers.from('accesstransformer.cfg')
+	// The tests see Minecraft and its libraries as the mod's own classes do.
+	addModdingDependenciesTo(sourceSets.test)
+	addModdingDependenciesTo(sourceSets.dev)
+}
+
+// (Checked with the rest: `gradlew check` compiles the harnesses.)
+tasks.named('check') {
+	dependsOn tasks.named('devClasses')
+}
+
+dependencies {
+	compileOnly 'org.spongepowered:mixin:0.8.7'
+	compileOnly 'io.github.llamalad7:mixinextras-common:0.5.0'
+	// ASM's class nodes, which a mixin configuration's plugin is handed (client/DevMixins).
+	compileOnly 'org.ow2.asm:asm-tree:9.8'
+	// Distant Horizons' API, to feed it the far terrain and colour the far crowns (compat/DistantLod
+	// and DistantFoliage, loaded only when it is installed), and Iris, for a shader pack's ids of the
+	// mod's blocks (IrisBlockIdsMixin, applied only when it is installed).
+	compileOnly rootProject.compileMods.distantHorizons
+	compileOnly rootProject.compileMods.iris
+	// Sprez's Far View's API, to offer it the continents' far ground (client/ContinentsFarSource).
+	compileOnly project(':farview')
+
+	// The tests (src/test): JUnit, run by `gradlew test` in mod/.
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The terrain generator on the tests' classpath where the jars carry it (natives/<platform>/), so
+// the tests load it as the game does.
+processTestResources {
+	rootProject.bundleNatives(it)
+}
+
+test {
+	useJUnitPlatform()
+	// Run in the build folder: Minecraft's logging, on the tests' classpath, writes logs/ where it runs.
+	workingDir = layout.buildDirectory.dir('test-run').get().asFile
+	doFirst { workingDir.mkdirs() }
+	// The generator is called through Java's foreign function API.
+	jvmArgs '--enable-native-access=ALL-UNNAMED'
+	// The worlds the generator's own tests record (crates/mc-native/tests/golden.rs), and the
+	// definitions of the worlds players have kept there: called from Java, it must make the same.
+	def golden = rootProject.file('../crates/mc-native/tests/golden')
+	inputs.dir(golden)
+	systemProperty 'srtg.golden', golden.path
+	// Without a generator built for this platform the tests that need it are skipped, unless
+	// -Prequire_natives says they must run (as the automated checks do).
+	systemProperty 'srtg.requireNative', rootProject.hasProperty('require_natives')
+	// The folder that stands for the game's: the library is copied out of the classpath into it.
+	systemProperty 'srtg.gameDir', layout.buildDirectory.dir('test-game').get().asFile.path
+}
+
+// The shapes of the vanilla bodies the animals are drawn on, for tools/fauna_textures.py to paint
+// their coats on (client/fauna/BodyShapes): build/body-shapes.json.
+tasks.register('bodyShapes', JavaExec) {
+	classpath = sourceSets.dev.runtimeClasspath
+	mainClass = 'dev.terraintool.client.fauna.BodyShapes'
+	args layout.buildDirectory.file('body-shapes.json').get().asFile.path
+	// (Minecraft's logging writes logs/ where it runs.)
+	workingDir = layout.buildDirectory.dir('body-shapes').get().asFile
+	doFirst { workingDir.mkdirs() }
+}

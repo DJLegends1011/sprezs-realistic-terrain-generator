@@ -1,0 +1,21 @@
+{
+  "required": true,
+  "package": "dev.terraintool.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockStateBaseMixin",
+    "ChunkGeneratorAccess",
+    "EntityMixin",
+    "LeafLitterBlockMixin",
+    "MoveControlMixin",
+    "NodeEvaluatorAccess",
+    "PalettedContainerMixin",
+    "SnowLayerBlockMixin",
+    "SpreadingPlacementAccess",
+    "UseOnContextAccess",
+    "WalkNodeEvaluatorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
