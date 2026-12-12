@@ -3,6 +3,7 @@ package dev.terraintool.fauna;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Predicate;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -60,9 +61,11 @@ public final class Hunting {
 
 	/** A hunter's search for prey, once it has rested from its last hunt. */
 	public static NearestAttackableTargetGoal<Animal> hunt(Mob hunter) {
-		return new NearestAttackableTargetGoal<>(hunter, Animal.class, 200, true, false,
-				(LivingEntity t) -> hunter.level() instanceof ServerLevel level
-						&& level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level)) {
+		// Made before the goal, not in its constructor's arguments: some builds of Java 17's compiler
+		// reject an instanceof pattern in a lambda passed straight to an anonymous class's constructor.
+		Predicate<LivingEntity> ready = t -> hunter.level() instanceof ServerLevel level
+				&& level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level);
+		return new NearestAttackableTargetGoal<>(hunter, Animal.class, 200, true, false, ready) {
 			@Override
 			public void start() {
 				super.start();
