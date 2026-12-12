@@ -1,9 +1,10 @@
 //! The world of continents: the layout keeps its promises (deterministic, never closer than
 //! the ocean asked for, coast to coast or between squares, scale multiplying every continent's
-//! size), previews are cheap, and continents of mixed biomes are mixes of the world's types.
+//! size), and continents of mixed biomes are mixes of the world's types. (Previews are timed in
+//! preview.rs.)
 
 use terrain_core::world::{gap, MIXED_REGION_KM, MIXED_REGION_KM_MIN};
-use terrain_core::{builtin_biomes, preview, Continent, ContinentRecipe, World, WorldRules};
+use terrain_core::{builtin_biomes, Continent, ContinentRecipe, World, WorldRules};
 
 /// Recipes from the built-in starters and wonders (those with a continent of their own).
 fn recipes() -> Vec<ContinentRecipe> {
@@ -179,20 +180,6 @@ fn scale_multiplies_every_continent_and_keeps_the_recipes() {
     }
     assert!(compared > 20, "{compared}");
     assert_eq!(one.recipes, two.recipes);
-}
-
-#[test]
-fn previews_cost_the_same_at_any_scale() {
-    let w = world(2.5, 4.0);
-    let p = w.cell(0, 0).unwrap();
-    let s = w.settings(&p);
-    let t = std::time::Instant::now();
-    let pv = preview(&s, 128, &|| false).expect("not cancelled");
-    let ms = t.elapsed().as_millis();
-    assert_eq!(pv.rgba.len(), 128 * 128 * 4);
-    assert!(pv.land_km2 > 1.0, "land {}", pv.land_km2);
-    // Generous for debug builds; release takes about a tenth of a second.
-    assert!(ms < 20_000, "{ms} ms");
 }
 
 #[test]
