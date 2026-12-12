@@ -28,7 +28,8 @@ PY = [sys.executable, '-I']
 # The structures' thumbnails are drawn with 26.3's textures on every branch, from the jar a 26.3 build
 # downloads (structures/render.py). The older versions' branches never download it, so there they
 # aren't drawn again: they're the same files as main's, and main's checks draw them.
-THUMBNAIL_JAR = os.path.expanduser('~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar')
+THUMBNAIL_JAR = os.path.join(os.environ.get('GRADLE_USER_HOME') or os.path.expanduser('~/.gradle'), 'caches', 'fabric-loom', '26.3',
+                             'minecraft-client.jar')
 # Each generator: what it is, the folder it runs in, its command.
 GENERATORS = [
     ('blocks\' resources', MOD, ['node', 'tools/gen-resources.mjs']),
