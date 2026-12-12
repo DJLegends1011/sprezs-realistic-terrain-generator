@@ -20,7 +20,7 @@ public class DirtLayerBlock extends LayerBlock {
 
 	/** Melts its snow in torchlight ({@link #melt}) and does no more that tick; else looks for grass nearby. */
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (melt(state, level, pos)) {
 			return;
 		}

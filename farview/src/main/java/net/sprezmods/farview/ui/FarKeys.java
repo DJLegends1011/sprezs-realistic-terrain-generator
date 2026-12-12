@@ -11,9 +11,9 @@ import net.sprezmods.farview.FarView;
 /** The far view's keys: its tuning screen (F7), and flipping between its two slots, A and B (F8). */
 public final class FarKeys {
 	/** Opens the tuning screen, and closes it (F7 unless bound to another). */
-	public static final KeyMapping TUNE = new KeyMapping("key.sprezfarview.tuning", InputConstants.KEY_F7, KeyMapping.Category.MISC);
+	public static final KeyMapping TUNE = new KeyMapping("key.sprezfarview.tuning", InputConstants.KEY_F7, "key.categories.misc");
 	/** Flips between slots A and B, in the game and on the tuning screen (F8 unless bound to another). */
-	public static final KeyMapping FLIP = new KeyMapping("key.sprezfarview.flip", InputConstants.KEY_F8, KeyMapping.Category.MISC);
+	public static final KeyMapping FLIP = new KeyMapping("key.sprezfarview.flip", InputConstants.KEY_F8, "key.categories.misc");
 
 	private FarKeys() {
 	}
@@ -32,8 +32,8 @@ public final class FarKeys {
 		Minecraft mc = Minecraft.getInstance();
 		FarSettings s = FarSettings.get();
 		switch (action) {
-			case "open" -> mc.gui.setScreen(new FarTuningScreen());
-			case "close" -> mc.gui.setScreen(null);
+			case "open" -> mc.setScreen(new FarTuningScreen());
+			case "close" -> mc.setScreen(null);
 			case "flip" -> s.flip();
 			case "copy" -> s.copyToOther();
 			default -> {
@@ -98,15 +98,15 @@ public final class FarKeys {
 	 */
 	private static void tick(Minecraft mc) {
 		while (TUNE.consumeClick()) {
-			if (mc.gui.screen() == null) {
-				mc.gui.setScreen(new FarTuningScreen());
+			if (mc.screen == null) {
+				mc.setScreen(new FarTuningScreen());
 			}
 		}
 		while (FLIP.consumeClick()) {
 			FarSettings s = FarSettings.get();
 			s.flip();
 			if (mc.player != null) {
-				mc.player.sendOverlayMessage(Component.literal("Far view " + s.slot + ": " + s.summary()));
+				mc.player.displayClientMessage(Component.literal("Far view " + s.slot + ": " + s.summary()), true);
 			}
 		}
 	}

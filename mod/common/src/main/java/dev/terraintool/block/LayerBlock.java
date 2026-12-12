@@ -12,9 +12,9 @@ import dev.terraintool.mixin.UseOnContextAccess;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -95,12 +95,12 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 
 	/** A snowy layer ticks at random whatever its kind, so its snow can melt. */
 	@Override
-	protected boolean isRandomlyTicking(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return state.getValue(SNOWY) || super.isRandomlyTicking(state);
 	}
 
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		melt(state, level, pos);
 	}
 
@@ -110,7 +110,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return shape(state);
 	}
 
@@ -119,7 +119,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * layers as boxes. Either is solid up to whatever stands on it ({@link #filled}).
 	 */
 	@Override
-	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return filled(SmoothGround.smooth(state) ? SmoothGround.collision(level, pos, 0, shape(state)) : shape(state), level, pos);
 	}
 
@@ -174,7 +174,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * ({@link Grounding}).
 	 */
 	@Override
-	protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+	public VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
 		return Shapes.block();
 	}
 
@@ -183,13 +183,13 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * above its block).
 	 */
 	@Override
-	protected VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getVisualShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return shape(state);
 	}
 
 	/** Light is stopped by what {@link #getOcclusionShape} covers, not as by a full cube. */
 	@Override
-	protected boolean useShapeForLightOcclusion(BlockState state) {
+	public boolean useShapeForLightOcclusion(BlockState state) {
 		return true;
 	}
 
@@ -199,7 +199,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * there would leave a hole to look through. Rock layers are drawn as boxes and hide as boxes.
 	 */
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
 		return SmoothGround.smooth(state) ? FLOOR : shape(state);
 	}
 
@@ -208,7 +208,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * whatever the shape of its collision; a lower one doesn't.
 	 */
 	@Override
-	protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
+	public float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
 		return state.getValue(LAYERS) == MAX_LAYERS ? 0.2F : 1.0F;
 	}
 
@@ -217,7 +217,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * pathfinding asks of a place, it goes by the surface there: {@code WalkNodeEvaluatorMixin}).
 	 */
 	@Override
-	protected boolean isPathfindable(BlockState state, PathComputationType type) {
+	public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
 		return switch (type) {
 			case LAND -> !SmoothGround.legacyPaths && state.getValue(LAYERS) < 4;
 			case WATER -> state.getValue(WATERLOGGED);
@@ -227,22 +227,22 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 
 	/** Layers rest on a full face, like snow. */
 	@Override
-	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+	public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
 		BlockPos below = pos.below();
 		return Block.isFaceFull(level.getBlockState(below).getCollisionShape(level, below), Direction.UP);
 	}
 
 	/** Gone when what it rests on goes; a waterlogged one keeps its water flowing. */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
-			Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos,
+			BlockPos neighborPos) {
 		if (!state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		}
 		if (state.getValue(WATERLOGGED)) {
-			ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
-		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
 
 	/**
@@ -252,7 +252,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * layers don't.
 	 */
 	@Override
-	protected boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
+	public boolean canBeReplaced(BlockState state, BlockPlaceContext context) {
 		if (context.getItemInHand().is(asItem())) {
 			return state.getValue(LAYERS) < MAX_LAYERS && (!context.replacingClickedOnBlock() || context.getClickedFace() == Direction.UP);
 		}
@@ -280,7 +280,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	}
 
 	@Override
-	protected FluidState getFluidState(BlockState state) {
+	public FluidState getFluidState(BlockState state) {
 		return state.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(state);
 	}
 

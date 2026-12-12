@@ -3,13 +3,13 @@ package net.sprezmods.farview.ui;
 import java.nio.file.Path;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
+import net.minecraft.Util;
 import net.sprezmods.farview.FarEvents;
 import net.sprezmods.farview.FarPlatform;
 import net.sprezmods.farview.FarSettings;
@@ -66,7 +66,7 @@ public final class OtherFarViews {
 			return;
 		}
 		shown = true;
-		mc.execute(() -> mc.gui.setScreen(new NoticeScreen(back, other)));
+		mc.execute(() -> mc.setScreen(new NoticeScreen(back, other)));
 	}
 
 	/** Its words: that the far view is off, and how to have it on instead. */
@@ -116,15 +116,15 @@ public final class OtherFarViews {
 		}
 
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-			super.extractRenderState(g, mx, my, pt);
-			g.centeredText(font, title, width / 2, titleY, 0xFFFFFFFF);
+		public void render(GuiGraphics g, int mx, int my, float pt) {
+			super.render(g, mx, my, pt);
+			g.drawCenteredString(font, title, width / 2, titleY, 0xFFFFFFFF);
 		}
 
 		/** Back to the screen it was opened over (none, in a world). */
 		@Override
 		public void onClose() {
-			minecraft.gui.setScreen(back);
+			minecraft.setScreen(back);
 		}
 
 		/** The game's mods folder, in the system's own file browser (26.3 has no helper for it). */

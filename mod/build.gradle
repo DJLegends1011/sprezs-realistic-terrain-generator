@@ -1,50 +1,6 @@
 plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
-	id 'net.neoforged.moddev' version "${moddev_version}" apply false
-}
-
-// The mods SRTG and Far View are compiled against and run without (Distant Horizons, Iris,
-// Sodium), from Modrinth's Maven repository, each by its version's number there. Of Distant
-// Horizons, only its API, which it publishes on its own so that nothing else of it is used: 7.2.0
-// is the one Distant Horizons 3.3.4 carries.
-ext.compileMods = [
-	distantHorizons: 'maven.modrinth:distanthorizonsapi:7.2.0',
-	iris           : 'maven.modrinth:iris:1.11.7+26.3-fabric',
-	sodium         : 'maven.modrinth:sodium:mc26.3-0.9.3-alpha.1-fabric',
-	// Iris 1.12 and the Sodium it needs, for Far View's code for it alone (addIris12).
-	iris12         : 'maven.modrinth:iris:1.12.3+26.3-fabric',
-	sodium12       : 'maven.modrinth:sodium:mc26.3-0.9.4-fabric',
-]
-
-// Far View's code for Iris 1.12 and later (farview/src/iris12, at srcDir from project p): Iris 1.12
-// rewrote the far-terrain classes the rest of Far View is compiled against (Iris 1.11's), so this
-// is compiled on its own against Iris 1.12, and made part of p's main output, so its jar and the dev
-// clients have it beside the rest. Which of the two the game uses is picked as it starts, by the
-// Iris installed (IrisMixins, IrisFar.version).
-ext.addIris12 = { Project p, String srcDir ->
-	p.sourceSets.create('iris12') { it.java.srcDir srcDir }
-	def main = p.sourceSets.main
-	def iris12 = p.sourceSets.iris12
-	p.dependencies.add('iris12CompileOnly', compileMods.iris12)
-	p.dependencies.add('iris12CompileOnly', compileMods.sodium12)
-	// The rest of Far View, and what it is compiled against but Iris 1.11 and its Sodium.
-	iris12.compileClasspath = p.files(main.java.classesDirectory) +
-			main.compileClasspath.filter { f -> !(f.name.startsWith('iris-') || f.name.startsWith('sodium-')) } +
-			p.configurations.iris12CompileClasspath
-	main.output.dir(iris12.java.classesDirectory, builtBy: p.tasks.named('compileIris12Java'))
-}
-allprojects {
-	repositories {
-		exclusiveContent {
-			forRepository {
-				maven {
-					name = 'Modrinth'
-					url = 'https://api.modrinth.com/maven'
-				}
-			}
-			filter { includeGroup 'maven.modrinth' }
-		}
-	}
+	id 'fabric-loom' version "${loom_version}" apply false
+	id 'net.neoforged.moddev.legacyforge' version "${moddev_version}" apply false
 }
 
 // The terrain generator (crates/mc-native), one library per platform, which each loader's jar
@@ -127,7 +83,7 @@ configure(subprojects.findAll { !it.name.startsWith('farview') }) {
 	apply plugin: 'java'
 	group = rootProject.group
 	// Jars are <name>-<version>+<minecraft version>-<loader>.jar (docs/BRANCHING.md), and the mod's
-	// version carries the Minecraft version too (1.0.0+26.3).
+	// version carries the Minecraft version too (1.0.0+1.20.1).
 	version = "${rootProject.version}+${rootProject.minecraft_version}"
 
 	java {
@@ -144,6 +100,11 @@ configure(subprojects.findAll { !it.name.startsWith('farview') }) {
 			name = 'Sponge'
 			url = 'https://repo.spongepowered.org/repository/maven-public'
 			content { includeGroupAndSubgroups 'org.spongepowered' }
+		}
+		// Distant Horizons' API (compat/DistantLod.java), compiled against; the jars don't carry it.
+		maven {
+			url = 'https://api.modrinth.com/maven'
+			content { includeGroup 'maven.modrinth' }
 		}
 	}
 }

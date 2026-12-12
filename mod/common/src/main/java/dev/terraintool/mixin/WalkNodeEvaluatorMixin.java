@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.util.Mth;
@@ -62,18 +62,19 @@ abstract class WalkNodeEvaluatorMixin {
 		}
 	}
 
+	// 1.20.1 tests a jump's headroom in findAcceptedNode itself (its only box test; 1.21.1 split it out as tryJumpOn).
+	@WrapOperation(method = "findAcceptedNode", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/pathfinder/WalkNodeEvaluator;hasCollisions(Lnet/minecraft/world/phys/AABB;)Z"))
 	/**
 	 * A jump's headroom: where vanilla's box hits something and a smooth layer is at its feet or in
 	 * the block under them, the test is made again with the box's bottom raised by up to half a
 	 * block, so the ground's rise within its block doesn't count. Anywhere else the hit stands.
 	 */
-	@WrapOperation(method = "tryJumpOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/pathfinder/WalkNodeEvaluator;hasCollisions(Lnet/minecraft/world/phys/AABB;)Z"))
 	private boolean terraintool$headroom(WalkNodeEvaluator self, AABB box, Operation<Boolean> original) {
 		boolean hit = original.call(self, box);
 		if (!hit || SmoothGround.legacyPaths) {
 			return hit;
 		}
-		BlockGetter level = ((NodeEvaluatorAccess) self).terraintool$context().level();
+		BlockGetter level = ((NodeEvaluatorAccess) self).terraintool$level();
 		int y = Mth.floor(box.minY);
 		BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
 		boolean smooth = false;
@@ -92,11 +93,12 @@ abstract class WalkNodeEvaluatorMixin {
 
 	/**
 	 * A layer's path type, by where its surface is at its middle: under half a block up its block
-	 * it is walked in (open, or water if waterlogged); higher, it is blocked and walked on.
+	 * it is walked in (open, or water if waterlogged); higher, it is blocked and walked on. (What a block is to
+	 * pathfinding by itself: 1.21.1's getPathTypeFromState.)
 	 */
-	@Inject(method = "getPathTypeFromState(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/PathType;",
+	@Inject(method = "getBlockPathTypeRaw(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/pathfinder/BlockPathTypes;",
 			at = @At("HEAD"), cancellable = true)
-	private static void terraintool$layerType(BlockGetter level, BlockPos pos, CallbackInfoReturnable<PathType> cir) {
+	private static void terraintool$layerType(BlockGetter level, BlockPos pos, CallbackInfoReturnable<BlockPathTypes> cir) {
 		if (SmoothGround.legacyPaths) {
 			return;
 		}
@@ -104,7 +106,7 @@ abstract class WalkNodeEvaluatorMixin {
 		if (terraintool$layer(s)) {
 			boolean in = SmoothGround.middle(level, pos, s) < 0.5F;
 			boolean wet = s.getBlock() instanceof LayerBlock && s.getValue(LayerBlock.WATERLOGGED);
-			cir.setReturnValue(!in ? PathType.BLOCKED : wet ? PathType.WATER : PathType.OPEN);
+			cir.setReturnValue(!in ? BlockPathTypes.BLOCKED : wet ? BlockPathTypes.WATER : BlockPathTypes.OPEN);
 		}
 	}
 }

@@ -1,27 +1,23 @@
 package net.sprezmods.farview.mixin;
 
-import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.GameRenderer;
 import net.sprezmods.farview.FarView;
-import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** With the far view, the camera's far plane reaches it (FarView), before the projection is set up from it. */
-@Mixin(Camera.class)
+/**
+ * With the far view, the game's far plane reaches it (FarView): the far view's depth, written into
+ * the game's after it is drawn (FarRenderer), stays nearer than it, so what the game draws later
+ * (clouds, weather, translucent things) goes behind the far land where it should.
+ */
+@Mixin(GameRenderer.class)
 abstract class CameraFarViewMixin {
-	/** The camera's far plane (blocks). */
-	@Shadow
-	private float depthFar;
-
-	/** Right after the camera sets its far plane: moved out to the far view's, if that is farther. */
-	@Inject(method = "update", at = @At(value = "FIELD", target = "Lnet/minecraft/client/Camera;depthFar:F", opcode = Opcodes.PUTFIELD, shift = At.Shift.AFTER))
-	private void sprezfarview$farPlane(DeltaTracker deltaTracker, CallbackInfo ci) {
+	@Inject(method = "getDepthFar", at = @At("RETURN"), cancellable = true)
+	private void sprezfarview$farPlane(CallbackInfoReturnable<Float> cir) {
 		if (FarView.active()) {
-			depthFar = Math.max(depthFar, FarView.depthFar());
+			cir.setReturnValue(Math.max(cir.getReturnValueF(), FarView.depthFar()));
 		}
 	}
 }

@@ -1,11 +1,13 @@
-// Sprez's Far View, against vanilla Minecraft: everything but the loaders' entry points and hooks
-// (FarPlatform and FarEvents say what they provide). The loaders' projects, fabric/ and neoforge/,
-// compile these sources and resources into their own jars (build/libs/sprezfarview-<version>+<minecraft>-<loader>.jar):
-// `gradlew :farview-fabric:build :farview-neoforge:build` in mod/. Subprojects of SRTG's build
-// (mod/settings.gradle), and a mod of their own.
+// Sprez's Far View for Minecraft 1.20.1, against vanilla Minecraft (Mojang's names). The loaders'
+// projects, fabric/ and forge/, compile all of src/ into their own jars
+// (build/libs/sprezfarview-<version>+1.20.1-<loader>.jar): `gradlew :farview-fabric:build
+// :farview-forge:build` in mod/. This project compiles only the far view's API (net.sprezmods.farview.api), which SRTG's
+// common/ compiles against: on 1.20.1 the shader mods' jars come in the loaders' names only (Iris
+// and Sodium in Fabric's, Oculus and Embeddium in Forge's), so the rest compiles in each loader's
+// project, its mods' jars remapped there. Subprojects of SRTG's build (mod/settings.gradle).
 plugins {
 	id 'java'
-	id 'net.neoforged.moddev'
+	id 'net.neoforged.moddev.legacyforge'
 }
 
 version = "1.2.0"
@@ -21,59 +23,18 @@ tasks.withType(JavaCompile).configureEach {
 
 repositories {
 	mavenCentral()
-	maven {
-		name = 'Sponge'
-		url = 'https://repo.spongepowered.org/repository/maven-public'
-		content { includeGroupAndSubgroups 'org.spongepowered' }
-	}
 }
 
-// The development harness (src/dev: FarDev), which the loaders' dev clients run and no jar holds.
-// Compiled here too, against the far view itself, so a change that breaks it shows without
-// starting a game.
-sourceSets {
-	dev {
-		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
-	}
+sourceSets.main.java {
+	include 'net/sprezmods/farview/api/**'
 }
 
-// The far view's code for Iris 1.12 (src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, 'src/iris12/java')
-
-neoForge {
-	neoFormVersion = rootProject.neo_form_version
-	accessTransformers.from('accesstransformer.cfg')
-	// The tests see Minecraft and its libraries as the far view's own classes do.
-	addModdingDependenciesTo(sourceSets.test)
+// The tests (src/test) need the rest of the far view too, so they are Forge's project's.
+sourceSets.test.java.srcDirs = []
+tasks.named('test') {
+	dependsOn ':farview-forge:test'
 }
 
-// (Checked with the rest: `gradlew check` compiles the harness.)
-tasks.named('check') {
-	dependsOn tasks.named('devClasses')
-}
-
-dependencies {
-	compileOnly 'org.spongepowered:mixin:0.8.7'
-	// Mixin's opcodes (a field read's target).
-	compileOnly 'org.ow2.asm:asm:9.8'
-	// And its class nodes, which a mixin configuration's plugin is handed (DevMixins).
-	compileOnly 'org.ow2.asm:asm-tree:9.8'
-	// Iris, to draw through a shader pack's far-terrain programs (IrisFar*, loaded only when it is
-	// installed), and Sodium's config API, for the settings page (FarSodiumOptions, called only by
-	// Sodium): their Fabric jars (their classes are the same on every loader).
-	compileOnly rootProject.compileMods.iris
-	compileOnly rootProject.compileMods.sodium
-
-	// The tests (src/test): JUnit, run by `gradlew test` in mod/.
-	testImplementation platform('org.junit:junit-bom:5.13.4')
-	testImplementation 'org.junit.jupiter:junit-jupiter'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-test {
-	useJUnitPlatform()
-	// Run in the build folder: Minecraft's logging, on the tests' classpath, writes logs/ where it runs.
-	workingDir = layout.buildDirectory.dir('test-run').get().asFile
-	doFirst { workingDir.mkdirs() }
+legacyForge {
+	mcpVersion = rootProject.minecraft_version
 }

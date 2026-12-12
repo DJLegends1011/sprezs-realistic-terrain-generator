@@ -1,6 +1,8 @@
 package dev.terraintool.world;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -11,8 +13,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.util.random.WeightedList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -44,7 +46,7 @@ public final class Fauna {
 	/** Chunk (packed) to its fauna's key; -1 for vanilla's. */
 	private final Map<Long, Long> keys = new ConcurrentHashMap<>();
 	/** Each fauna's spawn lists by category, by its key: built once (see the class comment). */
-	private final Map<Long, Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>>> lists = new ConcurrentHashMap<>();
+	private final Map<Long, Map<MobCategory, WeightedRandomList<MobSpawnSettings.SpawnerData>>> lists = new ConcurrentHashMap<>();
 	/** Each fauna's animals a player added (spawning anywhere at generation), by key. */
 	private final Map<Long, Set<EntityType<?>>> anywhere = new ConcurrentHashMap<>();
 
@@ -61,7 +63,7 @@ public final class Fauna {
 	}
 
 	/** The spawn list for a category at a block, or empty where vanilla's holds. */
-	public Optional<WeightedList<MobSpawnSettings.SpawnerData>> at(MobCategory category, BlockPos pos) {
+	public Optional<WeightedRandomList<MobSpawnSettings.SpawnerData>> at(MobCategory category, BlockPos pos) {
 		if (!OURS.contains(category)) {
 			return Optional.empty();
 		}
@@ -69,13 +71,13 @@ public final class Fauna {
 		if (key < 0) {
 			return Optional.empty();
 		}
-		Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>> byCategory = lists.get(key);
-		return Optional.of(byCategory == null ? WeightedList.of() : byCategory.getOrDefault(category, WeightedList.of()));
+		Map<MobCategory, WeightedRandomList<MobSpawnSettings.SpawnerData>> byCategory = lists.get(key);
+		return Optional.of(byCategory == null ? MobSpawnSettings.EMPTY_MOB_LIST : byCategory.getOrDefault(category, MobSpawnSettings.EMPTY_MOB_LIST));
 	}
 
 	/** The fauna key of a block's chunk (its lists loaded if new), -1 for vanilla's. */
 	private long key(BlockPos pos) {
-		long chunk = ChunkPos.pack(pos.getX() >> 4, pos.getZ() >> 4);
+		long chunk = ChunkPos.asLong(pos.getX() >> 4, pos.getZ() >> 4);
 		Long key = keys.get(chunk);
 		if (key == null) {
 			key = load(pos.getX(), pos.getZ());
@@ -92,12 +94,12 @@ public final class Fauna {
 		JsonObject o = JsonParser.parseString(world.fauna(x, z)).getAsJsonObject();
 		long key = o.get("key").getAsLong();
 		if (key >= 0 && !lists.containsKey(key)) {
-			Map<MobCategory, WeightedList.Builder<MobSpawnSettings.SpawnerData>> builders = new EnumMap<>(MobCategory.class);
+			Map<MobCategory, List<MobSpawnSettings.SpawnerData>> builders = new EnumMap<>(MobCategory.class);
 			Set<EntityType<?>> added = new java.util.HashSet<>();
 			for (JsonElement e : o.getAsJsonArray("spawns")) {
 				JsonObject s = e.getAsJsonObject();
 				String id = s.get("entity").getAsString();
-				Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(id));
+				Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(id));
 				MobCategory category = category(s.get("category").getAsString());
 				if (type.isEmpty() || category == null) {
 					if (UNKNOWN.add(id)) {
@@ -106,14 +108,14 @@ public final class Fauna {
 					continue;
 				}
 				int min = s.get("min").getAsInt(), max = s.get("max").getAsInt();
-				IntProvider count = min >= max ? ConstantInt.of(min) : UniformInt.of(min, max);
-				builders.computeIfAbsent(category, c -> WeightedList.builder()).add(new MobSpawnSettings.SpawnerData(type.get(), count), s.get("weight").getAsInt());
+				builders.computeIfAbsent(category, c -> new ArrayList<>())
+						.add(new MobSpawnSettings.SpawnerData(type.get(), s.get("weight").getAsInt(), min, Math.max(min, max)));
 				if (s.get("anywhere") != null && s.get("anywhere").getAsBoolean()) {
 					added.add(type.get());
 				}
 			}
-			Map<MobCategory, WeightedList<MobSpawnSettings.SpawnerData>> built = new EnumMap<>(MobCategory.class);
-			builders.forEach((c, b) -> built.put(c, b.build()));
+			Map<MobCategory, WeightedRandomList<MobSpawnSettings.SpawnerData>> built = new EnumMap<>(MobCategory.class);
+			builders.forEach((c, b) -> built.put(c, WeightedRandomList.create(b)));
 			lists.putIfAbsent(key, built);
 			anywhere.putIfAbsent(key, Set.copyOf(added));
 		}

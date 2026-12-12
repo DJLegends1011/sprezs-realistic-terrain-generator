@@ -1,0 +1,94 @@
+{
+  "comment": "Minecraft 1.20.1 lacks blocks the generator writes (pale oak, poplar, leaf litter, bushes, dry grass, wildflowers, cactus flowers, shelves, resin bricks, cinnabar, tuff bricks, copper bulbs and grates; short grass is still 'grass', the chain 'chain'), and reads older loot tables, recipes, item models and data folders. Blocks: what the generator's and tree library's blocks become (vanilla_blocks first in a world of vanilla blocks alone, which must not get the mod's). Textures, ids and formats: what tools/older_content.py rewrote in the mod's models, loot tables and recipes (mod/common/src/main/resources).",
+  "blocks": {
+    "minecraft:poplar_log": "minecraft:acacia_log",
+    "minecraft:poplar_planks": "minecraft:birch_planks",
+    "minecraft:poplar_wood": "minecraft:acacia_wood",
+    "minecraft:poplar_fence": "minecraft:dark_oak_fence",
+    "minecraft:orange_poplar_leaves": "minecraft:oak_leaves",
+    "minecraft:red_poplar_leaves": "minecraft:oak_leaves",
+    "minecraft:yellow_poplar_leaves": "minecraft:birch_leaves",
+    "minecraft:pale_oak_log": "minecraft:dark_oak_log",
+    "minecraft:pale_oak_wood": "minecraft:dark_oak_wood",
+    "minecraft:pale_oak_leaves": "minecraft:dark_oak_leaves",
+    "minecraft:pale_oak_fence": "minecraft:birch_fence",
+    "minecraft:pale_oak_planks": "minecraft:birch_planks",
+    "minecraft:pale_moss_carpet": "minecraft:moss_carpet",
+    "minecraft:iron_chain": "minecraft:chain",
+    "minecraft:oak_shelf": "minecraft:oak_slab[type=top]",
+    "minecraft:birch_shelf": "minecraft:birch_slab[type=top]",
+    "minecraft:spruce_shelf": "minecraft:spruce_slab[type=top]",
+    "minecraft:dark_oak_shelf": "minecraft:dark_oak_slab[type=top]",
+    "minecraft:bush": "minecraft:fern",
+    "minecraft:firefly_bush": "minecraft:fern",
+    "minecraft:short_dry_grass": "minecraft:grass",
+    "minecraft:tall_dry_grass": "minecraft:grass",
+    "minecraft:wildflowers": "minecraft:pink_petals",
+    "minecraft:leaf_litter": "terraintool:leaf_litter",
+    "minecraft:cactus_flower": "minecraft:air",
+    "minecraft:resin_brick_slab": "minecraft:brick_slab",
+    "minecraft:resin_brick_stairs": "minecraft:brick_stairs",
+    "minecraft:polished_cinnabar": "minecraft:polished_granite",
+    "minecraft:polished_cinnabar_slab": "minecraft:polished_granite_slab",
+    "minecraft:short_grass": "minecraft:grass",
+    "minecraft:tuff_bricks": "minecraft:stone_bricks",
+    "minecraft:waxed_copper_bulb": "minecraft:redstone_lamp",
+    "minecraft:waxed_copper_grate": "minecraft:waxed_cut_copper"
+  },
+  "vanilla_blocks": {
+    "minecraft:leaf_litter": "minecraft:air"
+  },
+  "textures": {
+    "minecraft:block/poplar_log": "minecraft:block/acacia_log",
+    "minecraft:block/poplar_log_top": "minecraft:block/acacia_log_top",
+    "minecraft:block/pale_oak_log": "minecraft:block/dark_oak_log",
+    "minecraft:block/pale_oak_log_top": "minecraft:block/dark_oak_log_top",
+    "minecraft:block/pale_oak_leaves": "minecraft:block/dark_oak_leaves",
+    "minecraft:block/orange_poplar_leaves": "minecraft:block/birch_leaves",
+    "minecraft:block/red_poplar_leaves": "minecraft:block/birch_leaves",
+    "minecraft:block/yellow_poplar_leaves": "minecraft:block/birch_leaves",
+    "minecraft:block/short_grass": "minecraft:block/grass"
+  },
+  "ids": {
+    "minecraft:poplar_log": "minecraft:acacia_log",
+    "minecraft:poplar_planks": "minecraft:birch_planks",
+    "minecraft:pale_oak_log": "minecraft:dark_oak_log",
+    "minecraft:pale_oak_planks": "minecraft:birch_planks",
+    "minecraft:short_grass": "minecraft:grass"
+  },
+  "own_files": {
+    "data/terraintool/dimension_type/overworld.json": {
+      "ambient_light": 0.0,
+      "bed_works": true,
+      "coordinate_scale": 1.0,
+      "effects": "minecraft:overworld",
+      "has_ceiling": false,
+      "has_raids": true,
+      "has_skylight": true,
+      "height": 1088,
+      "infiniburn": "#minecraft:infiniburn_overworld",
+      "logical_height": 1088,
+      "min_y": -64,
+      "monster_spawn_block_light_limit": 0,
+      "monster_spawn_light_level": {
+        "type": "minecraft:uniform",
+        "value": {
+          "max_inclusive": 7,
+          "min_inclusive": 0
+        }
+      },
+      "natural": true,
+      "piglin_safe": false,
+      "respawn_anchor_works": false,
+      "ultrawarm": false
+    }
+  },
+  "formats": [
+    "loot_conditions",
+    "recipe_ingredients",
+    "item_models",
+    "loot_1_20",
+    "recipe_result_item",
+    "plural_folders"
+  ]
+}

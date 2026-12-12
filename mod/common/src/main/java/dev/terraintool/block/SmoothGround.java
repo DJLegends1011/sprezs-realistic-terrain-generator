@@ -164,11 +164,11 @@ public final class SmoothGround {
 		}
 		int k = 2;
 		BlockState s = view.getBlockState(m.set(x, y + k, z));
-		if (layer(s) || s.isSolidRender()) {
+		if (layer(s) || s.isSolidRender(view, m)) {
 			// Ground at or above two blocks up: climb to its top.
 			while (!layer(s)) {
 				BlockState up = view.getBlockState(m.set(x, y + k + 1, z));
-				if (!layer(up) && !up.isSolidRender()) {
+				if (!layer(up) && !up.isSolidRender(view, m)) {
 					set(p, i, k + 1, k + 1, false);
 					return;
 				}
@@ -187,7 +187,7 @@ public final class SmoothGround {
 				set(p, i, k + top(s), k, smooth(s));
 				return;
 			}
-			if (s.isSolidRender()) {
+			if (s.isSolidRender(view, m)) {
 				set(p, i, k + 1, k + 1, false);
 				return;
 			}
@@ -280,7 +280,7 @@ public final class SmoothGround {
 		for (int k = 0; k < 4; k++) {
 			sum += corner(p, 0, 0, k & 1, k >> 1);
 		}
-		return Math.clamp(sum / 4 - sink, 0F, REACH_UP / 16F);
+		return dev.terraintool.util.Java17.clamp(sum / 4 - sink, 0F, REACH_UP / 16F);
 	}
 
 	/** Steps of the walking surface across a block, each way. */
@@ -314,7 +314,7 @@ public final class SmoothGround {
 		int key = 0;
 		for (int k = 0; k < 4; k++) {
 			float c = corner(p, 0, 0, k & 1, k >> 1) - sink;
-			key = key * (REACH_UP + 1) + Math.clamp(Math.round(c * 16), 0, REACH_UP);
+			key = key * (REACH_UP + 1) + dev.terraintool.util.Java17.clamp(Math.round(c * 16), 0, REACH_UP);
 		}
 		if (WALKING.size() > KEEP) {
 			WALKING.clear();

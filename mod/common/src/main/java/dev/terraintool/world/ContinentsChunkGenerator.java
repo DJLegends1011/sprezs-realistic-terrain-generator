@@ -20,6 +20,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.terraintool.TerrainTool;
@@ -37,7 +38,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -69,8 +70,6 @@ import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
-import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -83,10 +82,9 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.Level;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.random.WeightedList;
-import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -119,7 +117,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * As a world's dimension keeps it (type {@code terraintool:continents}): its biome source, and
 	 * under {@code settings} what its creator chose on the Customize screen, if anything.
 	 */
-	public static final MapCodec<ContinentsChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+	public static final Codec<ContinentsChunkGenerator> CODEC = RecordCodecBuilder.create(i -> i.group(
 			BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource),
 			ContinentsSettings.CODEC.optionalFieldOf("settings").forGetter(g -> g.settings))
 			.apply(i, i.stable(ContinentsChunkGenerator::new)));
@@ -147,13 +145,13 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	}
 
 	@Override
-	protected MapCodec<? extends ChunkGenerator> codec() {
+	protected Codec<? extends ChunkGenerator> codec() {
 		return CODEC;
 	}
 
 	/** The world for the game's seed and this level's height, opened if it isn't yet. */
 	private TerrainWorld world(RandomState random, LevelHeightAccessor level) {
-		return TerrainWorld.get(random.seed(), level.getMinY(), level.getHeight(), settings);
+		return TerrainWorld.get(SeededRandomState.of(random), level.getMinBuildHeight(), level.getHeight(), settings);
 	}
 
 	/** The biome source, which the world preset makes one of ours. */
@@ -164,8 +162,8 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	/** The world's own definition's choice of vanilla's structures (opened from the seed if need be). */
 	private VanillaStructures vanilla(RandomState random) {
 		TerrainWorld w = TerrainWorld.current();
-		if (w == null || w.seed != random.seed()) {
-			w = TerrainWorld.get(random.seed(), -64, 1088, settings);
+		if (w == null || w.seed != SeededRandomState.of(random)) {
+			w = TerrainWorld.get(SeededRandomState.of(random), -64, 1088, settings);
 		}
 		return w.vanilla;
 	}
@@ -178,17 +176,27 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> sets, RandomState random, long seed) {
 		VanillaStructures v = vanilla(random);
 		if (!v.any()) {
-			return ChunkGeneratorStructureState.createForFlat(random, seed, ChunkPos.ZERO, biomeSource, Stream.empty());
+			return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, Stream.empty());
 		}
-		return ChunkGeneratorStructureState.createForFlat(random, seed, getOrigin(random), biomeSource, v.sets(sets));
+		return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, v.sets(sets));
 	}
 
-	/** Where players first appear: dry land on the spawn continent. */
+	/** The caves come with the chunk's blocks (26.2 still asks for carvers on their own). */
 	@Override
+	public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk,
+			GenerationStep.Carving step) {
+	}
+
+	/** The surface comes with the chunk's blocks (26.2 still asks for it on its own). */
+	@Override
+	public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {
+	}
+
+	/** Where players first appear: dry land on the spawn continent (26.2 asks through mixin/MinecraftServerMixin). */
 	public ChunkPos getOrigin(RandomState random) {
 		TerrainWorld w = TerrainWorld.current();
-		if (w == null || w.seed != random.seed()) {
-			w = TerrainWorld.get(random.seed(), -64, 1088, settings);
+		if (w == null || w.seed != SeededRandomState.of(random)) {
+			w = TerrainWorld.get(SeededRandomState.of(random), -64, 1088, settings);
 		}
 		int[] s = w.spawn();
 		return s == null ? ChunkPos.ZERO : new ChunkPos(s[0] >> 4, s[2] >> 4);
@@ -199,14 +207,15 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * no noise is sampled.
 	 */
 	@Override
-	public CompletableFuture<ChunkAccess> createBiomes(RandomState random, Blender blender, StructureManager structures, ChunkAccess chunk) {
+	public CompletableFuture<ChunkAccess> createBiomes(java.util.concurrent.Executor executor, RandomState random, Blender blender, StructureManager structures,
+			ChunkAccess chunk) {
 		TerrainWorld w = world(random, chunk);
 		ChunkPos pos = chunk.getPos();
 		long t0 = Profile.start();
-		byte[] b = w.biomes3d(pos.x(), pos.z());
+		byte[] b = w.biomes3d(pos.x, pos.z);
 		ContinentsBiomeSource src = source();
 		int qy0 = w.minY >> 2, layers = b.length / 16;
-		chunk.fillBiomesFromNoise((qx, qy, qz) -> src.holder(b[Math.clamp(qy - qy0, 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]));
+		chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> src.holder(b[dev.terraintool.util.Java17.clamp(qy - qy0, 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]), random.sampler());
 		Profile.add(Profile.BIOMES, t0);
 		return CompletableFuture.completedFuture(chunk);
 	}
@@ -217,12 +226,12 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * entities are made, and the ground is fitted to vanilla's structures in worlds that fit it.
 	 */
 	@Override
-	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
-			BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> used) {
+	public CompletableFuture<ChunkAccess> fillFromNoise(java.util.concurrent.Executor executor, Blender blender, RandomState random, StructureManager structures,
+			ChunkAccess chunk) {
 		TerrainWorld w = world(random, chunk);
 		ChunkPos pos = chunk.getPos();
 		long t0 = Profile.start();
-		TerrainWorld.Chunk c = w.chunk(pos.x(), pos.z());
+		TerrainWorld.Chunk c = w.chunk(pos.x, pos.z);
 		Profile.add(Profile.NATIVE_CHUNK, t0);
 		long t1 = Profile.start();
 		int minY = w.minY;
@@ -245,7 +254,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 						section.setBlockState(i & 15, ly, i >> 4, w.state(id), false);
 						if (w.flows(id)) {
 							// A spring or a stream: flowing once the chunk is in the world.
-							chunk.markPosForPostProcessing(new BlockPos(x0 + (i & 15), y, z0 + (i >> 4)));
+							chunk.markPosForPostprocessing(new BlockPos(x0 + (i & 15), y, z0 + (i >> 4)));
 						}
 						if (w.hasBlockEntity(id)) {
 							if (blockEntities == null) {
@@ -295,14 +304,14 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 */
 	private static void adaptToStructures(TerrainWorld w, ChunkAccess chunk, StructureManager structures, boolean smooth) {
 		Beardifier beard = Beardifier.forStructuresInChunk(structures, chunk.getPos());
-		if (beard == Beardifier.EMPTY) {
-			return;
-		}
 		List<BoundingBox> boxes = new ArrayList<>(), floors = new ArrayList<>();
-		for (StructureStart start : structures.startsForStructure(chunk.getPos().x(), chunk.getPos().z(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE)) {
+		// Whether the beard has anything in it: a piece within its reach (26.3 says so with Beardifier.EMPTY).
+		boolean near = false;
+		for (StructureStart start : structures.startsForStructure(chunk.getPos(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE)) {
 			TerrainAdjustment adapt = start.getStructure().terrainAdaptation();
 			boolean founded = adapt == TerrainAdjustment.BEARD_THIN || adapt == TerrainAdjustment.BEARD_BOX;
 			for (var piece : start.getPieces()) {
+				near |= piece.isCloseToChunk(chunk.getPos(), 12);
 				if (piece.isCloseToChunk(chunk.getPos(), 4)) {
 					boxes.add(piece.getBoundingBox().inflatedBy(4));
 				}
@@ -314,9 +323,12 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				}
 			}
 		}
+		if (!near) {
+			return;
+		}
 		ChunkPos pos = chunk.getPos();
 		int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ();
-		int minY = chunk.getMinY(), maxY = chunk.getMaxY();
+		int minY = chunk.getMinBuildHeight(), maxY = chunk.getMaxBuildHeight() - 1;
 		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
 		BlockState air = Blocks.AIR.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
 		for (int lz = 0; lz < 16; lz++) {
@@ -354,13 +366,13 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				boolean[] solidAt = new boolean[hi - lo + 1];
 				float[] dens = new float[hi - lo + 1];
 				for (int y = lo; y <= hi; y++) {
-					float v = y <= ground + 24 ? beard.sampleValue(null, x, y, z) : 0f;
+					float v = y <= ground + 24 ? (float) beard.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z)) : 0f;
 					dens[y - lo] = (ground - y - 0.5f) / 12f + v;
 					solidAt[y - lo] = dens[y - lo] > 0 || y < floor;
 				}
 				if (smooth && ground >= lo && ground <= hi && solidAt[ground - lo] && top.getBlock() instanceof LayerBlock) {
 					// Raised: the old top, a layer, buried under the new ground as a whole block.
-					chunk.setBlockState(at.set(x, ground - 1, z), fill, 0);
+					chunk.setBlockState(at.set(x, ground - 1, z), fill, false);
 				}
 				for (int y = lo; y <= hi; y++) {
 					boolean wasGround = y < ground;
@@ -368,18 +380,18 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 					boolean onTop = solid && (y == hi || !solidAt[y - lo + 1]);
 					at.set(x, y, z);
 					if (solid && !wasGround) {
-						chunk.setBlockState(at, !onTop ? fill : !smooth || y < floor ? topFill : layered(top, topFill, dens, y - lo, y < surface), 0);
+						chunk.setBlockState(at, !onTop ? fill : !smooth || y < floor ? topFill : layered(top, topFill, dens, y - lo, y < surface), false);
 					} else if (!solid && wasGround) {
-						chunk.setBlockState(at, y < surface ? water : air, 0);
+						chunk.setBlockState(at, y < surface ? water : air, false);
 					} else if (!solid && under) {
 						// Our trees and plants out of the way of its pieces.
 						BlockState s = chunk.getBlockState(at);
 						if (!s.isAir() && s.getFluidState().isEmpty()) {
-							chunk.setBlockState(at, air, 0);
+							chunk.setBlockState(at, air, false);
 						}
 					} else if (smooth && onTop && y < ground - 1) {
 						// Cut down by the easing: the new top is the column's own top again, as a layer.
-						chunk.setBlockState(at, layered(top, topFill, dens, y - lo, y < surface), 0);
+						chunk.setBlockState(at, layered(top, topFill, dens, y - lo, y < surface), false);
 					}
 				}
 			}
@@ -434,7 +446,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		ChunkPos pos = chunk.getPos();
 		Map<Long, String> data = new HashMap<>();
 		try {
-			JsonObject m = JsonParser.parseString(w.marks(pos.x(), pos.z())).getAsJsonObject();
+			JsonObject m = JsonParser.parseString(w.marks(pos.x, pos.z)).getAsJsonObject();
 			for (JsonElement e : m.getAsJsonArray("be")) {
 				JsonArray a = e.getAsJsonArray();
 				data.put(BlockPos.asLong(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()), a.get(3).getAsString());
@@ -451,7 +463,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				String id = BLOCK_ENTITY_IDS.computeIfAbsent(state.getBlock(), block -> blockEntityId(state, p));
 				if (!id.isEmpty() && !REFUSED_BLOCK_ENTITIES.contains(id)) {
 					try {
-						tag = TagParser.parseCompoundFully(snbt);
+						tag = TagParser.parseTag(snbt);
 						tag.putString("id", id);
 					} catch (CommandSyntaxException e) {
 						LOGGER.warn("A structure's block entity data didn't read: {} ({})", snbt, e.getMessage());
@@ -474,7 +486,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		if (state.getBlock() instanceof EntityBlock eb) {
 			BlockEntity be = eb.newBlockEntity(p, state);
 			if (be != null) {
-				Identifier id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
+				ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
 				if (id != null) {
 					return id.toString();
 				}
@@ -487,16 +499,16 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	private static void spawnStructureEntities(WorldGenRegion region, TerrainWorld w, ChunkPos pos) {
 		JsonArray list;
 		try {
-			list = JsonParser.parseString(w.marks(pos.x(), pos.z())).getAsJsonObject().getAsJsonArray("entities");
+			list = JsonParser.parseString(w.marks(pos.x, pos.z)).getAsJsonObject().getAsJsonArray("entities");
 		} catch (RuntimeException e) {
 			LOGGER.warn("Couldn't read chunk {}'s structure entities", pos, e);
 			return;
 		}
-		RandomSource random = RandomSource.create(((long) pos.x() << 32) ^ (pos.z() & 0xFFFFFFFFL));
+		RandomSource random = RandomSource.create(((long) pos.x << 32) ^ (pos.z & 0xFFFFFFFFL));
 		for (JsonElement e : list) {
 			JsonArray a = e.getAsJsonArray();
 			double x = a.get(0).getAsDouble(), y = a.get(1).getAsDouble(), z = a.get(2).getAsDouble();
-			var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse(a.get(3).getAsString()));
+			var type = BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(a.get(3).getAsString()));
 			// Nothing a structure never spawns (REFUSED_ENTITIES), and no monster.
 			if (type.isEmpty() || type.get().getCategory() == MobCategory.MONSTER
 					|| REFUSED_ENTITIES.contains(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(type.get())))) {
@@ -505,15 +517,17 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			CompoundTag tag;
 			try {
 				String snbt = a.get(4).getAsString();
-				tag = snbt.isEmpty() ? new CompoundTag() : TagParser.parseCompoundFully(snbt);
+				tag = snbt.isEmpty() ? new CompoundTag() : TagParser.parseTag(snbt);
 			} catch (CommandSyntaxException ex) {
 				tag = new CompoundTag();
 			}
 			// Nothing rides along unchecked.
 			tag.remove("Passengers");
 			float yaw = random.nextFloat() * 360f;
-			Entity ent = EntityType.loadEntityRecursive(type.get(), tag, region.getLevel(), EntitySpawnReason.STRUCTURE, en -> {
-				en.snapTo(x, y, z, yaw, 0f);
+			// 1.20.1 reads the entity's type from its data.
+			tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type.get()).toString());
+			Entity ent = EntityType.loadEntityRecursive(tag, region.getLevel(), en -> {
+				en.moveTo(x, y, z, yaw, 0f);
 				return en;
 			});
 			if (ent != null) {
@@ -555,23 +569,23 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			return;
 		}
 		ChunkPos pos = chunk.getPos();
-		SectionPos section = SectionPos.of(pos, level.getMinSectionY());
+		SectionPos section = SectionPos.of(pos, level.getMinSection());
 		BlockPos origin = section.origin();
-		Registry<Structure> registry = level.registryAccess().lookupOrThrow(Registries.STRUCTURE);
+		Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
 		Map<Integer, List<Structure>> byStep = vanilla ? registry.stream().collect(Collectors.groupingBy(s -> s.step().ordinal())) : Map.of();
 		WorldgenRandom random = new WorldgenRandom(new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
 		long seed = random.setDecorationSeed(level.getSeed(), origin.getX(), origin.getZ());
 		int x0 = pos.getMinBlockX(), z0 = pos.getMinBlockZ();
 		var heights = chunk.getHeightAccessorForGeneration();
-		BoundingBox box = new BoundingBox(x0, heights.getMinY() + 1, z0, x0 + 15, heights.getMaxY(), z0 + 15);
+		BoundingBox box = new BoundingBox(x0, heights.getMinBuildHeight() + 1, z0, x0 + 15, heights.getMaxBuildHeight() - 1, z0 + 15);
 		Set<Holder<Biome>> biomes = mods.length == 0 ? Set.of() : biomesAround(level, section);
-		FeaturePlacer placer = new FeaturePlacer(level, this);
+		ChunkGenerator placer = this;
 		for (int step = 0; step < GenerationStep.Decoration.values().length; step++) {
 			int index = 0;
 			for (Structure structure : byStep.getOrDefault(step, List.of())) {
 				random.setFeatureSeed(seed, index, step);
 				level.setCurrentlyGenerating(() -> registry.getResourceKey(structure).map(Object::toString).orElseGet(structure::toString));
-				for (StructureStart start : structures.startsForStructure(section.x(), section.z(), structure)) {
+				for (StructureStart start : structures.startsForStructure(section, structure)) {
 					start.placeInChunk(level, structures, this, random, box, pos);
 				}
 				index++;
@@ -590,7 +604,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * each then checks the biome where it lands), in the game's order, each seeded by its place.
 	 * One that fails is reported and skipped from then on, rather than stopping the world.
 	 */
-	private void placeModFeatures(WorldGenLevel level, int step, BitSet mods, Set<Holder<Biome>> biomes, FeaturePlacer placer, WorldgenRandom random,
+	private void placeModFeatures(WorldGenLevel level, int step, BitSet mods, Set<Holder<Biome>> biomes, ChunkGenerator placer, WorldgenRandom random,
 			long seed, BlockPos origin) {
 		FeatureSorter.StepFeatureData data = ((ChunkGeneratorAccess) this).terraintool$featuresPerStep().get().get(step);
 		BitSet here = new BitSet();
@@ -605,7 +619,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				}
 			}
 		}
-		Registry<PlacedFeature> registry = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+		Registry<PlacedFeature> registry = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
 		for (int i = here.nextSetBit(0); i >= 0; i = here.nextSetBit(i + 1)) {
 			PlacedFeature feature = data.features().get(i);
 			if (failed.contains(feature)) {
@@ -614,7 +628,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			random.setFeatureSeed(seed, i, step);
 			level.setCurrentlyGenerating(() -> registry.getResourceKey(feature).map(Object::toString).orElseGet(feature::toString));
 			try {
-				placer.placeWithBiomeCheck(feature, random, origin);
+				feature.placeWithBiomeCheck(level, placer, random, origin);
 			} catch (RuntimeException e) {
 				if (failed.add(feature)) {
 					LOGGER.warn("Another mod's feature {} failed in a world of continents and won't be placed again", registry.getKey(feature), e);
@@ -627,7 +641,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	private Set<Holder<Biome>> biomesAround(WorldGenLevel level, SectionPos section) {
 		Set<Holder<Biome>> biomes = new HashSet<>();
 		ChunkPos.rangeClosed(section.chunk(), 1).forEach(p -> {
-			for (LevelChunkSection s : level.getChunk(p.x(), p.z()).getSections()) {
+			for (LevelChunkSection s : level.getChunk(p.x, p.z).getSections()) {
 				s.getBiomes().getAll(biomes::add);
 			}
 		});
@@ -658,7 +672,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * named in the log.
 	 */
 	private BitSet[] findModFeatures(WorldGenLevel level) {
-		Registry<PlacedFeature> registry = level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE);
+		Registry<PlacedFeature> registry = level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
 		List<FeatureSorter.StepFeatureData> steps = ((ChunkGeneratorAccess) this).terraintool$featuresPerStep().get();
 		GenerationStep.Decoration[] decoration = GenerationStep.Decoration.values();
 		BitSet[] m = new BitSet[Math.min(steps.size(), decoration.length)];
@@ -670,7 +684,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			}
 			List<PlacedFeature> features = steps.get(step).features();
 			for (int i = 0; i < features.size(); i++) {
-				Identifier id = registry.getKey(features.get(i));
+				ResourceLocation id = registry.getKey(features.get(i));
 				if (id != null && !NOT_MODS.contains(id.getNamespace())) {
 					m[step].set(i);
 					names.add(id.toString());
@@ -690,10 +704,10 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 */
 	@Override
 	public void createStructures(RegistryAccess access, ChunkGeneratorStructureState state, StructureManager structures, ChunkAccess chunk,
-			StructureTemplateManager templates, ResourceKey<Level> level) {
+			StructureTemplateManager templates) {
 		TerrainWorld w = TerrainWorld.current();
 		if (w != null && w.vanilla.any()) {
-			super.createStructures(access, state, structures, chunk, templates, level);
+			super.createStructures(access, state, structures, chunk, templates);
 		}
 	}
 
@@ -719,7 +733,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 
 	/** The continent's own animals where it has them, else vanilla's by biome. */
 	@Override
-	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structures, MobCategory category, BlockPos pos) {
+	public WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
 		TerrainWorld w = TerrainWorld.current();
 		if (w != null) {
 			var ours = w.fauna().at(category, pos);
@@ -727,7 +741,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				return ours.get();
 			}
 		}
-		return super.getMobsAt(level, structures, category, pos);
+		return super.getMobsAt(biome, structures, category, pos);
 	}
 
 	/** Animals at generation, as vanilla's own generator spawns them, from the continent's own. */
@@ -738,13 +752,13 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		if (tw != null) {
 			spawnStructureEntities(region, tw, pos);
 		}
-		BlockPos at = pos.getWorldPosition().atY(region.getMaxY());
+		BlockPos at = pos.getWorldPosition().atY(region.getMaxBuildHeight() - 1);
 		WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
 		random.setDecorationSeed(region.getSeed(), pos.getMinBlockX(), pos.getMinBlockZ());
 		TerrainWorld w = TerrainWorld.current();
-		var ours = w == null ? java.util.Optional.<WeightedList<MobSpawnSettings.SpawnerData>>empty() : w.fauna().at(MobCategory.CREATURE, at);
+		var ours = w == null ? java.util.Optional.<WeightedRandomList<MobSpawnSettings.SpawnerData>>empty() : w.fauna().at(MobCategory.CREATURE, at);
 		if (ours.isEmpty()) {
-			NaturalSpawner.spawnMobsForChunkGeneration(region, at, pos, random);
+			NaturalSpawner.spawnMobsForChunkGeneration(region, region.getBiome(at), pos, random);
 		} else if (!ours.get().isEmpty()) {
 			spawnCreatures(region, ours.get(), at, pos, random);
 		}
@@ -755,11 +769,11 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * while a roll stays under the biome's chance, a group of one kind at a random spot, each a
 	 * few blocks from the last, wherever the kind may stand.
 	 */
-	private static void spawnCreatures(ServerLevelAccessor level, WeightedList<MobSpawnSettings.SpawnerData> list, BlockPos at, ChunkPos chunk, RandomSource random) {
-		if (!level.getLevel().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)) {
+	private static void spawnCreatures(ServerLevelAccessor level, WeightedRandomList<MobSpawnSettings.SpawnerData> list, BlockPos at, ChunkPos chunk, RandomSource random) {
+		if (!level.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) {
 			return;
 		}
-		float chance = level.environmentAttributes().getValue(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, at);
+		float chance = level.getBiome(at).value().getMobSettings().getCreatureProbability();
 		int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
 		TerrainWorld tw = TerrainWorld.current();
 		while (random.nextFloat() < chance) {
@@ -768,8 +782,8 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				continue;
 			}
 			MobSpawnSettings.SpawnerData data = picked.get();
-			EntityType<?> type = data.type();
-			int count = data.count().sample(random);
+			EntityType<?> type = data.type;
+			int count = data.minCount + random.nextInt(1 + data.maxCount - data.minCount);
 			SpawnGroupData group = null;
 			int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16);
 			int ox = x, oz = z;
@@ -779,15 +793,15 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 					BlockPos p = topFreePos(level, type, x, z);
 					// An animal its player added to a continent it isn't native to: any firm ground in daylight.
 					boolean anywhere = tw != null && tw.fauna().anywhere(type, p);
-					if (type.canSummon() && (anywhere ? firm(level, p) : SpawnPlacements.isSpawnPositionOk(type, level, p))) {
+					if (type.canSummon() && (anywhere ? firm(level, p) : net.minecraft.world.level.NaturalSpawner.isSpawnPositionOk(SpawnPlacements.getPlacementType(type), level, p, type))) {
 						float w = type.getWidth();
 						double dx = Mth.clamp(x, x0 + w, x0 + 16.0 - w);
 						double dz = Mth.clamp(z, z0 + w, z0 + 16.0 - w);
-						if (level.noCollision(type.getSpawnAABB(dx, p.getY(), dz))
-								&& (anywhere || SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.CHUNK_GENERATION, BlockPos.containing(dx, p.getY(), dz), level.getRandom()))) {
+						if (level.noCollision(type.getAABB(dx, p.getY(), dz))
+								&& (anywhere || SpawnPlacements.checkSpawnRules(type, level, MobSpawnType.CHUNK_GENERATION, BlockPos.containing(dx, p.getY(), dz), level.getRandom()))) {
 							Entity e;
 							try {
-								e = type.create(level.getLevel(), EntitySpawnReason.NATURAL);
+								e = type.create(level.getLevel());
 							} catch (Exception ex) {
 								LOGGER.warn("Failed to create mob", ex);
 								continue;
@@ -795,9 +809,9 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 							if (e == null) {
 								continue;
 							}
-							e.snapTo(dx, p.getY(), dz, random.nextFloat() * 360.0F, 0.0F);
-							if (e instanceof Mob mob && (anywhere || mob.checkSpawnRules(level, EntitySpawnReason.CHUNK_GENERATION)) && mob.checkSpawnObstruction(level)) {
-								group = mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), EntitySpawnReason.CHUNK_GENERATION, group);
+							e.moveTo(dx, p.getY(), dz, random.nextFloat() * 360.0F, 0.0F);
+							if (e instanceof Mob mob && (anywhere || mob.checkSpawnRules(level, MobSpawnType.CHUNK_GENERATION)) && mob.checkSpawnObstruction(level)) {
+								group = mob.finalizeSpawn(level, level.getCurrentDifficultyAt(mob.blockPosition()), MobSpawnType.CHUNK_GENERATION, group, null);
 								level.addFreshEntityWithPassengers(mob);
 								placed = true;
 							}
@@ -824,7 +838,13 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	/** The top of column (x, z) where a kind may stand, as vanilla's spawner finds it. */
 	private static BlockPos topFreePos(LevelReader level, EntityType<?> type, int x, int z) {
 		int y = level.getHeight(SpawnPlacements.getHeightmapType(type), x, z);
-		return SpawnPlacements.getPlacementType(type).adjustSpawnPosition(level, new BlockPos(x, y, z));
+		BlockPos p = new BlockPos(x, y, z);
+		// As 1.20.1's NaturalSpawner.getTopNonCollidingPos (private) finds it, in a world with no ceiling.
+		if (SpawnPlacements.getPlacementType(type) == SpawnPlacements.Type.ON_GROUND
+				&& level.getBlockState(p.below()).isPathfindable(level, p.below(), net.minecraft.world.level.pathfinder.PathComputationType.LAND)) {
+			return p.below();
+		}
+		return p;
 	}
 
 	/** The world's height in blocks, as its dimension type has it ({@code terraintool:overworld}). */
@@ -877,7 +897,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 
 	/** The debug screen's line: the continent at the block (its name, cell and seed), or open sea. */
 	@Override
-	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos, SamplerContext context) {
+	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		TerrainWorld w = TerrainWorld.current();
 		if (w != null) {
 			info.add("SRTG: " + w.describe(pos.getX(), pos.getZ()));

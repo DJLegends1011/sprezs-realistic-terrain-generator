@@ -1,7 +1,5 @@
 package dev.terraintool.world;
 
-import static java.lang.foreign.ValueLayout.JAVA_BYTE;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -10,8 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.IOException;
-import java.lang.foreign.Arena;
-import java.lang.foreign.MemorySegment;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -187,9 +184,9 @@ class GeneratorTest {
 	private static Map<String, String> facts(String name, long seed, String definition) {
 		Map<String, String> facts = new TreeMap<>();
 		String world = name + " " + seed + " ";
-		MemorySegment g = lib.open(definition, seed, MIN_Y, HEIGHT);
-		assertNotEquals(0, g.address(), () -> "the world couldn't be opened: " + lib.lastError());
-		try (Arena arena = Arena.ofConfined()) {
+		long g = lib.open(definition, seed, MIN_Y, HEIGHT);
+		assertNotEquals(0L, g, () -> "the world couldn't be opened: " + lib.lastError());
+		try {
 			int[] spawn = lib.spawn(g);
 			int x = spawn[0], z = spawn[2];
 			facts.put(world + "spawn", spawn[0] + " " + spawn[1] + " " + spawn[2]);
@@ -213,7 +210,7 @@ class GeneratorTest {
 			}
 			facts.put(world + "sites", sites.size() + " " + all);
 
-			MemorySegment states = arena.allocate(JAVA_INT, (long) HEIGHT * 256), biomes = arena.allocate(16), biomes3d = arena.allocate(HEIGHT / 4 * 16);
+			ByteBuffer states = Native.buffer(4L * HEIGHT * 256), biomes = Native.buffer(16), biomes3d = Native.buffer(HEIGHT / 4 * 16);
 			for (long chunk : chunks) {
 				int cx = (int) (chunk >> 32), cz = (int) chunk;
 				int top = lib.chunk(g, cx, cz, states, biomes);
@@ -222,14 +219,14 @@ class GeneratorTest {
 				// structures' block entities and entities.
 				Palette blocks = new Palette(stateNames), kinds = new Palette(biomeNames);
 				Digest d = new Digest();
-				for (long k = 0, n = Math.max(0, top - MIN_Y) * 256L; k < n; k++) {
-					d.word(blocks.local(states.getAtIndex(JAVA_INT, k)));
+				for (int k = 0, n = Math.max(0, top - MIN_Y) * 256; k < n; k++) {
+					d.word(blocks.local(states.getInt(4 * k)));
 				}
-				for (long k = 0, n = lib.biomes3d(g, cx, cz, biomes3d); k < n; k++) {
-					d.word(kinds.local(biomes3d.get(JAVA_BYTE, k) & 0xFF));
+				for (int k = 0, n = lib.biomes3d(g, cx, cz, biomes3d); k < n; k++) {
+					d.word(kinds.local(biomes3d.get(k) & 0xFF));
 				}
-				for (long k = 0; k < 16; k++) {
-					d.word(kinds.local(biomes.get(JAVA_BYTE, k) & 0xFF));
+				for (int k = 0; k < 16; k++) {
+					d.word(kinds.local(biomes.get(k) & 0xFF));
 				}
 				d.word(top);
 				d.text(lib.marks(g, cx, cz));
@@ -259,56 +256,50 @@ class GeneratorTest {
 	}
 
 	/** The far view's ground, n x n columns from block (x0, z0) at a stride: its columns, then their runs, block states and biomes by name. */
-	private static String ground(MemorySegment g, int x0, int z0, int n, int stride) {
-		try (Arena arena = Arena.ofConfined()) {
-			MemorySegment columns = arena.allocate(JAVA_INT, (long) n * n * 16);
-			long room = 1 << 16;
-			MemorySegment runs = arena.allocate(JAVA_INT, room);
-			int taken = lib.lod(g, x0, z0, n, stride, columns, runs, room);
-			if (taken > room) {
-				// (None were written: asked again with room for them.)
-				room = taken;
-				runs = arena.allocate(JAVA_INT, room);
-				taken = lib.lod(g, x0, z0, n, stride, columns, runs, room);
-			}
-			assertTrue(taken >= 0, () -> "the far ground: " + lib.lastError());
-			Palette blocks = new Palette(stateNames), kinds = new Palette(biomeNames);
-			Digest d = new Digest();
-			for (long k = 0; k < (long) n * n * 16; k++) {
-				int v = columns.getAtIndex(JAVA_INT, k), field = (int) (k % 16);
-				d.word(LOD_STATES.contains(field) ? blocks.localOrNone(v) : field == LOD_BIOME ? kinds.local(v) : v);
-			}
-			for (long k = 0; k < taken; k++) {
-				int v = runs.getAtIndex(JAVA_INT, k);
-				d.word(k % 3 == 2 ? blocks.local(v) : v);
-			}
-			blocks.into(d);
-			kinds.into(d);
-			return d.toString();
+	private static String ground(long g, int x0, int z0, int n, int stride) {
+		ByteBuffer columns = Native.buffer(4L * n * n * 16);
+		int room = 1 << 16;
+		ByteBuffer runs = Native.buffer(4L * room);
+		int taken = lib.lod(g, x0, z0, n, stride, columns, runs);
+		if (taken > room) {
+			// (None were written: asked again with room for them.)
+			runs = Native.buffer(4L * taken);
+			taken = lib.lod(g, x0, z0, n, stride, columns, runs);
 		}
+		assertTrue(taken >= 0, () -> "the far ground: " + lib.lastError());
+		Palette blocks = new Palette(stateNames), kinds = new Palette(biomeNames);
+		Digest d = new Digest();
+		for (int k = 0; k < n * n * 16; k++) {
+			int v = columns.getInt(4 * k), field = k % 16;
+			d.word(LOD_STATES.contains(field) ? blocks.localOrNone(v) : field == LOD_BIOME ? kinds.local(v) : v);
+		}
+		for (int k = 0; k < taken; k++) {
+			int v = runs.getInt(4 * k);
+			d.word(k % 3 == 2 ? blocks.local(v) : v);
+		}
+		blocks.into(d);
+		kinds.into(d);
+		return d.toString();
 	}
 
 	/** The far view's trees in n x n samples from block (x0, z0) at a stride, their foliage and wood by name. */
-	private static String trees(MemorySegment g, int x0, int z0, int n, int stride) {
-		try (Arena arena = Arena.ofConfined()) {
-			long room = 1 << 16;
-			MemorySegment out = arena.allocate(JAVA_INT, room);
-			int taken = lib.trees(g, x0, z0, n, stride, out, room);
-			if (taken > room) {
-				room = taken;
-				out = arena.allocate(JAVA_INT, room);
-				taken = lib.trees(g, x0, z0, n, stride, out, room);
-			}
-			assertTrue(taken >= 0, () -> "the far trees: " + lib.lastError());
-			Palette blocks = new Palette(stateNames);
-			Digest d = new Digest();
-			for (long k = 0; k < taken; k++) {
-				int v = out.getAtIndex(JAVA_INT, k);
-				d.word(TREE_STATES.contains((int) (k % 10)) ? blocks.local(v) : v);
-			}
-			blocks.into(d);
-			return d.toString();
+	private static String trees(long g, int x0, int z0, int n, int stride) {
+		int room = 1 << 16;
+		ByteBuffer out = Native.buffer(4L * room);
+		int taken = lib.trees(g, x0, z0, n, stride, out);
+		if (taken > room) {
+			out = Native.buffer(4L * taken);
+			taken = lib.trees(g, x0, z0, n, stride, out);
 		}
+		assertTrue(taken >= 0, () -> "the far trees: " + lib.lastError());
+		Palette blocks = new Palette(stateNames);
+		Digest d = new Digest();
+		for (int k = 0; k < taken; k++) {
+			int v = out.getInt(4 * k);
+			d.word(TREE_STATES.contains(k % 10) ? blocks.local(v) : v);
+		}
+		blocks.into(d);
+		return d.toString();
 	}
 
 	/** The recorded facts about one world on one seed. */
@@ -418,8 +409,8 @@ class GeneratorTest {
 
 	@Test
 	void aDefinitionThatCantBeReadOpensNoWorldAndSaysWhy() {
-		MemorySegment g = lib.open("{\"rules\": ", SEED, MIN_Y, HEIGHT);
-		assertEquals(0, g.address());
+		long g = lib.open("{\"rules\": ", SEED, MIN_Y, HEIGHT);
+		assertEquals(0L, g);
 		assertTrue(lib.lastError().contains("couldn't be read"), lib.lastError());
 	}
 }

@@ -115,7 +115,7 @@ public final class FarDev {
 
 	/** Before a world is open: the game's question about opening it (a world of a mod's generator, or one to back up first) answered yes, without a backup. */
 	private static void pastQuestion(Minecraft mc) {
-		var screen = mc.gui.screen();
+		var screen = mc.screen;
 		// NeoForge's mods' warnings (another mod's old metadata, say): past them, as the player's Proceed.
 		if (screen != null && screen != answered && screen.getClass().getSimpleName().equals("LoadingErrorScreen")) {
 			for (var child : screen.children()) {
@@ -190,7 +190,7 @@ public final class FarDev {
 			pastQuestion(mc);
 			return;
 		}
-		if (mc.gui.screen() != null) {
+		if (mc.screen != null) {
 			return;
 		}
 		tick++;
@@ -200,12 +200,10 @@ public final class FarDev {
 		// (With a place to be, at once: else when the world has settled.)
 		int setup = AT != null ? 2 : 40;
 		if (tick == setup) {
-			if (!mc.gui.hud.isHidden()) {
-				mc.gui.hud.toggle();
-			}
+			mc.options.hideGui = true;
 			mc.player.connection.sendCommand("gamemode creative");
-			mc.player.connection.sendCommand("gamerule advance_time false");
-			mc.player.connection.sendCommand("gamerule advance_weather false");
+			mc.player.connection.sendCommand("gamerule doDaylightCycle false");
+			mc.player.connection.sendCommand("gamerule doWeatherCycle false");
 			mc.player.connection.sendCommand("time set noon");
 			mc.player.connection.sendCommand("weather clear");
 			mc.player.connection.sendCommand(AT != null ? String.format("tp @s %s -90 %d", AT.replace(',', ' '), PITCH) : String.format("tp @s ~ ~%d ~ -90 %d", UP, PITCH));
@@ -220,7 +218,7 @@ public final class FarDev {
 		if (RECORD > 0 && tick >= setup + 4 && (tick - setup - 4) % every == 0 && (shotAt == 0 || tick < shotAt)) {
 			java.io.File dir = new java.io.File(new java.io.File(mc.gameDirectory, Screenshot.SCREENSHOT_DIR), SHOT);
 			dir.mkdirs();
-			Screenshot.grab(mc.gameDirectory, SHOT + "/" + String.format("%09d", ms) + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+			Screenshot.grab(mc.gameDirectory, SHOT + "/" + String.format("%09d", ms) + ".png", mc.getMainRenderTarget(), c -> {});
 		}
 		double filled = filled();
 		if (!filledNoted && !Double.isNaN(filled)) {
@@ -233,7 +231,7 @@ public final class FarDev {
 		}
 		if (shotAt != 0 && taken < SHOTS && tick == shotAt + taken * GAP * 20) {
 			String name = taken == 0 ? SHOT : SHOT + "-" + (taken + 1);
-			Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+			Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), c -> {});
 			LoggerFactory.getLogger("sprezfarview").info("Far view: dev shot {} (filled in {} s; {})", name, String.format("%.1f", filled),
 					OtherFarViews.installed() == null ? FarKeys.devStatus() : OtherFarViews.installed().name() + " drawing");
 			taken++;

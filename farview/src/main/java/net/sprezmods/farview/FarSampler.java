@@ -412,7 +412,7 @@ final class FarSampler implements AutoCloseable {
 
 	/** A channel of a crown's colour (0 to 255) darkened to six tenths, as a whole number. */
 	private static int channel(float value) {
-		return Math.clamp(Math.round(value * 0.6F), 0, 255);
+		return net.minecraft.util.Mth.clamp(Math.round(value * 0.6F), 0, 255);
 	}
 
 	/** Stops the far view's threads: work still waiting is dropped, the band's and the trees' too. */

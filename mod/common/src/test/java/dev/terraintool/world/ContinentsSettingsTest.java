@@ -244,17 +244,17 @@ class ContinentsSettingsTest {
 		ContinentsSettings all = new ContinentsSettings(Optional.of(0.5), Optional.of(4.0), Map.of("alps", 2.0), Optional.of(false), Map.of("farmstead", 0.0), Optional.of(true),
 				Map.of("alps", Map.of("fern", 0.5)), Map.of("alps", Map.of("ibex", 3.0)), Optional.of("custom"), Map.of("minecraft:village", 0.5), Optional.of("alps"), Optional.of("vanilla"),
 				Optional.of(true));
-		JsonElement kept = ContinentsSettings.CODEC.encodeStart(JsonOps.INSTANCE, all).getOrThrow();
+		JsonElement kept = ContinentsSettings.CODEC.encodeStart(JsonOps.INSTANCE, all).result().orElseThrow();
 		assertEquals(json("{'continent_scale': 0.5, 'ocean_km': 4.0, 'weights': {'alps': 2.0}, 'structures': false, 'structure_rates': {'farmstead': 0.0}, 'one_continent': true,"
 				+ " 'plants': {'alps': {'fern': 0.5}}, 'animals': {'alps': {'ibex': 3.0}}, 'vanilla_structures': 'custom', 'vanilla_rates': {'minecraft:village': 0.5},"
 				+ " 'spawn_continent': 'alps', 'terrain': 'vanilla', 'mixed_biomes': true}"), kept);
-		assertEquals(all, ContinentsSettings.CODEC.parse(JsonOps.INSTANCE, kept).getOrThrow());
+		assertEquals(all, ContinentsSettings.CODEC.parse(JsonOps.INSTANCE, kept).result().orElseThrow());
 	}
 
 	@Test
 	void aWorldKeptWithNoChoicesHasNone() {
 		// Worlds made before a choice came have nothing kept for it.
-		ContinentsSettings read = ContinentsSettings.CODEC.parse(JsonOps.INSTANCE, json("{}")).getOrThrow();
+		ContinentsSettings read = ContinentsSettings.CODEC.parse(JsonOps.INSTANCE, json("{}")).result().orElseThrow();
 		assertEquals(new ContinentsSettings(none(), none(), Map.of()), read);
 		assertJson("{'rules': {}}", read.apply("{}"));
 	}

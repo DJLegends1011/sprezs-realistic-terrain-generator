@@ -1,12 +1,9 @@
 package dev.terraintool.client.mixin;
 
-import java.util.Optional;
-
 import dev.terraintool.client.ClientWorldGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.packs.repository.PackRepository;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,11 +23,15 @@ abstract class MinecraftWorldLoadMixin {
 	 * ({@link ClientWorldGuard#stopLoad}), closes its loaded data and its save and goes no further.
 	 */
 	@Inject(method = "doWorldLoad", at = @At("HEAD"), cancellable = true)
-	private void terraintool$noGenerator(LevelStorageSource.LevelStorageAccess access, PackRepository packs, WorldStem stem,
-			Optional<GameRules> rules, boolean newWorld, CallbackInfo ci) {
+	private void terraintool$noGenerator(String name, LevelStorageSource.LevelStorageAccess access, PackRepository packs, WorldStem stem,
+			boolean newWorld, CallbackInfo ci) {
 		if (ClientWorldGuard.stopLoad(stem.registries().compositeAccess(), access.getLevelPath(LevelResource.ROOT))) {
 			stem.close();
-			access.safeClose();
+			try {
+				access.close();
+			} catch (java.io.IOException e) {
+				org.slf4j.LoggerFactory.getLogger("terraintool").warn("Couldn't close the save {}", name, e);
+			}
 			ci.cancel();
 		}
 	}

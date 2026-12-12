@@ -4,13 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -46,7 +44,7 @@ final class ChoiceListScreen extends Screen {
 		/** How often, when it is in: an index into {@link ContinentChoices#RATES} (2 is normal). */
 		int rate = 2;
 		/** A picture of it (a texture), or null. */
-		Identifier thumb;
+		ResourceLocation thumb;
 
 		/** A row to choose: in or out as {@code on} says, at the normal rate. */
 		Row(String id, String name, String note, String tip, boolean on) {
@@ -144,7 +142,7 @@ final class ChoiceListScreen extends Screen {
 		listY = top + 4 + lines.size() * 10;
 		listH = height - 34 - listY;
 		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(width / 2 - 100, height - 26, 200, 20).build());
-		scroll = Math.clamp(scroll, 0, maxScroll());
+		scroll = dev.terraintool.util.Java17.clamp(scroll, 0, maxScroll());
 	}
 
 	private int maxScroll() {
@@ -158,21 +156,23 @@ final class ChoiceListScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		super.extractRenderState(g, mx, my, pt);
-		g.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+	public void render(GuiGraphics g, int mx, int my, float pt) {
+		// This version's screens draw their own background (1.20.2 moved it into Screen.render).
+		renderBackground(g);
+		super.render(g, mx, my, pt);
+		g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
 		int iy = listY - 4 - (intro.isEmpty() ? 0 : font.split(Component.literal(intro), listW).size() * 10);
 		for (FormattedCharSequence line : intro.isEmpty() ? List.<FormattedCharSequence>of() : font.split(Component.literal(intro), listW)) {
-			g.text(font, line, listX, iy, 0xFFB8B8B8);
+			g.drawString(font, line, listX, iy, 0xFFB8B8B8);
 			iy += 10;
 		}
 		g.fill(listX, listY, listX + listW, listY + listH, 0x60000000);
 		if (rows.isEmpty()) {
-			g.centeredText(font, empty, width / 2, listY + 10, 0xFFA0A0A0);
+			g.drawCenteredString(font, empty, width / 2, listY + 10, 0xFFA0A0A0);
 			return;
 		}
 		boolean counts = counts();
@@ -187,7 +187,7 @@ final class ChoiceListScreen extends Screen {
 				continue;
 			}
 			if (r.header) {
-				g.text(font, r.name, listX + 4, y + (row - 8) / 2 + 1, 0xFFFFD27F);
+				g.drawString(font, r.name, listX + 4, y + (row - 8) / 2 + 1, 0xFFFFD27F);
 				continue;
 			}
 			boolean hover = inList && my >= y && my < y + row && counts;
@@ -199,27 +199,27 @@ final class ChoiceListScreen extends Screen {
 			}
 			boolean on = counts ? r.on : master.allOn();
 			int cbx = listX + 4, cby = y + (row - 12) / 2;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, on ? (part == 0 ? CustomizeContinentsScreen.CHECKBOX_SELECTED_HIGHLIGHTED : CustomizeContinentsScreen.CHECKBOX_SELECTED)
+			CustomizeContinentsScreen.sprite(g, on ? (part == 0 ? CustomizeContinentsScreen.CHECKBOX_SELECTED_HIGHLIGHTED : CustomizeContinentsScreen.CHECKBOX_SELECTED)
 					: (part == 0 ? CustomizeContinentsScreen.CHECKBOX_HIGHLIGHTED : CustomizeContinentsScreen.CHECKBOX), cbx, cby, 12, 12);
 			int nx = cbx + 18, rx = listX + listW - 8 - RATE_W;
 			if (r.thumb != null) {
 				int ty = y + (row - 32) / 2;
-				g.blit(r.thumb, nx, ty, nx + 48, ty + 32, 0, 1, 0, 1);
+				CustomizeContinentsScreen.picture(g, r.thumb, nx, ty, nx + 48, ty + 32);
 				nx += 54;
 			}
 			int nameW = rx - 6 - nx;
 			String name = fit(r.name, nameW);
 			boolean bright = counts && r.on;
-			g.text(font, name, nx, y + (row - 8) / 2, bright ? 0xFFFFFFFF : 0xFF808080);
+			g.drawString(font, name, nx, y + (row - 8) / 2, bright ? 0xFFFFFFFF : 0xFF808080);
 			int used = font.width(name);
 			if (used + 8 < nameW && !r.note.isEmpty()) {
-				g.text(font, fit("  " + r.note, nameW - used), nx + used, y + (row - 8) / 2, 0xFF909090);
+				g.drawString(font, fit("  " + r.note, nameW - used), nx + used, y + (row - 8) / 2, 0xFF909090);
 			}
 			int ry = y + (row - 14) / 2;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, !bright ? CustomizeContinentsScreen.BUTTON_DISABLED : part == 2 ? CustomizeContinentsScreen.BUTTON_HIGHLIGHTED
+			CustomizeContinentsScreen.sprite(g, !bright ? CustomizeContinentsScreen.BUTTON_DISABLED : part == 2 ? CustomizeContinentsScreen.BUTTON_HIGHLIGHTED
 					: CustomizeContinentsScreen.BUTTON, rx, ry, RATE_W, 14);
 			String rate = !counts ? (master.allOn() ? "Normal" : "None") : r.on ? ContinentChoices.RATE_NAMES[r.rate] : "None";
-			g.centeredText(font, rate, rx + RATE_W / 2, ry + 3, bright ? 0xFFFFFFFF : 0xFFA0A0A0);
+			g.drawCenteredString(font, rate, rx + RATE_W / 2, ry + 3, bright ? 0xFFFFFFFF : 0xFFA0A0A0);
 		}
 		g.disableScissor();
 		int max = maxScroll();
@@ -241,11 +241,11 @@ final class ChoiceListScreen extends Screen {
 				default -> {
 					tip.add(Component.literal(tipRow.name).getVisualOrderText());
 					if (!tipRow.tip.isEmpty()) {
-						tip.addAll(font.split(Component.literal(tipRow.tip).withColor(0xFFC8C8C8), w));
+						tip.addAll(font.split(Component.literal(tipRow.tip).withStyle(st -> st.withColor(0xFFC8C8C8)), w));
 					}
 				}
 			}
-			g.setTooltipForNextFrame(font, tip, mx, my);
+			setTooltipForNextRenderPass(tip);
 		}
 	}
 
@@ -267,17 +267,16 @@ final class ChoiceListScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-		if (super.mouseClicked(event, doubled)) {
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (super.mouseClicked(mx, my, button)) {
 			return true;
 		}
-		double mx = event.x(), my = event.y();
 		if (counts() && mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
 			int k = (int) ((my - listY + scroll) / row);
 			if (k >= 0 && k < rows.size() && !rows.get(k).header) {
 				Row r = rows.get(k);
 				if (part(mx) == 2 && r.on) {
-					r.rate = Math.floorMod(r.rate + (event.button() == 1 ? -1 : 1), ContinentChoices.RATES.length);
+					r.rate = Math.floorMod(r.rate + (button == 1 ? -1 : 1), ContinentChoices.RATES.length);
 				} else if (part(mx) == 2) {
 					r.on = true;
 				} else {
@@ -292,11 +291,11 @@ final class ChoiceListScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+	public boolean mouseScrolled(double mx, double my, double sy) {
 		if (mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
-			scroll = Math.clamp(scroll - sy * row, 0, maxScroll());
+			scroll = dev.terraintool.util.Java17.clamp(scroll - sy * row, 0, maxScroll());
 			return true;
 		}
-		return super.mouseScrolled(mx, my, sx, sy);
+		return super.mouseScrolled(mx, my, sy);
 	}
 }

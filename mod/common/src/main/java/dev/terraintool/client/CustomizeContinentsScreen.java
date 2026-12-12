@@ -10,24 +10,24 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.terraintool.world.ContinentsChunkGenerator;
 import dev.terraintool.world.ContinentsSettings;
 import dev.terraintool.world.Native;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
@@ -49,7 +49,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPreset;
  */
 public class CustomizeContinentsScreen extends Screen {
 	/** The world type this screen customizes (the world preset terraintool:continents). */
-	public static final ResourceKey<WorldPreset> PRESET = ResourceKey.create(Registries.WORLD_PRESET, Identifier.fromNamespaceAndPath("terraintool", "continents"));
+	public static final ResourceKey<WorldPreset> PRESET = ResourceKey.create(Registries.WORLD_PRESET, new ResourceLocation("terraintool", "continents"));
 
 	/** The spacing slider's steps: the sea between continents (km). */
 	private static final double[] OCEAN_KM = { 0.05, 0.1, 0.2, 0.3, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40 };
@@ -58,21 +58,30 @@ public class CustomizeContinentsScreen extends Screen {
 	/** Blocks a second on foot, sprinting, and in a boat. */
 	static final double WALK = 4.317, SPRINT = 5.612, BOAT = 8.0;
 	/** The map's texture, while this screen has it. */
-	private static final Identifier MAP = Identifier.fromNamespaceAndPath("terraintool", "customize_map");
+	private static final ResourceLocation MAP = new ResourceLocation("terraintool", "customize_map");
 	/** The open sea on the map: the thumbnails' deepest sea, so their squares don't show. */
 	private static final int SEA = 0xFF2C3680;
 	/** A list row's height, its rate button's width, and the margin kept at the screen's edges (pixels). */
 	private static final int ROW = 24, RATE_W = 66, PAD = 8;
 	/** How long the choices must stand unchanged before the map is made again (ms). */
 	private static final long SETTLE_MS = 250;
+	/**
+	 * A widget's face as this version draws it: a part of a GUI texture (the sprite atlas came in
+	 * 1.20.2). A checkbox is a 20 × 20 square of checkbox.png, scaled; a button's face is a
+	 * 200 × 20 strip of widgets.png, nine-sliced as vanilla's buttons are.
+	 */
+	record Sprite(ResourceLocation texture, int u, int v, int w, int h, int textureW, int textureH, boolean button) {
+	}
+
+	private static final ResourceLocation CHECKBOX_TEXTURE = new ResourceLocation("textures/gui/checkbox.png");
 	/** Vanilla's sprites for the rows' boxes and rate buttons, which are drawn here and aren't widgets. */
-	static final Identifier CHECKBOX = Identifier.withDefaultNamespace("widget/checkbox");
-	static final Identifier CHECKBOX_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/checkbox_highlighted");
-	static final Identifier CHECKBOX_SELECTED = Identifier.withDefaultNamespace("widget/checkbox_selected");
-	static final Identifier CHECKBOX_SELECTED_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/checkbox_selected_highlighted");
-	static final Identifier BUTTON = Identifier.withDefaultNamespace("widget/button");
-	static final Identifier BUTTON_HIGHLIGHTED = Identifier.withDefaultNamespace("widget/button_highlighted");
-	static final Identifier BUTTON_DISABLED = Identifier.withDefaultNamespace("widget/button_disabled");
+	static final Sprite CHECKBOX = new Sprite(CHECKBOX_TEXTURE, 0, 0, 20, 20, 64, 64, false);
+	static final Sprite CHECKBOX_HIGHLIGHTED = new Sprite(CHECKBOX_TEXTURE, 20, 0, 20, 20, 64, 64, false);
+	static final Sprite CHECKBOX_SELECTED = new Sprite(CHECKBOX_TEXTURE, 0, 20, 20, 20, 64, 64, false);
+	static final Sprite CHECKBOX_SELECTED_HIGHLIGHTED = new Sprite(CHECKBOX_TEXTURE, 20, 20, 20, 20, 64, 64, false);
+	static final Sprite BUTTON = new Sprite(AbstractWidget.WIDGETS_LOCATION, 0, 66, 200, 20, 256, 256, true);
+	static final Sprite BUTTON_HIGHLIGHTED = new Sprite(AbstractWidget.WIDGETS_LOCATION, 0, 86, 200, 20, 256, 256, true);
+	static final Sprite BUTTON_DISABLED = new Sprite(AbstractWidget.WIDGETS_LOCATION, 0, 46, 200, 20, 256, 256, true);
 
 	/** The Create World screen this goes back to: Done puts the choices into its world. */
 	private final CreateWorldScreen parent;
@@ -197,7 +206,7 @@ public class CustomizeContinentsScreen extends Screen {
 		int top = 24, bottom = height - 30;
 		// Wide enough for the world button's words where the screen has room (the list keeps 220).
 		int words = font.width(INFINITE) + 16;
-		leftW = Math.clamp(Math.max((int) (width * 0.42), words), 150, Math.max(150, Math.min(340, width - 2 * PAD - 12 - 220)));
+		leftW = dev.terraintool.util.Java17.clamp(Math.max((int) (width * 0.42), words), 150, Math.max(150, Math.min(340, width - 2 * PAD - 12 - 220)));
 		int controls = 2 * 33 + 2 + 3 * 24;
 		mapSide = Math.max(40, Math.min(leftW, bottom - top - controls - 4));
 		mapX = PAD + (leftW - mapSide) / 2;
@@ -247,19 +256,19 @@ public class CustomizeContinentsScreen extends Screen {
 			dw = Math.min(150, (avail - zw - vw - 3 * gap) / 2);
 		}
 		int bx = (width - (zw + vw + 2 * dw + 3 * gap)) / 2, by = height - 26;
-		Button structures = addRenderableWidget(Button.builder(Component.literal(srtg), b -> minecraft.gui.setScreen(structuresScreen())).bounds(bx, by, zw, 20).build());
+		Button structures = addRenderableWidget(Button.builder(Component.literal(srtg), b -> minecraft.setScreen(structuresScreen())).bounds(bx, by, zw, 20).build());
 		structures.setTooltip(Tooltip.create(Component.literal("Customize which SRTG structures spawn")));
-		Button vanilla = addRenderableWidget(Button.builder(Component.literal(vanillaText), b -> minecraft.gui.setScreen(vanillaScreen()))
+		Button vanilla = addRenderableWidget(Button.builder(Component.literal(vanillaText), b -> minecraft.setScreen(vanillaScreen()))
 				.bounds(bx + zw + gap, by, vw, 20).build());
 		vanilla.setTooltip(Tooltip.create(Component.literal("Customize which vanilla structures spawn")));
 		done = addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> finish(true)).bounds(bx + zw + vw + 2 * gap, by, dw, 20).build());
 		addRenderableWidget(Button.builder(CommonComponents.GUI_CANCEL, b -> finish(false)).bounds(bx + zw + vw + dw + 3 * gap, by, dw, 20).build());
-		scroll = Math.clamp(scroll, 0, maxScroll());
+		scroll = dev.terraintool.util.Java17.clamp(scroll, 0, maxScroll());
 		updateTooltips();
 		updateDone();
 		if (previews != null && map == null) {
-			map = new DynamicTexture(() -> "SRTG customize map", ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, false);
-			map.getPixels().fillRect(0, 0, ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, SEA);
+			map = new DynamicTexture(ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, false);
+			map.getPixels().fillRect(0, 0, ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, ContinentShots.abgr(SEA));
 			map.upload();
 			minecraft.getTextureManager().register(MAP, map);
 		}
@@ -367,22 +376,20 @@ public class CustomizeContinentsScreen extends Screen {
 		}
 		Object r;
 		while ((r = previews.poll()) != null) {
-			switch (r) {
-				case ContinentPreviews.Layout l when l.generation() == requested -> {
-					layout = l;
-					failure = null;
-					drawn.clear();
-					Arrays.fill(owner, 0);
-					landAcross = Double.NaN;
-					coastToCoast = l.sea();
-					map.getPixels().fillRect(0, 0, ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, SEA);
-					mapDirty = true;
-					updateTooltips();
-				}
-				case ContinentPreviews.Thumb t when layout != null && t.generation() == layout.generation() -> paint(t);
-				case ContinentPreviews.Failed f when f.generation() == requested -> failure = f.message();
-				default -> {
-				}
+			if (r instanceof ContinentPreviews.Layout l && l.generation() == requested) {
+				layout = l;
+				failure = null;
+				drawn.clear();
+				Arrays.fill(owner, 0);
+				landAcross = Double.NaN;
+				coastToCoast = l.sea();
+				map.getPixels().fillRect(0, 0, ContinentPreviews.MAP_PX, ContinentPreviews.MAP_PX, ContinentShots.abgr(SEA));
+				mapDirty = true;
+				updateTooltips();
+			} else if (r instanceof ContinentPreviews.Thumb t && layout != null && t.generation() == layout.generation()) {
+				paint(t);
+			} else if (r instanceof ContinentPreviews.Failed f && f.generation() == requested) {
+				failure = f.message();
 			}
 		}
 		if (mapDirty) {
@@ -419,7 +426,7 @@ public class CustomizeContinentsScreen extends Screen {
 				if (sea && owner[i] != 0) {
 					continue;
 				}
-				img.setPixel(x, y, 0xFF000000 | r << 16 | g << 8 | b);
+				img.setPixelRGBA(x, y, 0xFF000000 | b << 16 | g << 8 | r);
 				owner[i] = sea ? 0 : me;
 			}
 		}
@@ -468,10 +475,12 @@ public class CustomizeContinentsScreen extends Screen {
 	// Drawing.
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		super.extractRenderState(g, mx, my, pt);
+	public void render(GuiGraphics g, int mx, int my, float pt) {
+		// This version's screens draw their own background (1.20.2 moved it into Screen.render).
+		renderBackground(g);
+		super.render(g, mx, my, pt);
 		pump();
-		g.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
+		g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
 		drawMap(g, mx, my);
 		drawNotes(g);
 		drawList(g, mx, my);
@@ -491,17 +500,17 @@ public class CustomizeContinentsScreen extends Screen {
 	 * and over it the last failure, "No continents" or "Charting…" as the case is. Without previews,
 	 * a dark square that says there is no map.
 	 */
-	private void drawMap(GuiGraphicsExtractor g, int mx, int my) {
+	private void drawMap(GuiGraphics g, int mx, int my) {
 		g.fill(mapX - 1, mapY - 1, mapX + mapSide + 1, mapY + mapSide + 1, 0xFF000000);
 		if (previews == null) {
 			g.fill(mapX, mapY, mapX + mapSide, mapY + mapSide, 0xFF202020);
 			// Without the generator, why is told in the (empty) list, which has the room.
-			g.textWithWordWrap(font, Component.literal(Native.problem() != null ? "No map."
+			g.drawWordWrap(font, Component.literal(Native.problem() != null ? "No map."
 					: "No preview: the SRTG generator couldn't be loaded here. " + (choices.libError == null ? "" : choices.libError)),
 					mapX + 6, mapY + 6, mapSide - 12, 0xFFFF8080);
 			return;
 		}
-		g.blit(MAP, mapX, mapY, mapX + mapSide, mapY + mapSide, 0, 1, 0, 1);
+		picture(g, MAP, mapX, mapY, mapX + mapSide, mapY + mapSide);
 		ContinentChoices.Entry hovered = null;
 		if (layout != null) {
 			g.enableScissor(mapX, mapY, mapX + mapSide, mapY + mapSide);
@@ -512,7 +521,7 @@ public class CustomizeContinentsScreen extends Screen {
 					g.fill(r[0] + inset, r[1] + inset, r[0] + r[2] - inset, r[1] + r[2] - inset, 0x40FFFFFF);
 				}
 				if (p.i() == 0 && p.j() == 0) {
-					g.outline(r[0], r[1], r[2], r[2], 0xB0FFFFFF);
+					g.renderOutline(r[0], r[1], r[2], r[2], 0xB0FFFFFF);
 				}
 			}
 			g.disableScissor();
@@ -525,24 +534,24 @@ public class CustomizeContinentsScreen extends Screen {
 					lines.add(Component.literal(hovered.name));
 					String mixedIn = mixedIn(layout.partners().get(layout.placed().indexOf(p)));
 					if (!mixedIn.isEmpty()) {
-						lines.add(Component.literal("With " + mixedIn).withColor(0xFFB8B8B8));
+						lines.add(Component.literal("With " + mixedIn).withStyle(st -> st.withColor(0xFFB8B8B8)));
 					}
-					lines.add(Component.literal("About " + km(p.size()) + " across, with its coasts").withColor(0xFFB8B8B8));
+					lines.add(Component.literal("About " + km(p.size()) + " across, with its coasts").withStyle(st -> st.withColor(0xFFB8B8B8)));
 					if (p.i() == 0 && p.j() == 0) {
-						lines.add(Component.literal("Where you start (outlined)").withColor(0xFFB8B8B8));
+						lines.add(Component.literal("Where you start (outlined)").withStyle(st -> st.withColor(0xFFB8B8B8)));
 					}
-					lines.add(Component.literal("Click for pictures and more").withColor(0xFF80C0FF));
-					g.setComponentTooltipForNextFrame(font, lines, mx, my);
+					lines.add(Component.literal("Click for pictures and more").withStyle(st -> st.withColor(0xFF80C0FF)));
+					setTooltipForNextRenderPass(lines.stream().map(Component::getVisualOrderText).toList());
 				}
 			}
 		}
 		boolean charting = layout == null || changedAt >= 0 || layout.generation() != requested || drawn.size() < layout.placed().size();
 		if (failure != null) {
-			g.textWithWordWrap(font, Component.literal(failure), mapX + 4, mapY + mapSide / 2 - 10, mapSide - 8, 0xFFFF8080);
+			g.drawWordWrap(font, Component.literal(failure), mapX + 4, mapY + mapSide / 2 - 10, mapSide - 8, 0xFFFF8080);
 		} else if (choices.entries.stream().noneMatch(e -> e.on)) {
-			g.centeredText(font, "No continents", mapX + mapSide / 2, mapY + mapSide / 2 - 4, 0xFFFF8080);
+			g.drawCenteredString(font, "No continents", mapX + mapSide / 2, mapY + mapSide / 2 - 4, 0xFFFF8080);
 		} else if (charting) {
-			g.text(font, "Charting…", mapX + mapSide - 4 - font.width("Charting…"), mapY + mapSide - 12, 0xFFE0E0E0);
+			g.drawString(font, "Charting…", mapX + mapSide - 4 - font.width("Charting…"), mapY + mapSide - 12, 0xFFE0E0E0);
 		}
 	}
 
@@ -582,7 +591,7 @@ public class CustomizeContinentsScreen extends Screen {
 	 * The scale bar in the map's bottom left corner: the longest round length (250 m to 50 km)
 	 * within three tenths of the map's span.
 	 */
-	private void drawScaleBar(GuiGraphicsExtractor g) {
+	private void drawScaleBar(GuiGraphics g) {
 		int[] steps = { 250, 500, 1000, 2000, 5000, 10000, 20000, 50000 };
 		int len = steps[0];
 		for (int s : steps) {
@@ -596,7 +605,7 @@ public class CustomizeContinentsScreen extends Screen {
 		g.fill(x0 - 1, y - 1, x0 + px, y + 1, 0xFFFFFFFF);
 		g.fill(x0 - 1, y - 4, x0, y + 1, 0xFFFFFFFF);
 		g.fill(x0 + px - 1, y - 4, x0 + px, y + 1, 0xFFFFFFFF);
-		g.text(font, len >= 1000 ? len / 1000 + " km" : len + " m", x0 + 2, y - 11, 0xFFFFFFFF);
+		g.drawString(font, len >= 1000 ? len / 1000 + " km" : len + " m", x0 + 2, y - 11, 0xFFFFFFFF);
 	}
 
 	/**
@@ -604,7 +613,7 @@ public class CustomizeContinentsScreen extends Screen {
 	 * land is and how long the walk takes; the sea from coast to coast and the crossing by boat, or
 	 * that the one continent is alone. Greyed while the map is behind the choices.
 	 */
-	private void drawNotes(GuiGraphicsExtractor g) {
+	private void drawNotes(GuiGraphics g) {
 		if (layout == null) {
 			return;
 		}
@@ -616,9 +625,9 @@ public class CustomizeContinentsScreen extends Screen {
 	}
 
 	/** One note, centred in the left column at y and cut to the column's width. */
-	private void note(GuiGraphicsExtractor g, String text, int y, int colour) {
+	private void note(GuiGraphics g, String text, int y, int colour) {
 		String s = font.width(text) <= leftW ? text : font.plainSubstrByWidth(text, leftW);
-		g.text(font, s, PAD + (leftW - font.width(s)) / 2, y, colour);
+		g.drawString(font, s, PAD + (leftW - font.width(s)) / 2, y, colour);
 	}
 
 	/**
@@ -626,21 +635,21 @@ public class CustomizeContinentsScreen extends Screen {
 	 * continent's name), a row for each (its box, first picture, name, "Start" on the type the
 	 * world starts on, and its rate), the scroll bar, and the tooltip of the row under the mouse.
 	 */
-	private void drawList(GuiGraphicsExtractor g, int mx, int my) {
+	private void drawList(GuiGraphics g, int mx, int my) {
 		long on = choices.entries.stream().filter(e -> e.on).count();
 		if (choices.oneContinent) {
 			String one = choices.entries.stream().filter(e -> e.on).map(e -> e.name).findFirst().orElse("none");
-			g.text(font, "The continent: " + one, listX, listY - 11, on == 0 ? 0xFFFF8080 : 0xFFFFFFFF);
+			g.drawString(font, "The continent: " + one, listX, listY - 11, on == 0 ? 0xFFFF8080 : 0xFFFFFFFF);
 		} else {
-			g.text(font, "Continent types: " + on + " of " + choices.entries.size(), listX, listY - 11, on == 0 ? 0xFFFF8080 : 0xFFFFFFFF);
+			g.drawString(font, "Continent types: " + on + " of " + choices.entries.size(), listX, listY - 11, on == 0 ? 0xFFFF8080 : 0xFFFFFFFF);
 			int allX = listX + listW - font.width("All  None"), noneX = allX + font.width("All  ");
 			boolean overHeader = my >= listY - 12 && my < listY - 1;
-			g.text(font, "All", allX, listY - 11, overHeader && mx >= allX && mx < allX + font.width("All") ? 0xFFFFFF80 : 0xFF80C0FF);
-			g.text(font, "None", noneX, listY - 11, overHeader && mx >= noneX && mx < noneX + font.width("None") ? 0xFFFFFF80 : 0xFF80C0FF);
+			g.drawString(font, "All", allX, listY - 11, overHeader && mx >= allX && mx < allX + font.width("All") ? 0xFFFFFF80 : 0xFF80C0FF);
+			g.drawString(font, "None", noneX, listY - 11, overHeader && mx >= noneX && mx < noneX + font.width("None") ? 0xFFFFFF80 : 0xFF80C0FF);
 		}
 		g.fill(listX, listY, listX + listW, listY + listH, 0x60000000);
 		if (choices.entries.isEmpty() && Native.problem() != null) {
-			g.textWithWordWrap(font, Component.literal(Native.problem()), listX + 6, listY + 6, listW - 12, 0xFFFF8080);
+			g.drawWordWrap(font, Component.literal(Native.problem()), listX + 6, listY + 6, listW - 12, 0xFFFF8080);
 			return;
 		}
 		g.enableScissor(listX, listY, listX + listW, listY + listH);
@@ -660,14 +669,14 @@ public class CustomizeContinentsScreen extends Screen {
 				tipPart = part;
 			}
 			int cbx = listX + 4, cby = y + (ROW - 12) / 2;
-			g.blitSprite(RenderPipelines.GUI_TEXTURED, e.on ? (part == 0 ? CHECKBOX_SELECTED_HIGHLIGHTED : CHECKBOX_SELECTED) : (part == 0 ? CHECKBOX_HIGHLIGHTED : CHECKBOX), cbx, cby, 12, 12);
+			sprite(g, e.on ? (part == 0 ? CHECKBOX_SELECTED_HIGHLIGHTED : CHECKBOX_SELECTED) : (part == 0 ? CHECKBOX_HIGHLIGHTED : CHECKBOX), cbx, cby, 12, 12);
 			int px = cbx + 16, pw = 36, ph = ROW - 4;
-			List<Identifier> shots = e.shots(minecraft);
-			Identifier picture = shots.isEmpty() ? null : ContinentShots.texture(minecraft, shots.get(0), true);
+			List<ResourceLocation> shots = e.shots(minecraft);
+			ResourceLocation picture = shots.isEmpty() ? null : ContinentShots.texture(minecraft, shots.get(0), true);
 			if (picture == null) {
 				g.fill(px, y + 2, px + pw, y + 2 + ph, SEA);
 			} else {
-				g.blit(picture, px, y + 2, px + pw, y + 2 + ph, 0, 1, 0, 1);
+				picture(g, picture, px, y + 2, px + pw, y + 2 + ph);
 			}
 			if (!e.on) {
 				g.fill(px, y + 2, px + pw, y + 2 + ph, 0xA0000000);
@@ -676,14 +685,14 @@ public class CustomizeContinentsScreen extends Screen {
 			int nx = px + pw + 5, rx = listX + listW - 10 - RATE_W, end = choices.oneContinent ? listX + listW - 10 : rx - 4 - (start ? font.width("Start") + 6 : 0);
 			int nameW = end - nx;
 			String name = font.width(e.name) <= nameW ? e.name : font.plainSubstrByWidth(e.name, nameW - font.width("…")) + "…";
-			g.text(font, name, nx, y + (ROW - 8) / 2, !e.on ? 0xFF808080 : part == 1 ? 0xFFFFFF80 : 0xFFFFFFFF);
+			g.drawString(font, name, nx, y + (ROW - 8) / 2, !e.on ? 0xFF808080 : part == 1 ? 0xFFFFFF80 : 0xFFFFFFFF);
 			if (start) {
-				g.text(font, "Start", rx - 4 - font.width("Start"), y + (ROW - 8) / 2, 0xFFFFD27F);
+				g.drawString(font, "Start", rx - 4 - font.width("Start"), y + (ROW - 8) / 2, 0xFFFFD27F);
 			}
 			if (!choices.oneContinent) {
 				int ry = y + (ROW - 14) / 2;
-				g.blitSprite(RenderPipelines.GUI_TEXTURED, !e.on ? BUTTON_DISABLED : part == 2 ? BUTTON_HIGHLIGHTED : BUTTON, rx, ry, RATE_W, 14);
-				g.centeredText(font, ContinentChoices.RATE_NAMES[e.rate], rx + RATE_W / 2, ry + 3, e.on ? 0xFFFFFFFF : 0xFFA0A0A0);
+				sprite(g, !e.on ? BUTTON_DISABLED : part == 2 ? BUTTON_HIGHLIGHTED : BUTTON, rx, ry, RATE_W, 14);
+				g.drawCenteredString(font, ContinentChoices.RATE_NAMES[e.rate], rx + RATE_W / 2, ry + 3, e.on ? 0xFFFFFFFF : 0xFFA0A0A0);
 			}
 		}
 		g.disableScissor();
@@ -706,15 +715,15 @@ public class CustomizeContinentsScreen extends Screen {
 				default -> {
 					tip.add(Component.literal(tipEntry.name).getVisualOrderText());
 					if (!tipEntry.description.isEmpty()) {
-						tip.addAll(font.split(Component.literal(tipEntry.description).withColor(0xFFC8C8C8), w));
+						tip.addAll(font.split(Component.literal(tipEntry.description).withStyle(st -> st.withColor(0xFFC8C8C8)), w));
 					}
 					if (!choices.oneContinent && tipEntry.name.equals(choices.spawnOn)) {
-						tip.add(Component.literal("You start on one of these").withColor(0xFFFFD27F).getVisualOrderText());
+						tip.add(Component.literal("You start on one of these").withStyle(st -> st.withColor(0xFFFFD27F)).getVisualOrderText());
 					}
-					tip.add(Component.literal("Click for pictures, plants, animals and more").withColor(0xFF80C0FF).getVisualOrderText());
+					tip.add(Component.literal("Click for pictures, plants, animals and more").withStyle(st -> st.withColor(0xFF80C0FF)).getVisualOrderText());
 				}
 			}
-			g.setTooltipForNextFrame(font, tip, mx, my);
+			setTooltipForNextRenderPass(tip);
 		}
 	}
 
@@ -727,14 +736,33 @@ public class CustomizeContinentsScreen extends Screen {
 		return !choices.oneContinent && x >= rx && x < rx + RATE_W ? 2 : 1;
 	}
 
+	/** A widget's face (a checkbox, a button's) at x, y, w, h, blended as vanilla's widgets draw theirs. */
+	static void sprite(GuiGraphics g, Sprite sprite, int x, int y, int w, int h) {
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		if (sprite.button()) {
+			g.blitNineSliced(sprite.texture(), x, y, w, h, 20, 4, sprite.w(), sprite.h(), sprite.u(), sprite.v());
+		} else {
+			g.blit(sprite.texture(), x, y, w, h, sprite.u(), sprite.v(), sprite.w(), sprite.h(), sprite.textureW(), sprite.textureH());
+		}
+		RenderSystem.disableBlend();
+	}
+
+	/** A whole texture (a picture, the map) stretched over the rectangle x0, y0 to x1, y1. */
+	static void picture(GuiGraphics g, ResourceLocation texture, int x0, int y0, int x1, int y1) {
+		RenderSystem.enableBlend();
+		RenderSystem.defaultBlendFunc();
+		g.blit(texture, x0, y0, x1 - x0, y1 - y0, 0f, 0f, 1, 1, 1, 1);
+		RenderSystem.disableBlend();
+	}
+
 	// Input.
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-		if (super.mouseClicked(event, doubled)) {
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (super.mouseClicked(mx, my, button)) {
 			return true;
 		}
-		double mx = event.x(), my = event.y();
 		if (!choices.oneContinent && my >= listY - 12 && my < listY - 1) {
 			int allX = listX + listW - font.width("All  None"), noneX = allX + font.width("All  ");
 			if (mx >= allX && mx < allX + font.width("All")) {
@@ -757,7 +785,7 @@ public class CustomizeContinentsScreen extends Screen {
 				ContinentChoices.Entry e = choices.entries.get(k);
 				switch (part(mx)) {
 					case 0 -> toggle(e);
-					case 2 -> cycleRate(e, event.button() == 1 ? -1 : 1);
+					case 2 -> cycleRate(e, button == 1 ? -1 : 1);
 					default -> openDetail(e);
 				}
 				click();
@@ -776,12 +804,12 @@ public class CustomizeContinentsScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+	public boolean mouseScrolled(double mx, double my, double sy) {
 		if (mx >= listX && mx < listX + listW && my >= listY && my < listY + listH) {
-			scroll = Math.clamp(scroll - sy * ROW, 0, maxScroll());
+			scroll = dev.terraintool.util.Java17.clamp(scroll - sy * ROW, 0, maxScroll());
 			return true;
 		}
-		return super.mouseScrolled(mx, my, sx, sy);
+		return super.mouseScrolled(mx, my, sy);
 	}
 
 	/** In or out (with one continent: this one, the others out). */
@@ -820,7 +848,7 @@ public class CustomizeContinentsScreen extends Screen {
 
 	/** Opens a continent type's own page ({@link ContinentDetailScreen}). */
 	void openDetail(ContinentChoices.Entry e) {
-		minecraft.gui.setScreen(new ContinentDetailScreen(this, e));
+		minecraft.setScreen(new ContinentDetailScreen(this, e));
 	}
 
 	@Override
@@ -848,7 +876,7 @@ public class CustomizeContinentsScreen extends Screen {
 			map = null;
 		}
 		ContinentShots.releaseAll(minecraft);
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 
 	/** The world's dimensions with the choices in its generator (the overworld's height kept). */

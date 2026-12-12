@@ -125,7 +125,7 @@ final class FarBand {
 		this.outer = outer;
 		tileBlocks = TILE * scale;
 		// The camera stays in the window's middle two tiles each way: the ring's reach from there, and one more.
-		side = Math.min(MAX_SIDE, 2 * Math.ceilDiv(outer, tileBlocks) + 4);
+		side = Math.min(MAX_SIDE, 2 * net.minecraft.util.Mth.positiveCeilDiv(outer, tileBlocks) + 4);
 		slots = side * side;
 		heldX = new int[slots];
 		heldZ = new int[slots];

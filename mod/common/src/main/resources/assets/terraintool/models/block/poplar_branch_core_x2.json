@@ -1,7 +1,7 @@
 {
   "parent": "terraintool:block/template_branch_core_x2",
   "textures": {
-    "bark": "minecraft:block/poplar_log",
-    "particle": "minecraft:block/poplar_log"
+    "bark": "minecraft:block/acacia_log",
+    "particle": "minecraft:block/acacia_log"
   }
 }

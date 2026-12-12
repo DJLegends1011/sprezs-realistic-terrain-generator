@@ -73,7 +73,7 @@ public final class DistantFoliage {
 
 	/** One colour channel (0 to 255) darkened to a crown's light. */
 	private static int channel(float value) {
-		return Math.clamp(Math.round(value * CROWN_LIGHT), 0, 255);
+		return Math.max(0, Math.min(255, Math.round(value * CROWN_LIGHT)));
 	}
 
 	/**

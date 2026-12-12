@@ -14,7 +14,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.PresetEditor;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
@@ -38,12 +37,6 @@ import net.minecraft.world.level.storage.LevelResource;
  * <p>If the world isn't made (a jar without the generator for this computer: ClientWorldGuard),
  * the message it gets instead is shot ({@code customize_not_made.png}) and it quits. The flag
  * file's {@code open=name} opens that save instead of making a world, to see the same.
- *
- * <p>{@code terrainshots} in the flag file: Customize shot once with each terrain
- * ({@code customize_smooth.png}, {@code _blocky}, {@code _vanilla}) with nothing hovered or focused,
- * then once with the mouse on the Terrain button, its tooltip showing
- * ({@code customize_terrain_tooltip.png}), and it quits without making a world. Shoot it with the
- * window at the size wanted ({@code --width 1920 --height 1080}).
  */
 final class DevCustomize {
 	/**
@@ -79,12 +72,6 @@ final class DevCustomize {
 	 */
 	private static final java.util.List<String[]> views = new java.util.ArrayList<>();
 	private static int view;
-	/** "terrainshots" in the flag: the screen shot with each terrain, then quit (see the class comment). */
-	private static boolean terrainShots;
-	/** The next step of the terrain shots ({@link #terrainShots(Minecraft)}). */
-	private static int terrainShot;
-	/** Where the mouse is held while shooting (window pixels), or NaN. */
-	private static double mouseX = Double.NaN, mouseY;
 
 	private DevCustomize() {}
 
@@ -109,8 +96,6 @@ final class DevCustomize {
 					open = line.trim().substring(5);
 				} else if (line.trim().equals("plain")) {
 					plain = true;
-				} else if (line.trim().equals("terrainshots")) {
-					terrainShots = true;
 				} else if (line.trim().equals("biomes=mixed")) {
 					mixedBiomes = true;
 				} else if (line.trim().startsWith("terrain=")) {
@@ -127,56 +112,8 @@ final class DevCustomize {
 
 	/** Saves a screenshot of what the game shows under that file name, and logs it. */
 	private static void shot(Minecraft mc, String name) {
-		Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+		Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), c -> {});
 		System.out.println("DEVCUSTOMIZE shot " + name);
-	}
-
-	/** Customize's Terrain button, found by its label. */
-	private static java.util.Optional<Button> terrainButton() {
-		return Widgets.of(screen).stream().filter(w -> w instanceof Button && w.getMessage().getString().startsWith("Terrain:"))
-				.map(w -> (Button) w).findFirst();
-	}
-
-	/** As a player would: the terrain button, pressed till it says so. */
-	private static void pressTerrainTill(String wanted) {
-		for (int k = 0; k < 3 && !screen.choices.terrain.equals(wanted); k++) {
-			terrainButton().ifPresent(b -> b.onPress(new KeyEvent(257, 0, 0)));
-		}
-	}
-
-	/** The terrain shots, a step a call: each terrain set and, once the screen has drawn it, shot; then the tooltip; then quit. */
-	private static void terrainShots(Minecraft mc) {
-		String[] order = {"smooth", "blocky", "vanilla"};
-		int step = terrainShot++;
-		if (step < order.length * 2) {
-			if (step % 2 == 0) {
-				pressTerrainTill(order[step / 2]);
-				screen.setFocused(null);
-				// The top-left corner: over nothing, so no tooltip.
-				mouseX = 4;
-				mouseY = 4;
-				wait = 20;
-			} else {
-				System.out.println("DEVCUSTOMIZE terrain: " + screen.choices.terrain);
-				shot(mc, "customize_" + order[step / 2] + ".png");
-				wait = 5;
-			}
-		} else if (step == order.length * 2) {
-			pressTerrainTill("blocky");
-			screen.setFocused(null);
-			double scale = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth();
-			terrainButton().ifPresent(b -> {
-				mouseX = (b.getX() + b.getWidth() * 0.5) * scale;
-				mouseY = (b.getY() + b.getHeight() * 0.5) * scale;
-			});
-			wait = 30;
-		} else if (step == order.length * 2 + 1) {
-			shot(mc, "customize_terrain_tooltip.png");
-			wait = 20;
-		} else {
-			mc.stop();
-			state = 99;
-		}
 	}
 
 	/** A row of a list in or out, at a rate. */
@@ -185,6 +122,12 @@ final class DevCustomize {
 			r.on = on;
 			r.rate = rate;
 		});
+	}
+
+	private static net.minecraft.core.BlockPos nearest(net.minecraft.server.level.ServerLevel level,
+			net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> set, net.minecraft.core.BlockPos from, int radius, boolean skip) {
+		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, set, from, radius, skip);
+		return found == null ? null : found.getFirst();
 	}
 
 	/** Takes the player above the nearest vanilla village or igloo, looking down on it. */
@@ -196,10 +139,10 @@ final class DevCustomize {
 			var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
 			net.minecraft.core.BlockPos at = what.equals("village")
 					? level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, from, 100, false)
-					: level.findNearestMapStructure(net.minecraft.core.HolderSet.direct(what.equals("igloo")
+					: nearest(level, net.minecraft.core.HolderSet.direct(what.equals("igloo")
 							? structures.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.IGLOO)
 							: structures.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-									net.minecraft.resources.Identifier.parse(what)))), from, 100, false);
+									new net.minecraft.resources.ResourceLocation(what)))), from, 100, false);
 			if (at == null) {
 				System.out.println("DEVCUSTOMIZE no " + what + " near");
 				visited = true;
@@ -250,29 +193,25 @@ final class DevCustomize {
 	 * state and the wait are set for the next.
 	 */
 	private static void tick(Minecraft mc) {
-		if (!Double.isNaN(mouseX)) {
-			// Held there each tick, whatever the real mouse does.
-			mc.mouseHandler.onMove(mc.getWindow().handle(), mouseX, mouseY, 0, 0);
-		}
 		if (wait > 0) {
 			wait--;
 			return;
 		}
 		switch (state) {
 			case 0 -> {
-				if (mc.gui.screen() instanceof TitleScreen && open != null) {
+				if (mc.screen instanceof TitleScreen && open != null) {
 					System.out.println("DEVCUSTOMIZE opening " + open);
-					mc.createWorldOpenFlows().openWorld(open, () -> mc.gui.setScreen(new TitleScreen()));
+					mc.createWorldOpenFlows().loadLevel(mc.screen, open);
 					state = 6;
 					wait = 20;
-				} else if (mc.gui.screen() instanceof TitleScreen) {
-					CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(new TitleScreen()));
+				} else if (mc.screen instanceof TitleScreen) {
+					CreateWorldScreen.openFresh(mc, new TitleScreen());
 					state = 1;
 					wait = 40;
 				}
 			}
 			case 1 -> {
-				if (mc.gui.screen() instanceof CreateWorldScreen c) {
+				if (mc.screen instanceof CreateWorldScreen c) {
 					WorldCreationUiState ui = c.getUiState();
 					ui.setName(views.isEmpty() ? "Customize Test" : "Views Test");
 					ui.setSeed("1907");
@@ -289,13 +228,13 @@ final class DevCustomize {
 						state = 99;
 						return;
 					}
-					mc.gui.setScreen(editor.createEditScreen(c, ui.getSettings()));
+					mc.setScreen(editor.createEditScreen(c, ui.getSettings()));
 					state = 2;
 					wait = 240;
 				}
 			}
 			case 2 -> {
-				screen = (CustomizeContinentsScreen) mc.gui.screen();
+				screen = (CustomizeContinentsScreen) mc.screen;
 				if (!Double.isNaN(sea) && screen.choices.oceanKm != sea) {
 					screen.choices.oceanKm = sea;
 					screen.changed();
@@ -306,10 +245,6 @@ final class DevCustomize {
 					screen.choices.vanillaMode = "on";
 					screen.changed();
 				}
-				if (terrainShots) {
-					state = 40;
-					return;
-				}
 				// Smooth unless the flag says (the tests' worlds as before Blocky became the default).
 				System.out.println("DEVCUSTOMIZE terrain starts at " + screen.choices.terrain);
 				if (terrain == null) {
@@ -319,7 +254,7 @@ final class DevCustomize {
 					// As a player would: the terrain button, pressed till it says so.
 					for (int k = 0; k < 3 && !screen.choices.terrain.equals(terrain); k++) {
 						Widgets.of(screen).stream().filter(w -> w instanceof Button && w.getMessage().getString().startsWith("Terrain:"))
-								.findFirst().ifPresent(w -> ((Button) w).onPress(new KeyEvent(257, 0, 0)));
+								.findFirst().ifPresent(w -> ((Button) w).onPress());
 					}
 					System.out.println("DEVCUSTOMIZE terrain: " + screen.choices.terrain);
 				}
@@ -327,7 +262,7 @@ final class DevCustomize {
 					// As a player would: the Biomes button, pressed till it says Mixed; the map follows.
 					for (int k = 0; k < 2 && !screen.choices.mixed; k++) {
 						Widgets.of(screen).stream().filter(w -> w instanceof Button && w.getMessage().getString().startsWith("Biomes:"))
-								.findFirst().ifPresent(w -> ((Button) w).onPress(new KeyEvent(257, 0, 0)));
+								.findFirst().ifPresent(w -> ((Button) w).onPress());
 					}
 					System.out.println("DEVCUSTOMIZE biomes mixed: " + screen.choices.mixed);
 					if (!shotMixed) {
@@ -350,7 +285,7 @@ final class DevCustomize {
 			}
 			case 3 -> {
 				shot(mc, "customize_detail.png");
-				mc.gui.screen().onClose();
+				mc.screen.onClose();
 				// Continents without end, starting on the Dolomites: the map's spawn continent follows.
 				start = screen.choices.entries.stream().filter(e -> e.name.equals("Dolomites")).findFirst().orElse(screen.choices.entries.get(1));
 				screen.startOn(start);
@@ -393,32 +328,31 @@ final class DevCustomize {
 					}
 				}
 				System.out.println("DEVCUSTOMIZE structure kinds " + screen.choices.structureKinds.size());
-				mc.gui.setScreen(screen.structuresScreen());
+				mc.setScreen(screen.structuresScreen());
 				state = 30;
 				wait = 40;
 			}
-			case 40 -> terrainShots(mc);
 			case 30 -> {
 				shot(mc, "customize_structures.png");
-				mc.gui.setScreen(screen.vanillaScreen());
+				mc.setScreen(screen.vanillaScreen());
 				state = 31;
 				wait = 40;
 			}
 			case 31 -> {
 				shot(mc, "customize_vanilla.png");
-				mc.gui.setScreen(new ChoiceListScreen(screen, arctic.name + ": plants", "", screen.choices.plantRows(arctic), null, "", screen::changed));
+				mc.setScreen(new ChoiceListScreen(screen, arctic.name + ": plants", "", screen.choices.plantRows(arctic), null, "", screen::changed));
 				state = 32;
 				wait = 40;
 			}
 			case 32 -> {
 				shot(mc, "customize_plants.png");
-				mc.gui.setScreen(new ChoiceListScreen(screen, arctic.name + ": animals", "", screen.choices.animalRows(arctic), null, "", screen::changed));
+				mc.setScreen(new ChoiceListScreen(screen, arctic.name + ": animals", "", screen.choices.animalRows(arctic), null, "", screen::changed));
 				state = 33;
 				wait = 40;
 			}
 			case 33 -> {
 				shot(mc, "customize_animals.png");
-				mc.gui.screen().onClose();
+				mc.screen.onClose();
 				screen.changed();
 				state = 4;
 				wait = 240;
@@ -430,7 +364,7 @@ final class DevCustomize {
 				wait = 20;
 			}
 			case 5 -> {
-				if (mc.gui.screen() instanceof CreateWorldScreen c) {
+				if (mc.screen instanceof CreateWorldScreen c) {
 					System.out.println("DEVCUSTOMIZE generator " + c.getUiState().getSettings().selectedDimensions().overworld());
 					c.getUiState().getSettings().selectedDimensions().get(net.minecraft.world.level.dimension.LevelStem.OVERWORLD)
 							.ifPresent(s -> System.out.println("DEVCUSTOMIZE overworld height " + s.type().value().height()));
@@ -446,17 +380,17 @@ final class DevCustomize {
 				}
 			}
 			case 51 -> {
-				if (mc.gui.screen() instanceof CreateWorldScreen c) {
+				if (mc.screen instanceof CreateWorldScreen c) {
 					shot(mc, "customize_create_world.png");
 					Widgets.of(c).stream()
 							.filter(w -> w instanceof Button && w.getMessage().getString().equalsIgnoreCase("Create New World"))
-							.findFirst().ifPresent(w -> ((Button) w).onPress(new KeyEvent(257, 0, 0)));
+							.findFirst().ifPresent(w -> ((Button) w).onPress());
 					state = 6;
 					wait = 20;
 				}
 			}
 			case 6 -> {
-				if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.AlertScreen a) {
+				if (mc.screen instanceof net.minecraft.client.gui.screens.AlertScreen a) {
 					// The world couldn't be made here (no generator: ClientWorldGuard): its message shot, then quit.
 					System.out.println("DEVCUSTOMIZE world not made: " + a.getTitle().getString());
 					state = 97;
@@ -482,7 +416,7 @@ final class DevCustomize {
 				var server = mc.getSingleplayerServer();
 				boolean find = v[1].equals("visit");
 				server.execute(() -> {
-					for (String c : new String[] { "gamemode spectator @a", "time set noon", "weather clear", "gamerule advance_time false",
+					for (String c : new String[] { "gamemode spectator @a", "time set noon", "weather clear", "gamerule doDaylightCycle false",
 							find ? "tp @a " + v[3] + " 250 " + v[4] : "tp @a " + v[1] + " " + v[2] + " " + v[3] + " " + v[4] + " " + v[5] }) {
 						server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), c);
 					}
@@ -541,7 +475,7 @@ final class DevCustomize {
 				server.execute(() -> {
 					var level = server.overworld();
 					int carrots = 0;
-					var carrot = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.parse("terraintool:wild_carrot"));
+					var carrot = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(new net.minecraft.resources.ResourceLocation("terraintool:wild_carrot"));
 					for (int x = at.getX() - 96; x <= at.getX() + 96; x++) {
 						for (int z = at.getZ() - 96; z <= at.getZ() + 96; z++) {
 							if (!level.hasChunk(x >> 4, z >> 4)) {
@@ -557,8 +491,9 @@ final class DevCustomize {
 					}
 					var box = new net.minecraft.world.phys.AABB(at).inflate(160, 200, 160);
 					System.out.println("DEVCUSTOMIZE round the spawn: carrots " + carrots + ", horses "
-							+ level.getEntities(net.minecraft.world.entity.EntityTypes.HORSE, box, e -> true).size() + ", polar bears "
-							+ level.getEntities(net.minecraft.world.entity.EntityTypes.POLAR_BEAR, box, e -> true).size());
+							+ level.getEntities(net.minecraft.world.entity.EntityType.HORSE, box, e -> true).size() + ", polar bears "
+							+ level.getEntities(net.minecraft.world.entity.EntityType.POLAR_BEAR, box, e -> true).size());
+					countNotVanilla(level, at);
 					for (String c : new String[] { "locate structure minecraft:igloo", "locate structure #minecraft:village", "locate structure minecraft:shipwreck" }) {
 						System.out.println("DEVCUSTOMIZE " + c);
 						server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), c);

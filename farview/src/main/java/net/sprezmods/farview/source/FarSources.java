@@ -3,7 +3,6 @@ package net.sprezmods.farview.source;
 import java.util.List;
 
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.sprezmods.farview.FarPlatform;
 import net.sprezmods.farview.api.FarSource;
 import net.sprezmods.farview.api.FarSourceProvider;
@@ -28,7 +27,7 @@ public final class FarSources {
 	}
 
 	/** Whether this build draws vanilla worlds at all (VanillaSource reads 26.3's material system): the tuning screen offers the choice only where it does. */
-	public static final boolean VANILLA = true;
+	public static final boolean VANILLA = false;
 
 	/** The far ground of world w, or null if none can be had. */
 	public static Found find(ServerLevel w) {
@@ -36,15 +35,13 @@ public final class FarSources {
 		if (offered != null) {
 			return offered;
 		}
-		if (w.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise) {
-			return new Found(new VanillaSource(w, noise), "minecraft");
-		}
+		// (Vanilla worlds aren't drawn in this build: its far view of them reads 26.3's material system.)
 		return null;
 	}
 
 	/** Whether world w's ground can be read (its mod offers it, or the game makes it with its own noise). */
 	public static boolean canRead(ServerLevel w) {
-		return offered(w) != null || w.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator;
+		return offered(w) != null;
 	}
 
 	/** The mods offering far ground, asked in turn (null until first asked); one that fails is dropped. */

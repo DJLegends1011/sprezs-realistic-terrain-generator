@@ -24,7 +24,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
@@ -118,7 +118,7 @@ public final class EditedChunks implements EditedSource.Edits {
 		this.centerZ = centerZ;
 		Path root = level.getServer().getWorldPath(LevelResource.ROOT);
 		file = root.resolve("sprezfarview").resolve("edited.dat");
-		Identifier id = level.dimension().identifier();
+		ResourceLocation id = level.dimension().location();
 		Path dimension = root.resolve("dimensions").resolve(id.getNamespace()).resolve(id.getPath()).resolve("region");
 		regions = Files.isDirectory(dimension) ? dimension : root.resolve("region");
 	}
@@ -215,7 +215,7 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	@Override
 	public EditedColumns.Edit get(int cx, int cz) {
-		return edits.get(ChunkPos.pack(cx, cz));
+		return edits.get(ChunkPos.asLong(cx, cz));
 	}
 
 	/** Chunk key as it stands, if changed, else null. */
@@ -257,8 +257,8 @@ public final class EditedChunks implements EditedSource.Edits {
 				copy[s] = sections[s].getStates();
 			}
 		}
-		EditedColumns.Blocks16 blocks = new EditedColumns.Blocks16(copy, level.getMinY());
-		long key = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z());
+		EditedColumns.Blocks16 blocks = new EditedColumns.Blocks16(copy, level.getMinBuildHeight());
+		long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
 		try {
 			worker.execute(() -> look(key, blocks));
 		} catch (java.util.concurrent.RejectedExecutionException e) {
@@ -287,14 +287,14 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** The same from a saved chunk's "structures". */
 	private boolean surfaceStructures(CompoundTag structures) {
-		var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
+		var registry = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
 		for (String part : new String[] { "References", "starts" }) {
-			CompoundTag t = structures.getCompoundOrEmpty(part);
-			for (String id : t.keySet()) {
-				Identifier rid = Identifier.tryParse(id);
-				var s = rid == null ? null : registry.getValue(rid);
+			CompoundTag t = structures.getCompound(part);
+			for (String id : t.getAllKeys()) {
+				ResourceLocation rid = ResourceLocation.tryParse(id);
+				var s = rid == null ? null : registry.get(rid);
 				if (s != null && s.step() == GenerationStep.Decoration.SURFACE_STRUCTURES
-						&& !(part.equals("starts") && t.getCompoundOrEmpty(id).getStringOr("id", "").equals("INVALID"))) {
+						&& !(part.equals("starts") && t.getCompound(id).getString("id").equals("INVALID"))) {
 					return true;
 				}
 			}
@@ -312,7 +312,7 @@ public final class EditedChunks implements EditedSource.Edits {
 		try {
 			FarColumns gen = s.inner.lod(cx * 16, cz * 16, 16, 1);
 			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id);
-			boolean exactTrees = !(s.inner instanceof VanillaSource);
+			boolean exactTrees = true;
 			boolean differs = exactTrees ? EditedColumns.differs(e, gen, true, s::tree, s::solid) : EditedColumns.built(e, gen, s::tree, s::solid, s::natural);
 			lookedAt.incrementAndGet();
 			if (DEBUG && differs) {
@@ -367,7 +367,7 @@ public final class EditedChunks implements EditedSource.Edits {
 						continue;
 					}
 					int cx = rx * 32 + (i & 31), cz = rz * 32 + (i >> 5);
-					long key = ChunkPos.pack(cx, cz);
+					long key = ChunkPos.asLong(cx, cz);
 					if (known.contains(key) || (header.getInt(4096 + 4 * i) & 0xFFFFFFFFL) >= last - 60) {
 						// Those changed when last open first, then nearest first.
 						long dx = cx - centerX, dz = cz - centerZ;
@@ -381,7 +381,8 @@ public final class EditedChunks implements EditedSource.Edits {
 			return;
 		}
 		wanted.sort((a, b) -> Long.compare(a[0], b[0]));
-		var codec = level.palettedContainerFactory().blockStatesContainerCodec();
+		var codec = PalettedContainer.codecRW(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES,
+				net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
 		int looked = 0;
 		for (long[] w : wanted) {
 			if (closed) {
@@ -395,8 +396,8 @@ public final class EditedChunks implements EditedSource.Edits {
 							new net.minecraft.nbt.visitors.FieldSelector(net.minecraft.nbt.StringTag.TYPE, "Status"),
 							new net.minecraft.nbt.visitors.FieldSelector(CompoundTag.TYPE, "structures"));
 					level.getChunkSource().chunkMap.chunkScanner().scanChunk(pos, fields).join();
-					if (!(fields.getResult() instanceof CompoundTag few) || few.getLongOr("InhabitedTime", 0L) < INHABITED && !surfaceStructures(few.getCompoundOrEmpty("structures"))
-							|| !few.getStringOr("Status", "").equals("minecraft:full")) {
+					if (!(fields.getResult() instanceof CompoundTag few) || few.getLong("InhabitedTime") < INHABITED && !surfaceStructures(few.getCompound("structures"))
+							|| !few.getString("Status").equals("minecraft:full")) {
 						continue;
 					}
 				}
@@ -405,8 +406,8 @@ public final class EditedChunks implements EditedSource.Edits {
 					continue;
 				}
 				CompoundTag c = tag.get();
-				if (!c.getStringOr("Status", "").equals("minecraft:full")
-						|| w[2] == 0 && c.getLongOr("InhabitedTime", 0L) < INHABITED && !surfaceStructures(c.getCompoundOrEmpty("structures"))) {
+				if (!c.getString("Status").equals("minecraft:full")
+						|| w[2] == 0 && c.getLong("InhabitedTime") < INHABITED && !surfaceStructures(c.getCompound("structures"))) {
 					continue;
 				}
 				EditedColumns.Blocks16 blocks = decode(c, codec);
@@ -425,25 +426,21 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** A saved chunk's blocks, from its sections' block states. */
 	private EditedColumns.Blocks16 decode(CompoundTag chunk, Codec<PalettedContainer<BlockState>> codec) {
-		int min = level.getMinSectionY(), count = level.getSectionsCount();
+		int min = level.getMinSection(), count = level.getSectionsCount();
 		@SuppressWarnings("unchecked")
 		PalettedContainer<BlockState>[] sections = new PalettedContainer[count];
-		ListTag list = chunk.getListOrEmpty("sections");
+		ListTag list = chunk.getList("sections", net.minecraft.nbt.Tag.TAG_COMPOUND);
 		for (int i = 0; i < list.size(); i++) {
-			Optional<CompoundTag> section = list.getCompound(i);
-			if (section.isEmpty()) {
-				continue;
-			}
-			int s = section.get().getByteOr("Y", (byte) 0) - min;
+			CompoundTag section = list.getCompound(i);
+			int s = section.getByte("Y") - min;
 			if (s < 0 || s >= count) {
 				continue;
 			}
-			Optional<CompoundTag> states = section.get().getCompound("block_states");
-			if (states.isPresent()) {
-				sections[s] = codec.parse(NbtOps.INSTANCE, states.get()).result().orElse(null);
+			if (section.contains("block_states", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+				sections[s] = codec.parse(NbtOps.INSTANCE, section.getCompound("block_states")).result().orElse(null);
 			}
 		}
-		return new EditedColumns.Blocks16(sections, level.getMinY());
+		return new EditedColumns.Blocks16(sections, level.getMinBuildHeight());
 	}
 
 	/** The chunks changed when last kept, into known; and when the world was last looked over (seconds, 0 never). */

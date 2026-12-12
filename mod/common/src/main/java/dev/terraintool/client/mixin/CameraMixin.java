@@ -40,13 +40,10 @@ abstract class CameraMixin {
 	@Shadow
 	protected abstract void setPosition(double x, double y, double z);
 
-	/**
-	 * Once the game has put the camera on its entity for the frame: while the entity walks, the
-	 * camera's height closes on the one the game gave it over a few frames. Otherwise, and over a
-	 * jump of more than a block, it is left where the game put it.
-	 */
-	@Inject(method = "alignWithEntity", at = @At("TAIL"), require = 1)
-	private void terraintool$easeSteps(float partialTick, CallbackInfo ci) {
+	/** After the camera is set up for the frame (26.3's alignWithEntity is 1.20.1's setup). */
+	@Inject(method = "setup", at = @At("TAIL"), require = 1)
+	private void terraintool$easeSteps(net.minecraft.world.level.BlockGetter level, Entity focused, boolean detached, boolean mirrored, float partialTick,
+			CallbackInfo ci) {
 		long now = System.nanoTime();
 		double dt = Math.min(0.1, (now - terraintool$lastNanos) / 1e9);
 		terraintool$lastNanos = now;

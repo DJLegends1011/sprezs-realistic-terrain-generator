@@ -3,13 +3,13 @@
     "id": "meadow_grass",
     "name": "Meadow grass",
     "block": "terraintool:meadow_grass",
-    "vanilla": "minecraft:short_grass"
+    "vanilla": "minecraft:grass"
   },
   {
     "id": "tall_meadow_grass",
     "name": "Tall meadow grass",
     "block": "terraintool:tall_meadow_grass",
-    "vanilla": "minecraft:short_grass"
+    "vanilla": "minecraft:grass"
   },
   {
     "id": "golden_grass",
@@ -26,7 +26,7 @@
   {
     "id": "short_grass",
     "name": "Grass (vanilla)",
-    "block": "minecraft:short_grass"
+    "block": "minecraft:grass"
   },
   {
     "id": "tall_grass",
@@ -71,7 +71,7 @@
     "id": "sedge",
     "name": "Sedge",
     "block": "terraintool:sedge",
-    "vanilla": "minecraft:short_grass"
+    "vanilla": "minecraft:grass"
   },
   {
     "id": "reeds",
@@ -257,7 +257,7 @@
     "id": "rushes",
     "name": "Soft rush",
     "block": "terraintool:rushes",
-    "vanilla": "minecraft:short_grass"
+    "vanilla": "minecraft:grass"
   },
   {
     "id": "cattails",

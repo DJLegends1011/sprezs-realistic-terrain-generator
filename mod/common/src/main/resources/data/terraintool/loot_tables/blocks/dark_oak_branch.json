@@ -1,0 +1,166 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "terraintool:dark_oak_branch",
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "enchantments": [
+                      {
+                        "enchantment": "minecraft:silk_touch",
+                        "levels": {
+                          "min": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:stick",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "1"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.125
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:stick",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "2"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.5
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:stick",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "3"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 1
+                },
+                {
+                  "function": "minecraft:set_count",
+                  "count": {
+                    "type": "minecraft:binomial",
+                    "n": 1,
+                    "p": 0.125
+                  },
+                  "add": true
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:dark_oak_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "4"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:dark_oak_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "5"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:dark_oak_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "6"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:dark_oak_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:dark_oak_branch",
+                  "properties": {
+                    "thickness": "7"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "terraintool:blocks/dark_oak_branch"
+}

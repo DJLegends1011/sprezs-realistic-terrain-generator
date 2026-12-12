@@ -11,7 +11,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.PipeBlock;
@@ -21,8 +21,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * How the smooth ground is drawn, for every loader: which blocks' models are reshaped
  * ({@link #kind}), what each needs from its neighbourhood ({@link #shape}), and how each of its
- * quads changes ({@link #apply}). The loaders' own model wrappers (Fabric's renderer API,
- * NeoForge's model parts) call it through {@link Quad}.
+ * quads changes ({@link #apply}). On 26.3 this is SmoothLayerModel, GroundedModel and FootedModel;
+ * here the loaders' own model wrappers (Fabric's renderer API, NeoForge's model data) call it
+ * through {@link Quad}.
  *
  * <ul>
  * <li>{@link Kind#SMOOTH}: a layer block (or snow layer) drawn as part of the smooth ground
@@ -210,7 +211,7 @@ public final class GroundQuads {
 					case SmoothGround.SMOOTH -> SmoothGround.corner(p, ndx, ndz, cx - ndx, cz - ndz);
 					case SmoothGround.FIXED -> p.h(ndx, ndz);
 					// A wall hides this side; a drop shows all of it (the blocks below show the rest).
-					default -> view.getBlockState(side).isSolidRender() ? 1 : 0;
+					default -> view.getBlockState(side).isSolidRender(view, side) ? 1 : 0;
 				};
 				flat &= Math.abs(Math.max(0, b[e]) - top) < EPS || b[e] >= top;
 			}

@@ -4,22 +4,37 @@
 	"version": "${version}",
 	"name": "Sprez's Realistic Terrain Generator",
 	"description": "Realistic continents to sail between, each a real kind of place with its own rivers, trees, plants, animals, caves and structures; or one continent alone in an endless sea. Pick the Sprez's Realistic Terrain Generator world type and Customize it. Runs on Windows and Linux (64-bit) for now.",
-	"authors": ["Sprez"],
+	"authors": [
+		"Sprez"
+	],
 	"contact": {
 		"homepage": "https://sprezmods.net"
 	},
 	"license": "LGPL-3.0-only",
 	"environment": "*",
 	"entrypoints": {
-		"main": ["dev.terraintool.fabric.TerrainToolFabric"],
-		"client": ["dev.terraintool.fabric.client.TerrainToolFabricClient"],
-		"sprezfarview": ["dev.terraintool.client.ContinentsFarSource"]
+		"main": [
+			"dev.terraintool.fabric.TerrainToolFabric"
+		],
+		"client": [
+			"dev.terraintool.fabric.client.TerrainToolFabricClient"
+		],
+		"sprezfarview": [
+			"dev.terraintool.client.ContinentsFarSource"
+		]
 	},
-	"mixins": ["terraintool.mixins.json", "terraintool.fabric.mixins.json", {"config": "terraintool.client.mixins.json", "environment": "client"}],
+	"mixins": [
+		"terraintool.mixins.json",
+		{
+			"config": "terraintool.client.mixins.json",
+			"environment": "client"
+		},
+		"terraintool.fabric.mixins.json"
+	],
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.3",
-		"java": ">=25",
+		"fabricloader": ">=0.16.0",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
 		"fabric-api": "*"
 	},
 	"suggests": {

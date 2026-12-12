@@ -157,7 +157,7 @@ public final class DistantLod {
 				IDhApiLevelWrapper level = event.value.levelWrapper;
 				if (level.getWrappedMcObject() instanceof ServerLevel server && server.getChunkSource().getGenerator() instanceof ContinentsChunkGenerator gen) {
 					DhApi.worldGenOverrides.registerWorldGeneratorOverride(level, new Generator(level, server, gen));
-					LOGGER.info("SRTG feeds Distant Horizons the far terrain of {} from its continents", server.dimension().identifier());
+					LOGGER.info("SRTG feeds Distant Horizons the far terrain of {} from its continents", server.dimension().location());
 				}
 			}
 		});
@@ -187,8 +187,8 @@ public final class DistantLod {
 		/** {@code server}: the level itself, for its height; {@code gen}: its generator, for its biomes. */
 		Generator(IDhApiLevelWrapper level, ServerLevel server, ContinentsChunkGenerator gen) {
 			this.level = level;
-			this.minY = server.getMinY();
-			this.maxY = server.getMinY() + server.getHeight();
+			this.minY = server.getMinBuildHeight();
+			this.maxY = server.getMinBuildHeight() + server.getHeight();
 			this.biomes = (ContinentsBiomeSource) gen.getBiomeSource();
 			this.air = DhApi.Delayed.wrapperFactory.getAirBlockStateWrapper();
 		}
@@ -285,7 +285,7 @@ public final class DistantLod {
 
 		/** One column's runs, from the bottom of the world to its top. */
 		private void column(TerrainWorld w, int[] c, int k, int[] runs, List<DhApiTerrainDataPoint> out) {
-			int full = Math.clamp(c[k], minY + 2, maxY - 2), soil = Math.max(0, c[k + 7]);
+			int full = dev.terraintool.util.Java17.clamp(c[k], minY + 2, maxY - 2), soil = Math.max(0, c[k + 7]);
 			IDhApiBiomeWrapper biome = biome(c[k + 8]);
 			int rockTop = Math.max(minY, full - 1 - soil);
 			put(out, minY, rockTop, state(w, c[k + 6]), biome, 0);
@@ -374,7 +374,7 @@ public final class DistantLod {
 
 		/** Distant Horizons' wrapper of the generator's biome index (the first biome's for none, -1). */
 		private IDhApiBiomeWrapper biome(int index) {
-			int i = Math.clamp(index, 0, biomeWrappers.length - 1);
+			int i = dev.terraintool.util.Java17.clamp(index, 0, biomeWrappers.length - 1);
 			IDhApiBiomeWrapper b = biomeWrappers[i];
 			if (b == null) {
 				b = DhApi.Delayed.wrapperFactory.getBiomeWrapper(new Object[] { biomes.holder(i) }, level);

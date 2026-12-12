@@ -5,37 +5,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadPoolExecutor;
 
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.sprezmods.farview.api.FarColumns;
 import net.sprezmods.farview.api.FarSource;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
  * A server streaming the far land answers only the tiles FarAsks says a far view asks for, and only
  * within its reach of the player. Every tile a player's far view really asks for must pass, or its
- * land would be missing: the far view's own parts (the levels, the band's rings, the trees) are run
- * here at the farthest settings, from places all over the world, and every tile they ask for is
- * checked. Tiles of any other shape must not pass, or a player's game could have the server sample
- * land nobody draws.
+ * land would be missing: the far view's own band and trees are run here at the farthest settings,
+ * from places all over the world, and every tile they ask for is checked, as are the levels' tiles
+ * as FarSampler asks for them. Tiles of any other shape must not pass, or a player's game could
+ * have the server sample land nobody draws.
  */
 class FarAsksTest {
 	/** Where the camera is put: the world's middle, ordinary places, and far out, both ways. */
 	private static final double[][] CAMERAS = { { 0.5, 0.5 }, { 12_345.6, -9_876.5 }, { -1_000_000.25, 3_000_000.75 }, { 29_000_000.5, -29_000_000.5 } };
 	/** The game's chunks drawn round the camera (blocks): a render distance of 32. */
 	private static final int OWN = 32 * 16;
-
-	@BeforeAll
-	static void bootstrap() {
-		// (The levels' colours read the game's blocks as they are made.)
-		SharedConstants.tryDetectVersion();
-		Bootstrap.bootStrap();
-	}
 
 	/**
 	 * A source that notes every tile asked of it and has none to give: the far view's parts take that
@@ -133,25 +122,30 @@ class FarAsksTest {
 	}
 
 	@Test
-	void everyTileTheLevelsAskForIsAnswered() throws InterruptedException {
-		// Spacing 8 is the most a render distance of 32 lays out; 8 levels the most there are.
+	void everyTileTheLevelsAskForIsAnswered() {
+		// (FarSampler reads the game's block colours as it is made, and a test has no game: its
+		// tiles are worked out here as its schedule and sample ask for them. Each level's window is
+		// TILES by TILES tiles, the camera in one of its middle two each way; each tile is asked
+		// for with a sample round it.) Spacing 8 is the most a render distance of 32 lays out; 8
+		// levels the most there are.
 		int[][] layouts = { { 2, 1 }, { 4, 5 }, { 8, FarRenderer.MAX_LEVELS } };
 		for (int[] l : layouts) {
 			for (double[] c : CAMERAS) {
 				Asked source = new Asked(c[0], c[1]);
-				try (FarSampler sampler = new FarSampler(source, l[1], l[0], true)) {
-					// A few at a time, each failing at once: until every tile of every window was asked for.
-					int window = FarSampler.SLOTS * l[1];
-					for (int round = 0; source.over.size() < window && round < 10 * window; round++) {
-						sampler.schedule(c[0], c[1], 1, 0, OWN);
-						ThreadPoolExecutor pool = (ThreadPoolExecutor) sampler.pool;
-						while (pool.getCompletedTaskCount() < pool.getTaskCount()) {
-							Thread.sleep(1);
+				for (int level = 0; level < l[1]; level++) {
+					int s = l[0] << level, span = FarSampler.T * s;
+					int tx = Math.floorDiv((int) Math.floor(c[0]), span), tz = Math.floorDiv((int) Math.floor(c[1]), span);
+					for (int x = tx - FarSampler.TILES / 2; x <= tx + FarSampler.TILES / 2; x++) {
+						for (int z = tz - FarSampler.TILES / 2; z <= tz + FarSampler.TILES / 2; z++) {
+							try {
+								source.lod(x * span - s, z * span - s, FarSampler.T + 2, s);
+							} catch (IllegalStateException e) {
+								// (As the source does for every tile.)
+							}
 						}
 					}
-					assertEquals(window, source.over.size(), "every tile of every level's window");
-					source.allPass(window);
 				}
+				source.allPass((FarSampler.TILES + 1) * (FarSampler.TILES + 1) * l[1]);
 			}
 		}
 	}

@@ -13,7 +13,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.sprezmods.farview.FarPlatform;
 import net.sprezmods.farview.api.FarColumns;
@@ -66,12 +65,12 @@ class StreamClientTest {
 		}
 
 		@Override
-		public boolean serverTakes(CustomPacketPayload.Type<?> type) {
+		public boolean serverTakes(FarPayloads.Type<?> type) {
 			return true;
 		}
 
 		@Override
-		public void toServer(CustomPacketPayload payload) {
+		public void toServer(FarPayloads.Message payload) {
 			if (payload instanceof FarPayloads.Ask ask) {
 				asked++;
 				CompletableFuture<byte[]> waiting = session.pending.remove(ask.id());
@@ -80,7 +79,7 @@ class StreamClientTest {
 		}
 
 		@Override
-		public void toPlayer(ServerPlayer player, CustomPacketPayload payload) {
+		public void toPlayer(ServerPlayer player, FarPayloads.Message payload) {
 		}
 	}
 

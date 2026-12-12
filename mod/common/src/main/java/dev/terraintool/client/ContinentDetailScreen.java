@@ -3,16 +3,15 @@ package dev.terraintool.client;
 import java.util.List;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -24,7 +23,7 @@ import net.minecraft.util.FormattedCharSequence;
  */
 final class ContinentDetailScreen extends Screen {
 	/** The texture of the map of one from above, while this screen has it. */
-	private static final Identifier THUMB = Identifier.fromNamespaceAndPath("terraintool", "customize_continent");
+	private static final ResourceLocation THUMB = new ResourceLocation("terraintool", "customize_continent");
 	/** How long a picture shows before the next takes its turn (ms). */
 	private static final long SHOT_MS = 6000;
 	/** The map from above's pixels across. */
@@ -88,12 +87,12 @@ final class ContinentDetailScreen extends Screen {
 		addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, b -> onClose()).bounds(x + 340, y, 60, 20).build());
 		// Its plants and animals, to tune.
 		int half = (colW - 4) / 2;
-		Button plants = addRenderableWidget(Button.builder(Component.literal("Plants…"), b -> minecraft.gui.setScreen(new ChoiceListScreen(this, entry.name + ": plants",
+		Button plants = addRenderableWidget(Button.builder(Component.literal("Plants…"), b -> minecraft.setScreen(new ChoiceListScreen(this, entry.name + ": plants",
 				"What grows on " + entry.name + ", and how much of it. A plant it hasn't, added, grows on any soft ground in the light whatever the climate "
 						+ "(carrots in the Arctic); one left out grows nowhere on it." + mixedNote(), parent.choices.plantRows(entry), null, "", parent::changed)))
 				.bounds(colX, y - 24, half, 20).build());
 		plants.setTooltip(Tooltip.create(Component.literal("The plants of " + entry.name + " (food plants first): which grow on it, and how much")));
-		Button animals = addRenderableWidget(Button.builder(Component.literal("Animals…"), b -> minecraft.gui.setScreen(new ChoiceListScreen(this, entry.name + ": animals",
+		Button animals = addRenderableWidget(Button.builder(Component.literal("Animals…"), b -> minecraft.setScreen(new ChoiceListScreen(this, entry.name + ": animals",
 				"What lives on " + entry.name + ", and how often each spawns. An animal it hasn't, added, is spawned as the land is made on any firm ground, "
 						+ "whatever its own spawn rules ask (horses on snow); one left out never spawns on it." + mixedNote(), parent.choices.animalRows(entry), null, "", parent::changed)))
 				.bounds(colX + half + 4, y - 24, colW - half - 4, 20).build());
@@ -130,13 +129,15 @@ final class ContinentDetailScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		super.extractRenderState(g, mx, my, pt);
+	public void render(GuiGraphics g, int mx, int my, float pt) {
+		// This version's screens draw their own background (1.20.2 moved it into Screen.render).
+		renderBackground(g);
+		super.render(g, mx, my, pt);
 		if (thumbPixels != null && thumb == null) {
 			upload(thumbPixels);
 		}
-		g.centeredText(font, title, width / 2, 8, 0xFFFFFFFF);
-		List<Identifier> shots = entry.shots(minecraft);
+		g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFFFF);
+		List<ResourceLocation> shots = entry.shots(minecraft);
 		g.fill(imgX - 1, imgY - 1, imgX + imgW + 1, imgY + imgH + 1, 0xFF000000);
 		if (!shots.isEmpty()) {
 			if (shots.size() > 1 && System.currentTimeMillis() - shownAt > SHOT_MS) {
@@ -144,35 +145,35 @@ final class ContinentDetailScreen extends Screen {
 				shownAt = System.currentTimeMillis();
 			}
 			shot = Math.min(shot, shots.size() - 1);
-			Identifier picture = ContinentShots.texture(minecraft, shots.get(shot), false);
+			ResourceLocation picture = ContinentShots.texture(minecraft, shots.get(shot), false);
 			if (picture != null) {
-				g.blit(picture, imgX, imgY, imgX + imgW, imgY + imgH, 0, 1, 0, 1);
+				CustomizeContinentsScreen.picture(g, picture, imgX, imgY, imgX + imgW, imgY + imgH);
 			} else {
 				g.fill(imgX, imgY, imgX + imgW, imgY + imgH, 0xFF202830);
-				g.centeredText(font, "Loading…", imgX + imgW / 2, imgY + imgH / 2 - 4, 0xFFB8B8B8);
+				g.drawCenteredString(font, "Loading…", imgX + imgW / 2, imgY + imgH / 2 - 4, 0xFFB8B8B8);
 				shownAt = System.currentTimeMillis();
 			}
 			if (!entry.on) {
 				g.fill(imgX, imgY, imgX + imgW, imgY + imgH, 0x80000000);
 			}
 			if (shots.size() > 1) {
-				g.text(font, "Picture " + (shot + 1) + " of " + shots.size() + " (click for the next)", imgX, imgY + imgH + 4, 0xFFB8B8B8);
+				g.drawString(font, "Picture " + (shot + 1) + " of " + shots.size() + " (click for the next)", imgX, imgY + imgH + 4, 0xFFB8B8B8);
 			}
 		} else {
 			g.fill(imgX, imgY, imgX + imgW, imgY + imgH, 0xFF202830);
 			if (thumb != null) {
 				int side = imgH - 8;
 				int x = imgX + (imgW - side) / 2;
-				g.blit(THUMB, x, imgY + 4, x + side, imgY + 4 + side, 0, 1, 0, 1);
+				CustomizeContinentsScreen.picture(g, THUMB, x, imgY + 4, x + side, imgY + 4 + side);
 			}
-			g.text(font, "No pictures of this one yet: a map of one from above", imgX, imgY + imgH + 4, 0xFFB8B8B8);
+			g.drawString(font, "No pictures of this one yet: a map of one from above", imgX, imgY + imgH + 4, 0xFFB8B8B8);
 		}
 		// What it is like, how big, and a map of one.
 		int y = imgY;
 		if (!entry.description.isEmpty()) {
 			List<FormattedCharSequence> lines = font.split(Component.literal(entry.description), colW);
 			for (FormattedCharSequence line : lines) {
-				g.text(font, line, colX, y, 0xFFE0E0E0);
+				g.drawString(font, line, colX, y, 0xFFE0E0E0);
 				y += 10;
 			}
 			y += 6;
@@ -185,7 +186,7 @@ final class ContinentDetailScreen extends Screen {
 				: CustomizeContinentsScreen.minutes(lo / CustomizeContinentsScreen.WALK) + "–" + CustomizeContinentsScreen.minutes(hi / CustomizeContinentsScreen.WALK) + " to walk across";
 		for (String s : new String[] { size, foot }) {
 			for (FormattedCharSequence line : font.split(Component.literal(s), colW)) {
-				g.text(font, line, colX, y, 0xFFC8C8C8);
+				g.drawString(font, line, colX, y, 0xFFC8C8C8);
 				y += 10;
 			}
 		}
@@ -193,9 +194,9 @@ final class ContinentDetailScreen extends Screen {
 		if (thumb != null && !shots.isEmpty() && room >= 40) {
 			int side = Math.min(colW, room - 10);
 			g.fill(colX - 1, y + 3, colX + side + 1, y + 5 + side, 0xFF000000);
-			g.blit(THUMB, colX, y + 4, colX + side, y + 4 + side, 0, 1, 0, 1);
+			CustomizeContinentsScreen.picture(g, THUMB, colX, y + 4, colX + side, y + 4 + side);
 			if (thumbSize[0] > 0) {
-				g.text(font, "One from above, " + CustomizeContinentsScreen.km(thumbSize[0]), colX, y + 7 + side, 0xFF909090);
+				g.drawString(font, "One from above, " + CustomizeContinentsScreen.km(thumbSize[0]), colX, y + 7 + side, 0xFF909090);
 			}
 		}
 	}
@@ -206,19 +207,20 @@ final class ContinentDetailScreen extends Screen {
 		for (int y = 0; y < THUMB_PX; y++) {
 			for (int x = 0; x < THUMB_PX; x++) {
 				int o = 4 * (y * THUMB_PX + x);
-				img.setPixel(x, y, 0xFF000000 | (rgba[o] & 255) << 16 | (rgba[o + 1] & 255) << 8 | rgba[o + 2] & 255);
+				// NativeImage takes ABGR.
+				img.setPixelRGBA(x, y, 0xFF000000 | (rgba[o + 2] & 255) << 16 | (rgba[o + 1] & 255) << 8 | rgba[o] & 255);
 			}
 		}
-		thumb = new DynamicTexture(() -> "SRTG continent thumbnail", img);
+		thumb = new DynamicTexture(img);
 		minecraft.getTextureManager().register(THUMB, thumb);
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-		if (super.mouseClicked(event, doubled)) {
+	public boolean mouseClicked(double mx, double my, int button) {
+		if (super.mouseClicked(mx, my, button)) {
 			return true;
 		}
-		if (event.x() >= imgX && event.x() < imgX + imgW && event.y() >= imgY && event.y() < imgY + imgH && entry.shots(minecraft).size() > 1) {
+		if (mx >= imgX && mx < imgX + imgW && my >= imgY && my < imgY + imgH && entry.shots(minecraft).size() > 1) {
 			shot = (shot + 1) % entry.shots(minecraft).size();
 			shownAt = System.currentTimeMillis();
 			minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0f));
@@ -233,6 +235,6 @@ final class ContinentDetailScreen extends Screen {
 			minecraft.getTextureManager().release(THUMB);
 			thumb = null;
 		}
-		minecraft.gui.setScreen(parent);
+		minecraft.setScreen(parent);
 	}
 }

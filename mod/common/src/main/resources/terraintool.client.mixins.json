@@ -1,14 +1,13 @@
 {
   "required": true,
   "package": "dev.terraintool.client.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "plugin": "dev.terraintool.client.DevMixins",
+  "compatibilityLevel": "JAVA_17",
   "client": [
+    "BlockElementDeserializerMixin",
     "CameraMixin",
     "CreateWorldScreenMixin",
-    "IrisBlockIdsMixin",
+    "FaceBakeryMixin",
     "MinecraftWorldLoadMixin",
-    "ServerChunkCacheInvoker",
     "WorldCreationUiStateMixin"
   ],
   "injectors": {

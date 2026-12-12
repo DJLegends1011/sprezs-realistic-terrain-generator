@@ -70,7 +70,7 @@ public final class TreeLibrary {
 				JsonArray palette = o.getAsJsonArray("palette");
 				BlockState[] states = new BlockState[palette.size()];
 				for (int i = 0; i < states.length; i++) {
-					states[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, palette.get(i).getAsString(), false).blockState();
+					states[i] = dev.terraintool.world.Substitutes.parse(palette.get(i).getAsString());
 				}
 				JsonArray b = o.getAsJsonArray("blocks");
 				int[] blocks = new int[b.size()];

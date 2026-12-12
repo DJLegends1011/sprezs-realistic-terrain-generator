@@ -11,7 +11,7 @@ import net.sprezmods.farview.api.FarSourceProvider;
 
 /**
  * The far view's ground in a world of continents, for Sprez's Far View where that mod is installed
- * (on Fabric its entrypoint sprezfarview, on NeoForge a service, META-INF/services): the
+ * (on Fabric its entrypoint sprezfarview, on Forge a service, META-INF/services): the
  * generator's own far ground and trees, as Distant Horizons is fed. The only class of SRTG's that
  * refers to Far View's, which are absent without it: only Far View loads this one.
  */

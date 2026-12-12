@@ -150,7 +150,7 @@ jobs:
           retention-days: 7
           path: |
             mod/fabric/build/libs/*.jar
-            mod/neoforge/build/libs/*.jar
+            mod/forge/build/libs/*.jar
             farview/fabric/build/libs/*.jar
-            farview/neoforge/build/libs/*.jar
+            farview/forge/build/libs/*.jar
           if-no-files-found: error

@@ -2,15 +2,13 @@ package dev.terraintool.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -23,11 +21,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * stages in the light, or bone meal) into one of that species' grown trees ({@link TreeLibrary}),
  * if there's room for its wood.
  */
-public class TreeSaplingBlock extends VegetationBlock implements BonemealableBlock {
+public class TreeSaplingBlock extends BushBlock implements BonemealableBlock {
 	/** 0 as planted, 1 once it has taken: its next growth is the tree (vanilla's property). */
 	public static final IntegerProperty STAGE = BlockStateProperties.STAGE;
 	/** Its outline: 12 pixels across and high. */
-	private static final VoxelShape SHAPE = Block.column(12, 0, 12);
+	private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 12, 14);
 	/** The species it grows into, as the tree library names it ("red_oak"). */
 	private final String species;
 	/** Whether it grows on sand and dry soil too. */
@@ -53,22 +51,22 @@ public class TreeSaplingBlock extends VegetationBlock implements BonemealableBlo
 
 	@Override
 	protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-		return state.is(BlockTags.SUPPORTS_VEGETATION) || (dry && state.is(BlockTags.SUPPORTS_DRY_VEGETATION));
+		return PlantGround.vegetation(state) || (dry && PlantGround.dry(state));
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
 
 	@Override
-	protected boolean isRandomlyTicking(BlockState state) {
+	public boolean isRandomlyTicking(BlockState state) {
 		return true;
 	}
 
 	/** As vanilla's saplings: with light of 9 or more above it, one random tick in seven moves it on. */
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (level.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextInt(7) == 0) {
 			advance(level, pos, state, random);
 		}
@@ -84,17 +82,17 @@ public class TreeSaplingBlock extends VegetationBlock implements BonemealableBlo
 	}
 
 	@Override
-	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, boolean client) {
 		return true;
 	}
 
 	@Override
-	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
 		return random.nextFloat() < 0.45F;
 	}
 
 	@Override
-	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
 		advance(level, pos, state, random);
 	}
 }

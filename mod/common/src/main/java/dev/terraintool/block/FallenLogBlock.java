@@ -46,7 +46,7 @@ public class FallenLogBlock extends FallingBlock {
 
 	/** A box the length of its block, as wide and as tall as the trunk is thick, on the block's floor. */
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		int t = state.getValue(THICKNESS);
 		boolean x = state.getValue(AXIS) == Direction.Axis.X;
 		int key = (x ? 0 : 9) + t;
@@ -72,7 +72,7 @@ public class FallenLogBlock extends FallingBlock {
 
 	/** A quarter turn swaps its axis; a half turn (and any mirroring) leaves it as it lies. */
 	@Override
-	protected BlockState rotate(BlockState state, Rotation rotation) {
+	public BlockState rotate(BlockState state, Rotation rotation) {
 		if (rotation == Rotation.CLOCKWISE_90 || rotation == Rotation.COUNTERCLOCKWISE_90) {
 			return state.setValue(AXIS, state.getValue(AXIS) == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X);
 		}

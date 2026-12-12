@@ -10,9 +10,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -34,12 +32,25 @@ public final class FarPayloads {
 	}
 
 	/** The type of the message named path (its id sprezfarview:path). */
-	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> named(String path) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("sprezfarview", path));
+	private static <T extends Message> Type<T> named(String path) {
+		return new Type<>(new ResourceLocation("sprezfarview", path));
+	}
+
+	/** A message of the far view's: its channel, and itself written to a buffer (read back by its kind's reader). */
+	public interface Message {
+		/** Its channel. */
+		Type<?> type();
+
+		/** Writes it. */
+		void write(FriendlyByteBuf b);
+	}
+
+	/** A message's channel. */
+	public record Type<T extends Message>(ResourceLocation id) {
 	}
 
 	/** A kind of message: its type, how it is written, and whether it may be larger than the game's own limit (LARGE). */
-	public record Kind<T extends CustomPacketPayload>(CustomPacketPayload.Type<T> type, StreamCodec<FriendlyByteBuf, T> codec, boolean large) {
+	public record Kind<T extends Message>(Type<T> type, java.util.function.Function<FriendlyByteBuf, T> reader, boolean large) {
 	}
 
 	/**
@@ -48,57 +59,61 @@ public final class FarPayloads {
 	 * was still being set up, its type not yet there.)
 	 */
 	public static List<Kind<?>> toServer() {
-		return List.of(new Kind<>(Hi.TYPE, Hi.CODEC, false), new Kind<>(Join.TYPE, Join.CODEC, false),
-			new Kind<>(Ask.TYPE, Ask.CODEC, false), new Kind<>(AskEdits.TYPE, AskEdits.CODEC, false));
+		return List.of(new Kind<>(Hi.TYPE, Hi.READER, false), new Kind<>(Join.TYPE, Join.READER, false),
+			new Kind<>(Ask.TYPE, Ask.READER, false), new Kind<>(AskEdits.TYPE, AskEdits.READER, false));
 	}
 
 	/** The messages the server sends its players (made when asked, as toServer()'s are). */
 	public static List<Kind<?>> toClient() {
-		return List.of(new Kind<>(Hello.TYPE, Hello.CODEC, false), new Kind<>(Welcome.TYPE, Welcome.CODEC, false),
-			new Kind<>(Palette.TYPE, Palette.CODEC, true), new Kind<>(Tile.TYPE, Tile.CODEC, true), new Kind<>(EditIndex.TYPE, EditIndex.CODEC, true),
-			new Kind<>(Edit.TYPE, Edit.CODEC, true));
+		return List.of(new Kind<>(Hello.TYPE, Hello.READER, false), new Kind<>(Welcome.TYPE, Welcome.READER, false),
+			new Kind<>(Palette.TYPE, Palette.READER, true), new Kind<>(Tile.TYPE, Tile.READER, true), new Kind<>(EditIndex.TYPE, EditIndex.READER, true),
+			new Kind<>(Edit.TYPE, Edit.READER, true), new Kind<>(FarParts.Part.TYPE, FarParts.Part.READER, false));
 	}
 
 	/** What handles each type of message, on the server and in a player's game (onServer, onClient). */
-	private static final Map<CustomPacketPayload.Type<?>, BiConsumer<CustomPacketPayload, ServerPlayer>> SERVER = new ConcurrentHashMap<>();
-	private static final Map<CustomPacketPayload.Type<?>, Consumer<CustomPacketPayload>> CLIENT = new ConcurrentHashMap<>();
+	private static final Map<Type<?>, BiConsumer<Message, ServerPlayer>> SERVER = new ConcurrentHashMap<>();
+	private static final Map<Type<?>, Consumer<Message>> CLIENT = new ConcurrentHashMap<>();
 
 	/** What the server does with a message of this type from a player (StreamServer). */
 	@SuppressWarnings("unchecked")
-	static <T extends CustomPacketPayload> void onServer(CustomPacketPayload.Type<T> type, BiConsumer<T, ServerPlayer> handler) {
+	static <T extends Message> void onServer(Type<T> type, BiConsumer<T, ServerPlayer> handler) {
 		SERVER.put(type, (p, player) -> handler.accept((T) p, player));
 	}
 
 	/** What the player's far view does with a message of this type from the server (StreamClient). */
 	@SuppressWarnings("unchecked")
-	static <T extends CustomPacketPayload> void onClient(CustomPacketPayload.Type<T> type, Consumer<T> handler) {
+	static <T extends Message> void onClient(Type<T> type, Consumer<T> handler) {
 		CLIENT.put(type, p -> handler.accept((T) p));
 	}
 
 	/** By the loader, on the server's thread: a player's message. */
-	public static void toServer(CustomPacketPayload payload, ServerPlayer player) {
-		BiConsumer<CustomPacketPayload, ServerPlayer> h = SERVER.get(payload.type());
+	public static void toServer(Message payload, ServerPlayer player) {
+		BiConsumer<Message, ServerPlayer> h = SERVER.get(payload.type());
 		if (h != null) {
 			h.accept(payload, player);
 		}
 	}
 
 	/** By the loader, on the client's thread: the server's message. */
-	public static void toClient(CustomPacketPayload payload) {
-		Consumer<CustomPacketPayload> h = CLIENT.get(payload.type());
+	public static void toClient(Message payload) {
+		if (payload instanceof FarParts.Part part) {
+			FarParts.received(part);
+			return;
+		}
+		Consumer<Message> h = CLIENT.get(payload.type());
 		if (h != null) {
 			h.accept(payload);
 		}
 	}
 
 	/** A player's far view can draw the far land from the server (it speaks protocol). */
-	record Hi(int protocol) implements CustomPacketPayload {
+	record Hi(int protocol) implements Message {
 		/**
 		 * Every message has these two: its type (this one's id is sprezfarview:hi), and its codec, which
 		 * writes with write and reads with the constructor taking the bytes.
 		 */
 		static final Type<Hi> TYPE = named("hi");
-		static final StreamCodec<FriendlyByteBuf, Hi> CODEC = CustomPacketPayload.codec(Hi::write, Hi::new);
+		static final java.util.function.Function<FriendlyByteBuf, Hi> READER = Hi::new;
 
 		/** Read as {@link #write} writes it. */
 		Hi(FriendlyByteBuf b) {
@@ -106,7 +121,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: the protocol (a varint). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(protocol);
 		}
 
@@ -117,9 +132,9 @@ public final class FarPayloads {
 	}
 
 	/** The server streams the far land of the world it calls world (what a player keeps of it is kept under that), described so. */
-	record Hello(int protocol, UUID world, String describe) implements CustomPacketPayload {
+	record Hello(int protocol, UUID world, String describe) implements Message {
 		static final Type<Hello> TYPE = named("hello");
-		static final StreamCodec<FriendlyByteBuf, Hello> CODEC = CustomPacketPayload.codec(Hello::write, Hello::new);
+		static final java.util.function.Function<FriendlyByteBuf, Hello> READER = Hello::new;
 
 		/** Read as {@link #write} writes it. */
 		Hello(FriendlyByteBuf b) {
@@ -127,7 +142,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: the protocol (a varint), the world's id (16 bytes), describe (a string). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(protocol);
 			b.writeUUID(world);
 			b.writeUtf(describe);
@@ -140,9 +155,9 @@ public final class FarPayloads {
 	}
 
 	/** What the player keeps of the world: how many states and biomes it has the names of, and their hash (StreamPalette). */
-	record Join(UUID world, int states, int biomes, long hash) implements CustomPacketPayload {
+	record Join(UUID world, int states, int biomes, long hash) implements Message {
 		static final Type<Join> TYPE = named("join");
-		static final StreamCodec<FriendlyByteBuf, Join> CODEC = CustomPacketPayload.codec(Join::write, Join::new);
+		static final java.util.function.Function<FriendlyByteBuf, Join> READER = Join::new;
 
 		/** Read as {@link #write} writes it. */
 		Join(FriendlyByteBuf b) {
@@ -150,7 +165,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: the world's id (16 bytes), states and biomes (varints), the hash (8 bytes). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeUUID(world);
 			b.writeVarInt(states);
 			b.writeVarInt(biomes);
@@ -164,9 +179,9 @@ public final class FarPayloads {
 	}
 
 	/** Whether what the player keeps of the world stands (else it throws it away and starts afresh). */
-	record Welcome(boolean keep) implements CustomPacketPayload {
+	record Welcome(boolean keep) implements Message {
 		static final Type<Welcome> TYPE = named("welcome");
-		static final StreamCodec<FriendlyByteBuf, Welcome> CODEC = CustomPacketPayload.codec(Welcome::write, Welcome::new);
+		static final java.util.function.Function<FriendlyByteBuf, Welcome> READER = Welcome::new;
 
 		/** Read as {@link #write} writes it. */
 		Welcome(FriendlyByteBuf b) {
@@ -174,7 +189,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: keep (a byte). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeBoolean(keep);
 		}
 
@@ -185,9 +200,9 @@ public final class FarPayloads {
 	}
 
 	/** The names of the stream's states from number statesFrom on, and of its biomes from biomesFrom on. */
-	record Palette(int statesFrom, List<String> states, int biomesFrom, List<String> biomes) implements CustomPacketPayload {
+	record Palette(int statesFrom, List<String> states, int biomesFrom, List<String> biomes) implements Message {
 		static final Type<Palette> TYPE = named("palette");
-		static final StreamCodec<FriendlyByteBuf, Palette> CODEC = CustomPacketPayload.codec(Palette::write, Palette::new);
+		static final java.util.function.Function<FriendlyByteBuf, Palette> READER = Palette::new;
 
 		/** Read as {@link #write} writes it. */
 		Palette(FriendlyByteBuf b) {
@@ -198,7 +213,7 @@ public final class FarPayloads {
 		 * On the wire: statesFrom (a varint) and the state names, then biomesFrom and the biome names;
 		 * each list of names as how many (a varint), then the strings.
 		 */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(statesFrom);
 			strings(b, states);
 			b.writeVarInt(biomesFrom);
@@ -215,9 +230,9 @@ public final class FarPayloads {
 	 * A tile asked for, as FarSource.lod or trees would be (kind: TileCodec's), numbered by the
 	 * player for the answer, and how much it is wanted (Ranked: about its distance in blocks).
 	 */
-	record Ask(int id, byte kind, int x0, int z0, int n, int stride, float rank) implements CustomPacketPayload {
+	record Ask(int id, byte kind, int x0, int z0, int n, int stride, float rank) implements Message {
 		static final Type<Ask> TYPE = named("ask");
-		static final StreamCodec<FriendlyByteBuf, Ask> CODEC = CustomPacketPayload.codec(Ask::write, Ask::new);
+		static final java.util.function.Function<FriendlyByteBuf, Ask> READER = Ask::new;
 
 		/** Read as {@link #write} writes it. */
 		Ask(FriendlyByteBuf b) {
@@ -228,7 +243,7 @@ public final class FarPayloads {
 		 * On the wire: id (a varint), kind (a byte), x0 and z0 (4 bytes each), n and stride (varints),
 		 * rank (4 bytes).
 		 */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(id);
 			b.writeByte(kind);
 			b.writeInt(x0);
@@ -250,9 +265,9 @@ public final class FarPayloads {
 	}
 
 	/** Tile id as asked for, packed (TileCodec); empty if the server couldn't make it. */
-	record Tile(int id, byte[] data) implements CustomPacketPayload {
+	record Tile(int id, byte[] data) implements Message {
 		static final Type<Tile> TYPE = named("tile");
-		static final StreamCodec<FriendlyByteBuf, Tile> CODEC = CustomPacketPayload.codec(Tile::write, Tile::new);
+		static final java.util.function.Function<FriendlyByteBuf, Tile> READER = Tile::new;
 
 		/** Read as {@link #write} writes it; data said to be longer than LARGE is refused. */
 		Tile(FriendlyByteBuf b) {
@@ -260,7 +275,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: id (a varint), then data (how many bytes as a varint, then the bytes). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeVarInt(id);
 			b.writeByteArray(data);
 		}
@@ -272,9 +287,9 @@ public final class FarPayloads {
 	}
 
 	/** Every changed chunk the server keeps (ChunkPos.pack), with a stamp of how each stands. */
-	record EditIndex(long[] keys, int[] stamps) implements CustomPacketPayload {
+	record EditIndex(long[] keys, int[] stamps) implements Message {
 		static final Type<EditIndex> TYPE = named("edit_index");
-		static final StreamCodec<FriendlyByteBuf, EditIndex> CODEC = CustomPacketPayload.codec(EditIndex::write, EditIndex::new);
+		static final java.util.function.Function<FriendlyByteBuf, EditIndex> READER = EditIndex::new;
 
 		/** Read as {@link #write} writes it. */
 		EditIndex(FriendlyByteBuf b) {
@@ -285,7 +300,7 @@ public final class FarPayloads {
 		 * On the wire: how many keys (a varint), then the keys (8 bytes each); how many stamps, then the
 		 * stamps (a varint each).
 		 */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeLongArray(keys);
 			b.writeVarIntArray(stamps);
 		}
@@ -297,9 +312,9 @@ public final class FarPayloads {
 	}
 
 	/** Changed chunks the player wants (a few thousand at most a time: the server takes no more than 32 kB from a player at once). */
-	record AskEdits(long[] keys) implements CustomPacketPayload {
+	record AskEdits(long[] keys) implements Message {
 		static final Type<AskEdits> TYPE = named("ask_edits");
-		static final StreamCodec<FriendlyByteBuf, AskEdits> CODEC = CustomPacketPayload.codec(AskEdits::write, AskEdits::new);
+		static final java.util.function.Function<FriendlyByteBuf, AskEdits> READER = AskEdits::new;
 		/**
 		 * The most chunks one message asks for (24 kB of keys): a player asks in parts of this many, and
 		 * the server ignores a message with more.
@@ -312,7 +327,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: how many keys (a varint), then the keys (8 bytes each). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeLongArray(keys);
 		}
 
@@ -323,9 +338,9 @@ public final class FarPayloads {
 	}
 
 	/** A changed chunk as it stands, its columns packed (TileCodec); empty if it is changed no longer. */
-	record Edit(long key, int stamp, byte[] data) implements CustomPacketPayload {
+	record Edit(long key, int stamp, byte[] data) implements Message {
 		static final Type<Edit> TYPE = named("edit");
-		static final StreamCodec<FriendlyByteBuf, Edit> CODEC = CustomPacketPayload.codec(Edit::write, Edit::new);
+		static final java.util.function.Function<FriendlyByteBuf, Edit> READER = Edit::new;
 
 		/** Read as {@link #write} writes it; data said to be longer than LARGE is refused. */
 		Edit(FriendlyByteBuf b) {
@@ -333,7 +348,7 @@ public final class FarPayloads {
 		}
 
 		/** On the wire: key (8 bytes), stamp (4), then data (how many bytes as a varint, then the bytes). */
-		void write(FriendlyByteBuf b) {
+		public void write(FriendlyByteBuf b) {
 			b.writeLong(key);
 			b.writeInt(stamp);
 			b.writeByteArray(data);

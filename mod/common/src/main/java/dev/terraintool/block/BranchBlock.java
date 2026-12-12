@@ -6,7 +6,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -14,8 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
@@ -78,7 +76,7 @@ public class BranchBlock extends Block {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		int t = state.getValue(THICKNESS);
 		int mask = 0;
 		for (int i = 0; i < DIRECTIONS.length; i++) {
@@ -155,8 +153,8 @@ public class BranchBlock extends Block {
 	 * anything replaceable), and stays as it is beside any other block.
 	 */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
-			BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	public BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos,
+			BlockPos neighborPos) {
 		if (neighbor.getBlock() instanceof BranchBlock) {
 			return state.setValue(arm(direction), neighbor.getValue(arm(direction.getOpposite())));
 		}
@@ -166,34 +164,35 @@ public class BranchBlock extends Block {
 		return state;
 	}
 
+	/** (1.20.1 has one use for a block, with or without an item: anything but an axe passes, to the item's own use.) */
 	/** An axe shaves the branch a size thinner, the thinnest back to the thickest. */
 	@Override
-	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-			InteractionHand hand, BlockHitResult hit) {
+	public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		ItemStack stack = player.getItemInHand(hand);
 		if (!stack.is(ItemTags.AXES)) {
-			return InteractionResult.TRY_WITH_EMPTY_HAND;
+			return InteractionResult.PASS;
 		}
 		int t = state.getValue(THICKNESS);
 		level.setBlock(pos, state.setValue(THICKNESS, t == 1 ? 7 : t - 1), Block.UPDATE_ALL_IMMEDIATE);
-		level.playSound(player, pos, SoundEvents.AXE_STRIP.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
-		return InteractionResult.SUCCESS;
+		level.playSound(player, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
+		return InteractionResult.sidedSuccess(level.isClientSide());
 	}
 
 	/** Sky light passes down by the stem: a branch doesn't shade what is under it. */
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state) {
+	public boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
 		return true;
 	}
 
 	/** Never a way through for mobs, however thin the stem. */
 	@Override
-	protected boolean isPathfindable(BlockState state, PathComputationType type) {
+	public boolean isPathfindable(BlockState state, BlockGetter level, BlockPos pos, PathComputationType type) {
 		return false;
 	}
 
 	/** Turns the four side arms and the diagonal reach; the arms up and down stay. */
 	@Override
-	protected BlockState rotate(BlockState state, Rotation rotation) {
+	public BlockState rotate(BlockState state, Rotation rotation) {
 		BlockState out = state.setValue(DIAGONAL, state.getValue(DIAGONAL).rotate(rotation));
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			out = out.setValue(arm(rotation.rotate(d)), state.getValue(arm(d)));
@@ -203,7 +202,7 @@ public class BranchBlock extends Block {
 
 	/** Mirrors the four side arms and the diagonal reach. */
 	@Override
-	protected BlockState mirror(BlockState state, Mirror mirror) {
+	public BlockState mirror(BlockState state, Mirror mirror) {
 		BlockState out = state.setValue(DIAGONAL, state.getValue(DIAGONAL).mirror(mirror));
 		for (Direction d : Direction.Plane.HORIZONTAL) {
 			out = out.setValue(arm(mirror.mirror(d)), state.getValue(arm(d)));

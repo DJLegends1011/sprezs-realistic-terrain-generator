@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.worldselection.ConfirmExperimentalFeaturesScreen;
-import net.minecraft.client.input.KeyEvent;
 
 /**
  * Development only, on with {@code -Dterraintool.devshots=true}: when a chat line says
@@ -33,12 +32,6 @@ final class DevShots {
 	private static final Pattern SIGHT = Pattern.compile("SIGHT ([0-9]+)");
 	/** "CLIP x y z x y z": what a ray between the two points hits, tested as mobs' sight and arrows test it (the blocks' collision). */
 	private static final Pattern CLIP = Pattern.compile("CLIP (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+) (-?[0-9.]+)");
-	/** "SCALE x z half step": the ground and biomes over a square, for measuring a world's scale ({@link DevScale}). */
-	private static final Pattern SCALE = Pattern.compile("SCALE (-?[0-9]+) (-?[0-9]+) ([0-9]+) ([0-9]+)");
-	/** "STRUCTURES x0 z0 x1 z1": every structure block in Save mode over those columns saves its structure to disk, as its Save button does (a redstone signal saves it only in memory). For testing builds (structures/preview.py --builders). */
-	private static final Pattern STRUCTURES = Pattern.compile("STRUCTURES (-?[0-9]+) (-?[0-9]+) (-?[0-9]+) (-?[0-9]+)");
-	/** "QUIT": the game closes, so a test that has what it came for ends itself. */
-	private static final Pattern QUIT = Pattern.compile("\\bQUIT\\b");
 	/** Ticks to wait after the line: chunks load and their meshes build. */
 	private static final int DELAY = 100;
 	/** The name of the view waiting to be shot, and the ticks until it is (-1: none waits). */
@@ -67,11 +60,13 @@ final class DevShots {
 				screenCountdown = 40;
 			}
 			if (screen instanceof ConfirmExperimentalFeaturesScreen || title.toLowerCase().contains("experimental")) {
-				Widgets.of(screen).stream()
+				dev.terraintool.client.Widgets.of(screen).stream()
 						.filter(w -> w instanceof Button && w.getMessage().getString().matches("(?i)proceed|yes|continue|i know what i'm doing!?"))
 						.findFirst().ifPresent(w -> {
 							System.out.println("DEVSHOT proceeding past " + title);
-							((Button) w).onPress(new KeyEvent(257, 0, 0));
+							// Pressed a moment later: 1.20.1 shows this warning before letting go of the
+							// world's lock, and opening it again at once found it still locked.
+							mc.tell(((Button) w)::onPress);
 						});
 			}
 		});
@@ -98,27 +93,6 @@ final class DevShots {
 						System.out.println("DEVSAVE failed: " + e);
 					}
 				});
-			}
-		}
-		Matcher structures = STRUCTURES.matcher(line);
-		if (structures.find()) {
-			var server = Minecraft.getInstance().getSingleplayerServer();
-			if (server != null) {
-				int x0 = Integer.parseInt(structures.group(1)), z0 = Integer.parseInt(structures.group(2));
-				int x1 = Integer.parseInt(structures.group(3)), z1 = Integer.parseInt(structures.group(4));
-				server.execute(() -> saveStructures(server.overworld(), x0, z0, x1, z1));
-			}
-		}
-		if (QUIT.matcher(line).find()) {
-			Minecraft mc = Minecraft.getInstance();
-			mc.execute(mc::stop);
-		}
-		Matcher scale = SCALE.matcher(line);
-		if (scale.find()) {
-			var server = Minecraft.getInstance().getSingleplayerServer();
-			if (server != null) {
-				int x = Integer.parseInt(scale.group(1)), z = Integer.parseInt(scale.group(2)), half = Integer.parseInt(scale.group(3)), step = Integer.parseInt(scale.group(4));
-				server.execute(() -> DevScale.run(server, x, z, half, step));
 			}
 		}
 		Matcher sight = SIGHT.matcher(line);
@@ -227,8 +201,17 @@ final class DevShots {
 		}
 		server.execute(() -> {
 			var level = server.overworld();
+			// This version's ClipContext takes an entity for its collision context (it can't be none): a
+			// marker stands in, and the blocks' shapes are read as for no entity, as the newer game's empty context reads them.
+			var standIn = net.minecraft.world.entity.EntityType.MARKER.create(level);
 			var hit = level.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
-					net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+					net.minecraft.world.level.ClipContext.Fluid.NONE, standIn) {
+				@Override
+				public net.minecraft.world.phys.shapes.VoxelShape getBlockShape(net.minecraft.world.level.block.state.BlockState state,
+						net.minecraft.world.level.BlockGetter getter, net.minecraft.core.BlockPos pos) {
+					return net.minecraft.world.level.ClipContext.Block.COLLIDER.get(state, getter, pos, net.minecraft.world.phys.shapes.CollisionContext.empty());
+				}
+			});
 			System.out.printf(java.util.Locale.ROOT, "DEVCLIP %s -> %s: %s%n", from, to, hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? "MISS"
 					: "HIT " + level.getBlockState(hit.getBlockPos()) + " at " + hit.getBlockPos().toShortString() + " " + hit.getLocation());
 		});
@@ -262,26 +245,6 @@ final class DevShots {
 	 * its biome as the client has them, and the sky light there and above as the integrated server's
 	 * overworld has it.
 	 */
-	/** Has every structure block in Save mode in the chunks over x0..x1, z0..z1 save to disk, and prints how many did ("DEVSTRUCTURES saved n, failed m"). On the server's thread. */
-	private static void saveStructures(net.minecraft.server.level.ServerLevel level, int x0, int z0, int x1, int z1) {
-		int saved = 0, failed = 0;
-		for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) {
-			for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
-				for (var be : new java.util.ArrayList<>(level.getChunk(cx, cz).getBlockEntities().values())) {
-					if (be instanceof net.minecraft.world.level.block.entity.StructureBlockEntity block
-							&& block.getMode() == net.minecraft.world.level.block.state.properties.StructureMode.SAVE) {
-						if (block.saveStructure()) {
-							saved++;
-						} else {
-							failed++;
-						}
-					}
-				}
-			}
-		}
-		System.out.println("DEVSTRUCTURES saved " + saved + ", failed " + failed);
-	}
-
 	private static void light(net.minecraft.core.BlockPos pos) {
 		Minecraft mc = Minecraft.getInstance();
 		StringBuilder s = new StringBuilder("DEVLIGHT " + pos.toShortString());
@@ -290,7 +253,7 @@ final class DevShots {
 					.append(" block ").append(mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos))
 					.append(" above sky ").append(mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above()))
 					.append(" state ").append(mc.level.getBlockState(pos))
-					.append(" biome ").append(mc.level.getBiome(pos).unwrapKey().map(k -> k.identifier().toString()).orElse("?"));
+					.append(" biome ").append(mc.level.getBiome(pos).unwrapKey().map(k -> k.location().toString()).orElse("?"));
 		}
 		var server = mc.getSingleplayerServer();
 		if (server != null) {
@@ -306,20 +269,20 @@ final class DevShots {
 	 * its countdown ends.
 	 */
 	private static void tick(Minecraft mc) {
-		if (mc.level != null && !mc.gui.hud.isHidden()) {
-			mc.gui.hud.toggle();
+		if (mc.level != null && !mc.options.hideGui) {
+			mc.options.hideGui = !mc.options.hideGui;
 		}
-		if (screenCountdown >= 0 && --screenCountdown == 0 && mc.gui.screen() != null) {
-			Screenshot.grab(mc.gameDirectory, "screen_" + SCREEN + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+		if (screenCountdown >= 0 && --screenCountdown == 0 && mc.screen != null) {
+			Screenshot.grab(mc.gameDirectory, "screen_" + SCREEN + ".png", mc.getMainRenderTarget(), c -> {});
 			System.out.println("DEVSHOT shot screen " + SCREEN);
-			mc.gui.screen().onClose();
+			mc.screen.onClose();
 		}
 		if (countdown < 0 || --countdown > 0) {
 			return;
 		}
 		countdown = -1;
 		String name = "view_" + pending + ".png";
-		Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+		Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), c -> {});
 		System.out.println("DEVSHOT " + name);
 	}
 }

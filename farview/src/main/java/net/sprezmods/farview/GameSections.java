@@ -23,10 +23,11 @@ final class GameSections {
 	}
 
 	/**
-	 * Whether to wait for Sodium's sections: it is installed, and -Dsprezfarview.dontWaitForSections
-	 * is unset. Turned off if Sodium turns out not to have what it is asked (another version's classes).
+	 * Whether to wait for Sodium's (or Embeddium's) sections: it is installed, and
+	 * -Dsprezfarview.dontWaitForSections is unset. Turned off if it turns out not to have what it is
+	 * asked (another version's classes).
 	 */
-	private static boolean sodium = FarPlatform.get().loaded("sodium") && !Boolean.getBoolean("sprezfarview.dontWaitForSections");
+	private static boolean sodium = (FarPlatform.get().loaded("sodium") || FarPlatform.get().loaded("embeddium")) && !Boolean.getBoolean("sprezfarview.dontWaitForSections");
 	/** Per chunk: the lowest and highest section its ground's top lies in (16 bits each, from the world's bottom). */
 	private static final Long2IntOpenHashMap TOPS = new Long2IntOpenHashMap();
 	/** The chunks whose top sections Sodium had built when last asked. */
@@ -63,7 +64,7 @@ final class GameSections {
 
 	/** Chunk (x, z) unloaded: forgotten. */
 	static void gone(int x, int z) {
-		long key = ChunkPos.pack(x, z);
+		long key = ChunkPos.asLong(x, z);
 		TOPS.remove(key);
 		BUILT.remove(key);
 	}
@@ -73,7 +74,7 @@ final class GameSections {
 		if (!sodium) {
 			return true;
 		}
-		long key = ChunkPos.pack(x, z);
+		long key = ChunkPos.asLong(x, z);
 		boolean was = BUILT.contains(key);
 		if (was && ((frame + x * 7 + z * 13) & 7) != 0) {
 			return true;
@@ -87,12 +88,12 @@ final class GameSections {
 				low = Math.min(low, h);
 				top = Math.max(top, h);
 			}
-			int min = mc.level.getMinSectionY();
+			int min = mc.level.getMinSection();
 			int s0 = Math.max(0, Math.floorDiv(low - 1, 16) - min), s1 = Math.max(s0, Math.floorDiv(top - 1, 16) - min);
 			tops = s0 | s1 << 16;
 			TOPS.put(key, tops);
 		}
-		int min = mc.level.getMinSectionY(), s0 = tops & 0xFFFF, s1 = tops >>> 16;
+		int min = mc.level.getMinSection(), s0 = tops & 0xFFFF, s1 = tops >>> 16;
 		boolean now;
 		try {
 			now = Sodium.built(x, s0 + min, s1 + min, z);
@@ -117,7 +118,8 @@ final class GameSections {
 		 * ends and some between are asked); yes while it has no renderer.
 		 */
 		static boolean built(int x, int y0, int y1, int z) {
-			var renderer = net.caffeinemc.mods.sodium.client.render.SodiumWorldRenderer.instanceNullable();
+			// (Sodium 0.5 and Embeddium, 1.20.1's, under their old package.)
+			var renderer = me.jellysquid.mods.sodium.client.render.SodiumWorldRenderer.instanceNullable();
 			if (renderer == null) {
 				return true;
 			}

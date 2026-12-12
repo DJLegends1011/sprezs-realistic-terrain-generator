@@ -5,8 +5,7 @@ import dev.terraintool.block.SmoothGround;
 import dev.terraintool.platform.Events;
 import dev.terraintool.platform.Platform;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * Whether the world a player joins has blocky terrain (its definition's {@code terrain}, blocky or
@@ -18,15 +17,18 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * when it comes. Joining a server that says nothing (one without SRTG), the client takes the
  * ground as blocky ({@link SmoothGround#joined}).
  */
-public record BlockyTerrain(boolean on) implements CustomPacketPayload {
-	/** The message's id ({@code terraintool:blocky_terrain}): what the loaders register and send it by. */
-	public static final Type<BlockyTerrain> TYPE = new Type<>(TerrainTool.id("blocky_terrain"));
-	/** How it is written and read: one boolean. */
-	public static final StreamCodec<FriendlyByteBuf, BlockyTerrain> CODEC = StreamCodec.of((buf, v) -> buf.writeBoolean(v.on), buf -> new BlockyTerrain(buf.readBoolean()));
+public record BlockyTerrain(boolean on) {
+	/** The channel it goes on. */
+	public static final ResourceLocation ID = TerrainTool.id("blocky_terrain");
 
-	@Override
-	public Type<? extends CustomPacketPayload> type() {
-		return TYPE;
+	/** Writes it: one boolean. */
+	public void write(FriendlyByteBuf buf) {
+		buf.writeBoolean(on);
+	}
+
+	/** Reads one. */
+	public static BlockyTerrain read(FriendlyByteBuf buf) {
+		return new BlockyTerrain(buf.readBoolean());
 	}
 
 	/** Has the server tell every player who joins whether its terrain is blocky (called once, as the mod starts). */

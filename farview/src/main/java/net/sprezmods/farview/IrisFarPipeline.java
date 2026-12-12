@@ -3,7 +3,7 @@ package net.sprezmods.farview;
 import java.lang.reflect.Field;
 import java.nio.FloatBuffer;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.compat.dh.IrisLodRenderProgram;
 import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
@@ -85,6 +85,11 @@ final class IrisFarPipeline {
 		waterId = water == null ? 0 : idOf(water);
 	}
 
+	/** Whether a shader pack is in use (Iris's own word). */
+	static boolean packInUse() {
+		return IrisApi.getInstance().isShaderPackInUse();
+	}
+
 	/** A pack's pipeline made (Iris's DHCompat, as it is): its far-terrain programs, if it has them. */
 	static void created(IrisRenderingPipeline pipeline) {
 		cleared();
@@ -132,7 +137,7 @@ final class IrisFarPipeline {
 
 	/** The far terrain's depth the size of the world's buffers, each attached to the framebuffers. */
 	private void sizeDepth() {
-		var target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		var target = Minecraft.getInstance().getMainRenderTarget();
 		// (As the world's buffers are made again, so are the framebuffers onto them.)
 		int now = ((net.irisshaders.iris.targets.Blaze3dRenderTargetExt) target).iris$getDepthBufferVersion();
 		if (depth != null && target.width == width && target.height == height && now == version) {
@@ -147,9 +152,9 @@ final class IrisFarPipeline {
 		height = target.height;
 		depth = new DepthTexture("Far view depth", width, height, DepthBufferFormat.DEPTH32F);
 		depthNoWater = new DepthTexture("Far view depth (no water)", width, height, DepthBufferFormat.DEPTH32F);
-		solidFramebuffer.addDepthAttachmentBypass(depth.getTextureId());
+		solidFramebuffer.addDepthAttachment(depth.getTextureId());
 		if (waterFramebuffer != null) {
-			waterFramebuffer.addDepthAttachmentBypass(depth.getTextureId());
+			waterFramebuffer.addDepthAttachment(depth.getTextureId());
 		}
 		if (blit) {
 			if (copyFrom == 0) {
@@ -178,13 +183,13 @@ final class IrisFarPipeline {
 		int read = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING), draw = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
 		solidFramebuffer.bind();
 		GlStateManager._depthMask(true);
-		// Iris draws with reverse Z (the pack's programs made to write it: near 1, far 0), or not.
-		boolean reverse = IrisApi.getInstance().isReverseZDuringShaders();
+		// (Iris on 1.20.1 draws with standard Z: near 0, far 1.)
+		boolean reverse = false;
 		GL30C.glClearBufferfv(GL11C.GL_DEPTH, 0, new float[] { reverse ? 0.0F : 1.0F });
 		GlStateManager._enableDepthTest();
 		GlStateManager._depthFunc(reverse ? GL11C.GL_GREATER : GL11C.GL_LESS);
 		for (int i = 0; i < 8; i++) {
-			GlStateManager._disableBlend(i);
+			GL30C.glDisablei(GL11C.GL_BLEND, i);
 		}
 		GlStateManager._enableCull();
 		solid.bind();
@@ -198,6 +203,9 @@ final class IrisFarPipeline {
 		} else {
 			GL43C.glCopyImageSubData(depth.getTextureId(), GL11C.GL_TEXTURE_2D, 0, 0, 0, 0, depthNoWater.getTextureId(), GL11C.GL_TEXTURE_2D, 0, 0, 0, 0, width, height, 1);
 		}
+		// (The game binds its immediate buffer's vertex array again: the far view's meshes bound theirs.)
+		com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+		net.sprezmods.farview.mixin.ShaderInstanceAccessor.sprezfarview$setLastProgramId(-1);
 		GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, read);
 		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, draw);
 	}
@@ -210,10 +218,10 @@ final class IrisFarPipeline {
 		int read = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING), draw = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
 		waterFramebuffer.bind();
 		GlStateManager._enableDepthTest();
-		GlStateManager._depthFunc(IrisApi.getInstance().isReverseZDuringShaders() ? GL11C.GL_GREATER : GL11C.GL_LESS);
+		GlStateManager._depthFunc(GL11C.GL_LESS);
 		GlStateManager._depthMask(true);
 		for (int i = 0; i < 8; i++) {
-			GlStateManager._enableBlend(i);
+			GL30C.glEnablei(GL11C.GL_BLEND, i);
 		}
 		GlStateManager._blendFuncSeparate(GL11C.GL_SRC_ALPHA, GL11C.GL_ONE_MINUS_SRC_ALPHA, GL11C.GL_ONE, GL11C.GL_ONE_MINUS_SRC_ALPHA);
 		GlStateManager._enableCull();
@@ -222,8 +230,11 @@ final class IrisFarPipeline {
 		meshes.draw(true, water.modelOffsetUniform, frame);
 		water.unbind();
 		for (int i = 0; i < 8; i++) {
-			GlStateManager._disableBlend(i);
+			GL30C.glDisablei(GL11C.GL_BLEND, i);
 		}
+		// (The game binds its immediate buffer's vertex array again: the far view's meshes bound theirs.)
+		com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+		net.sprezmods.farview.mixin.ShaderInstanceAccessor.sprezfarview$setLastProgramId(-1);
 		GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, read);
 		GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, draw);
 	}

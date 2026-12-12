@@ -35,7 +35,7 @@ abstract class SnowLayerBlockMixin extends Block {
 
 	/** Snow hides only the face beneath it, as a smooth layer does. */
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	public VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
 		return LayerBlock.FLOOR;
 	}
 
@@ -58,7 +58,7 @@ abstract class SnowLayerBlockMixin extends Block {
 	 * again and the layer under it made snowy instead.
 	 */
 	@Override
-	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+	public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
 		if (level.isClientSide() || state.getValue(SnowLayerBlock.LAYERS) != 1) {
 			return;

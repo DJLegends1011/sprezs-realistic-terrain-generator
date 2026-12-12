@@ -1,35 +1,67 @@
 package dev.terraintool.fabric.client;
 
-import java.util.function.Predicate;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Supplier;
 
 import dev.terraintool.client.GroundQuads;
-import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
+import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.minecraft.client.renderer.block.BlockModelShaper;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A block's model reshaped to the smooth ground on Fabric, through Fabric's renderer API (Indigo, or
  * Sodium's own): what to do is {@link GroundQuads}'; here each quad is changed as it is emitted.
  */
-final class FabricGroundModel extends WrapperBlockStateModel {
+final class FabricGroundModel extends ForwardingBakedModel {
+	/** Which block states' models are reshaped, by their model's name (states aren't given as models bake). */
+	private static Map<ModelResourceLocation, GroundQuads.Kind> kinds;
 	/** How its block is reshaped (never null: a model that isn't reshaped isn't wrapped). */
 	private final GroundQuads.Kind kind;
 
-	private FabricGroundModel(BlockStateModel wrapped, GroundQuads.Kind kind) {
-		super(wrapped);
+	private FabricGroundModel(BakedModel model, GroundQuads.Kind kind) {
+		this.wrapped = model;
 		this.kind = kind;
 	}
 
 	/** The model as the smooth ground draws it, or as it is if its block state isn't reshaped. */
-	static BlockStateModel wrap(BlockStateModel model, BlockState state) {
-		GroundQuads.Kind kind = GroundQuads.kind(state);
+	static BakedModel wrap(BakedModel model, net.minecraft.resources.ResourceLocation id) {
+		if (id == null || model == null) {
+			return model;
+		}
+		GroundQuads.Kind kind = kinds().get(id);
 		return kind == null ? model : new FabricGroundModel(model, kind);
+	}
+
+	private static synchronized Map<ModelResourceLocation, GroundQuads.Kind> kinds() {
+		if (kinds == null) {
+			Map<ModelResourceLocation, GroundQuads.Kind> m = new HashMap<>();
+			for (Block block : BuiltInRegistries.BLOCK) {
+				for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+					GroundQuads.Kind k = GroundQuads.kind(state);
+					if (k != null) {
+						m.put(BlockModelShaper.stateToModelLocation(state), k);
+					}
+				}
+			}
+			kinds = m;
+		}
+		return kinds;
+	}
+
+	@Override
+	public boolean isVanillaAdapter() {
+		return false;
 	}
 
 	/**
@@ -39,23 +71,15 @@ final class FabricGroundModel extends WrapperBlockStateModel {
 	 * the neighbour would hide them.
 	 */
 	@Override
-	public void emitQuads(QuadEmitter emitter, BlockAndTintGetter view, BlockPos pos, BlockState state, RandomSource random,
-			Predicate<Direction> cullTest) {
+	public void emitBlockQuads(BlockAndTintGetter view, BlockState state, BlockPos pos, Supplier<RandomSource> random, RenderContext context) {
 		Object shape = GroundQuads.shape(kind, view, pos, state);
 		if (shape == null) {
-			super.emitQuads(emitter, view, pos, state, random, cullTest);
+			super.emitBlockQuads(view, state, pos, random, context);
 			return;
 		}
-		emitter.pushTransform(quad -> GroundQuads.apply(kind, shape, new Quad(quad)));
-		super.emitQuads(emitter, view, pos, state, random, d -> d != null && GroundQuads.keepsCulling(kind, d) && cullTest.test(d));
-		emitter.popTransform();
-	}
-
-	/** Reshaped geometry depends on the neighbourhood, so it mustn't be shared through a cache key. */
-	@Override
-	public Object createGeometryKey(BlockAndTintGetter view, BlockPos pos, BlockState state, RandomSource random) {
-		return kind == GroundQuads.Kind.SMOOTH || GroundQuads.shape(kind, view, pos, state) != null ? null
-				: super.createGeometryKey(view, pos, state, random);
+		context.pushTransform(quad -> GroundQuads.apply(kind, shape, new Quad(quad)));
+		super.emitBlockQuads(view, state, pos, random, context);
+		context.popTransform();
 	}
 
 	/** A quad of Fabric's renderer as GroundQuads reads and changes it. */

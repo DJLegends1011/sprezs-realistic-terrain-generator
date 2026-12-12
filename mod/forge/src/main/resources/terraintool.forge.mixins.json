@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "dev.terraintool.forge.mixin",
+  "plugin": "dev.terraintool.forge.mixin.MixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "terraintool.refmap.json",
+  "mixins": [
+    "FireBlockInvoker"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

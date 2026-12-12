@@ -1,0 +1,25 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "sprezfarview"
+version = "${version}"
+displayName = "Sprez's Far View"
+authors = "Sprez"
+displayURL = "https://sprezmods.net"
+description = '''The land past your render distance, out to the horizon, drawn straight from the world's generator: the worlds of mods that offer their own. In singleplayer, and on servers that stream it (installed on the server, "stream" in its config/sprezfarview-server.json). Off while Distant Horizons is installed. Works with Embeddium and Oculus shader packs.'''
+
+[[dependencies.sprezfarview]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.sprezfarview]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"

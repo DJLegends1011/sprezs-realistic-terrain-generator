@@ -1,15 +1,14 @@
 {
   "required": false,
   "package": "net.sprezmods.farview.mixin",
-  "compatibilityLevel": "JAVA_25",
-  "plugin": "net.sprezmods.farview.IrisMixins",
+  "compatibilityLevel": "JAVA_17",
   "client": [
     "IrisDHCompatMixin",
-    "IrisDHCompat12Mixin",
     "IrisMacrosMixin",
     "IrisTranslucentsMixin",
     "SodiumFadeMixin",
-    "SodiumFluidEdgeMixin"
+    "SodiumFluidEdgeMixin",
+    "SodiumFluidEdgeOldMixin"
   ],
   "injectors": {
     "defaultRequire": 0

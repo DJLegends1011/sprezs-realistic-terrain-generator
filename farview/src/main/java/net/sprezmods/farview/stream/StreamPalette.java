@@ -191,7 +191,7 @@ class StreamPalette {
 	/** A state as named (air if the game has no such state now). */
 	static BlockState parse(String name) {
 		try {
-			return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, name, false).blockState();
+			return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), name, false).blockState();
 		} catch (Exception e) {
 			return Blocks.AIR.defaultBlockState();
 		}

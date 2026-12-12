@@ -1,0 +1,33 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "terraintool"
+version = "${version}"
+displayName = "Sprez's Realistic Terrain Generator"
+authors = "Sprez"
+displayURL = "https://sprezmods.net"
+description = '''Realistic continents to sail between, each a real kind of place with its own rivers, trees, plants, animals, caves and structures; or one continent alone in an endless sea. Pick the Sprez's Realistic Terrain Generator world type and Customize it. Runs on Windows and Linux (64-bit) for now.'''
+
+[[dependencies.terraintool]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.terraintool]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+# Sprez's Far View, which draws the continents far past the render distance where it is installed.
+[[dependencies.terraintool]]
+modId = "sprezfarview"
+mandatory = false
+versionRange = "[1.0.0,)"
+ordering = "NONE"
+side = "BOTH"

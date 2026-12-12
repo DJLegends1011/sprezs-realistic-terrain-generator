@@ -3,7 +3,7 @@
 	"id": "sprezfarview",
 	"version": "${version}",
 	"name": "Sprez's Far View",
-	"description": "The land past your render distance, out to the horizon, drawn straight from the world's generator: vanilla worlds and those of mods that offer their own. In singleplayer, and on servers that stream it (installed on the server, \"stream\" in its config/sprezfarview-server.json). Off while Distant Horizons is installed. Works with Sodium and Iris shader packs.",
+	"description": "The land past your render distance, out to the horizon, drawn straight from the world's generator: the worlds of mods that offer their own. In singleplayer, and on servers that stream it (installed on the server, \"stream\" in its config/sprezfarview-server.json). Off while Distant Horizons is installed. Works with Sodium and Iris shader packs.",
 	"authors": ["Sprez"],
 	"contact": {
 		"homepage": "https://sprezmods.net"
@@ -12,14 +12,13 @@
 	"environment": "*",
 	"entrypoints": {
 		"main": ["net.sprezmods.farview.fabric.FarViewFabric"],
-		"client": ["net.sprezmods.farview.fabric.FarViewFabricClient"],
-		"sodium:config_api_user": ["net.sprezmods.farview.ui.FarSodiumOptions"]
+		"client": ["net.sprezmods.farview.fabric.FarViewFabricClient"]
 	},
 	"mixins": ["sprezfarview.mixins.json", "sprezfarview.compat.mixins.json"],
 	"depends": {
-		"fabricloader": ">=0.19.5",
-		"minecraft": "~26.3",
-		"java": ">=25",
+		"fabricloader": ">=0.14.21",
+		"minecraft": "~1.20.1",
+		"java": ">=17",
 		"fabric-api": "*"
 	}
 }

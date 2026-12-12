@@ -1,6 +1,7 @@
 package net.sprezmods.farview;
 
 import net.sprezmods.farview.source.EditedChunks;
+import net.sprezmods.farview.stream.FarParts;
 import net.sprezmods.farview.stream.StreamServer;
 import net.sprezmods.farview.ui.FarKeys;
 import net.sprezmods.farview.ui.OtherFarViews;
@@ -41,6 +42,7 @@ public final class FarViewMod {
 			OtherFarViews.register(other);
 		}
 		startDevTools();
+		FarEvents.CLIENT_LEAVE.add(mc -> FarParts.clear());
 	}
 
 	/**

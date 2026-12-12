@@ -4,22 +4,27 @@ import java.util.Arrays;
 
 import com.mojang.serialization.Codec;
 import net.minecraft.client.OptionInstance;
-import net.minecraft.client.gui.screens.options.OptionsSubScreen;
-import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.components.OptionsList;
+import net.minecraft.client.gui.screens.VideoSettingsScreen;
 import net.minecraft.network.chat.Component;
 import net.sprezmods.farview.FarSettings;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Without Sodium (whose video settings have the far view's page, FarSodiumOptions): the far view's
- * switch and quality at the end of the game's own video settings.
+ * Without Sodium or Embeddium (whose video settings replace these; there the far view's F7
+ * tuning screen has its settings): the far view's switch and quality at the end of the game's own
+ * video settings.
  */
 @Mixin(VideoSettingsScreen.class)
 abstract class VideoSettingsFarViewMixin {
-	@Inject(method = "addOptions", at = @At("RETURN"))
+	@Shadow
+	private OptionsList list;
+
+	@Inject(method = "init", at = @At("TAIL"))
 	private void sprezfarview$farView(CallbackInfo ci) {
 		FarSettings s = FarSettings.get();
 		OptionInstance<Boolean> on = OptionInstance.createBoolean("options.sprezfarview", OptionInstance.cachedConstantTooltip(Component.translatable("options.sprezfarview.tooltip")), s.enabled, v -> {
@@ -32,8 +37,6 @@ abstract class VideoSettingsFarViewMixin {
 					s.preset = p;
 					s.save();
 				});
-		var list = ((OptionsSubScreenAccessor) (Object) this).sprezfarview$list();
-		list.addHeader(Component.translatable("options.sprezfarview.header"));
 		list.addSmall(on, quality);
 	}
 }

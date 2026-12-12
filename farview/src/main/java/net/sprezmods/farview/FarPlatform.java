@@ -3,9 +3,9 @@ package net.sprezmods.farview;
 import java.nio.file.Path;
 import java.util.List;
 
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.sprezmods.farview.api.FarSourceProvider;
+import net.sprezmods.farview.stream.FarPayloads;
 
 /**
  * What the far view asks of the mod loader it runs on (Fabric, NeoForge): its folders, which mods
@@ -58,11 +58,11 @@ public abstract class FarPlatform {
 	public abstract List<Provider> providers();
 
 	/** Whether the server this player is on takes messages of this type (it has the far view). */
-	public abstract boolean serverTakes(CustomPacketPayload.Type<?> type);
+	public abstract boolean serverTakes(FarPayloads.Type<?> type);
 
 	/** A message to the server this player is on. */
-	public abstract void toServer(CustomPacketPayload payload);
+	public abstract void toServer(FarPayloads.Message payload);
 
 	/** A message to a player, from the server. */
-	public abstract void toPlayer(ServerPlayer player, CustomPacketPayload payload);
+	public abstract void toPlayer(ServerPlayer player, FarPayloads.Message payload);
 }

@@ -1,11 +1,14 @@
 package dev.terraintool.client.fauna;
 
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
@@ -34,48 +37,45 @@ public final class BodyShapes {
 	private BodyShapes() {
 	}
 
-	/** The bodies by the names the painter knows them by: the animals' {@code base} and {@code model} (fauna.json), and their young's. */
-	private static Map<String, ModelLayerLocation> bodies() {
-		Map<String, ModelLayerLocation> m = new LinkedHashMap<>();
-		m.put("polar_bear", ModelLayers.POLAR_BEAR);
-		m.put("polar_bear_baby", ModelLayers.POLAR_BEAR_BABY);
-		m.put("ocelot", ModelLayers.OCELOT);
-		m.put("ocelot_baby", ModelLayers.OCELOT_BABY);
-		m.put("wolf", ModelLayers.WOLF);
-		m.put("wolf_baby", ModelLayers.WOLF_BABY);
-		m.put("goat", ModelLayers.GOAT);
-		m.put("goat_baby", ModelLayers.GOAT_BABY);
-		m.put("pig/cold", ModelLayers.COLD_PIG);
-		m.put("pig/cold_baby", ModelLayers.PIG_BABY);
-		m.put("pig/warm", ModelLayers.PIG);
-		m.put("pig/warm_baby", ModelLayers.PIG_BABY);
-		m.put("cow/cold", ModelLayers.COLD_COW);
-		m.put("cow/cold_baby", ModelLayers.COLD_COW_BABY);
-		m.put("cow/warm", ModelLayers.WARM_COW);
-		m.put("cow/warm_baby", ModelLayers.WARM_COW_BABY);
-		m.put("chicken/cold", ModelLayers.COLD_CHICKEN);
-		m.put("chicken/cold_baby", ModelLayers.CHICKEN_BABY);
-		m.put("chicken/temperate", ModelLayers.CHICKEN);
-		m.put("chicken/temperate_baby", ModelLayers.CHICKEN_BABY);
-		return m;
-	}
-
 	/** {@code args[0]}: the file to write. */
 	public static void main(String[] args) throws IOException, ReflectiveOperationException {
 		SharedConstants.tryDetectVersion();
 		Bootstrap.bootStrap();
-		Map<ModelLayerLocation, LayerDefinition> layers = LayerDefinitions.createRoots();
-		JsonObject out = new JsonObject();
-		for (Map.Entry<String, ModelLayerLocation> e : bodies().entrySet()) {
-			out.add(e.getKey(), shape(layers.get(e.getValue())));
+		Map<ModelLayerLocation, LayerDefinition> layers = new HashMap<>(LayerDefinitions.createRoots());
+		layers.put(WildlifeRenderers.EXTRAS, WildlifeRenderers.extras());
+		Function<ModelLayerLocation, ModelPart> bake = l -> layers.get(l).bakeRoot();
+
+		// By the names the painter knows them by: the animals' base and model (fauna.json).
+		Map<String, ModelPart> bodies = new LinkedHashMap<>();
+		Map<String, ModelLayerLocation> from = new HashMap<>();
+		for (var e : Map.of("polar_bear", ModelLayers.POLAR_BEAR, "ocelot", ModelLayers.OCELOT, "wolf", ModelLayers.WOLF, "goat", ModelLayers.GOAT,
+				"pig/cold", ModelLayers.PIG, "pig/warm", ModelLayers.PIG).entrySet()) {
+			bodies.put(e.getKey(), bake.apply(e.getValue()));
+			from.put(e.getKey(), e.getValue());
 		}
-		// The mod's own: the shaggy cattle's, each body plan's and the deer's with each kind of antlers.
-		out.add("cow/humped", shape(WildlifeRenderers.humpedCow()));
+		for (String model : List.of("cold", "warm")) {
+			bodies.put("cow/" + model, WildlifeRenderers.cattle(bake, model, false));
+			from.put("cow/" + model, ModelLayers.COW);
+		}
+		bodies.put("cow/humped", WildlifeRenderers.cattle(bake, "cold", true));
+		from.put("cow/humped", ModelLayers.COW);
+		for (String model : List.of("cold", "temperate")) {
+			bodies.put("chicken/" + model, WildlifeRenderers.fowl(bake, model));
+			from.put("chicken/" + model, ModelLayers.CHICKEN);
+		}
+
+		JsonObject out = new JsonObject();
+		for (Map.Entry<String, ModelPart> e : bodies.entrySet()) {
+			out.add(e.getKey(), shape(e.getValue(), layers.get(from.get(e.getKey()))));
+		}
+		// The mod's own: each body plan's, and the deer's with each kind of antlers.
 		for (String plan : new java.util.TreeSet<>(BodyPlanModel.plans().keySet())) {
-			out.add("plan/" + plan, shape(BodyPlanModel.createLayer(plan)));
+			LayerDefinition layer = BodyPlanModel.createLayer(plan);
+			out.add("plan/" + plan, shape(layer.bakeRoot(), layer));
 		}
 		for (String kind : List.of("moose", "red", "reindeer", "roe", "white_tailed")) {
-			out.add("deer/" + kind, shape(DeerModel.createLayer(kind)));
+			LayerDefinition layer = DeerModel.createLayer(kind);
+			out.add("deer/" + kind, shape(layer.bakeRoot(), layer));
 		}
 		Path file = Path.of(args[0]);
 		Files.createDirectories(file.getParent());
@@ -83,42 +83,47 @@ public final class BodyShapes {
 		System.out.println(out.size() + " bodies' shapes in " + file);
 	}
 
-	/** A body's shape: its texture's size and its faces. */
-	private static JsonObject shape(LayerDefinition layer) throws ReflectiveOperationException {
-		var material = LayerDefinition.class.getDeclaredField("material");
-		material.setAccessible(true);
-		Object size = material.get(layer);
+	/** A body's shape: its texture's size ({@code layer}'s) and its faces. */
+	private static JsonObject shape(ModelPart body, LayerDefinition layer) throws ReflectiveOperationException {
+		Object size = read(layer, "material");
+		int w = (int) read(size, "xTexSize"), h = (int) read(size, "yTexSize");
 		JsonArray texture = new JsonArray();
-		int[] wh = new int[2];
-		int k = 0;
-		for (String field : List.of("xTexSize", "yTexSize")) {
-			var f = size.getClass().getDeclaredField(field);
-			f.setAccessible(true);
-			wh[k++] = f.getInt(size);
-			texture.add(wh[k - 1]);
-		}
+		texture.add(w);
+		texture.add(h);
 		JsonArray faces = new JsonArray();
 		// (Visited as it is drawn: each box with its part's place and turn, the parts above it included.)
-		layer.bakeRoot().visit(new PoseStack(), (pose, part, index, cube) -> {
-			for (ModelPart.Polygon p : cube.polygons) {
-				JsonObject face = new JsonObject();
-				face.addProperty("part", part);
-				face.addProperty("box", index);
-				Vector3f n = pose.transformNormal(p.normal(), new Vector3f());
-				face.add("normal", array(n.x, n.y, n.z));
-				JsonArray corners = new JsonArray();
-				for (ModelPart.Vertex v : p.vertices()) {
-					Vector3f at = pose.pose().transformPosition(v.x() / 16, v.y() / 16, v.z() / 16, new Vector3f()).mul(16);
-					corners.add(array(at.x, at.y, at.z, v.u() * wh[0], v.v() * wh[1]));
+		body.visit(new PoseStack(), (pose, part, index, cube) -> {
+			try {
+				for (Object p : (Object[]) read(cube, "polygons")) {
+					JsonObject face = new JsonObject();
+					face.addProperty("part", part);
+					face.addProperty("box", index);
+					Vector3f n = pose.normal().transform((Vector3f) read(p, "normal"), new Vector3f());
+					face.add("normal", array(n.x, n.y, n.z));
+					JsonArray corners = new JsonArray();
+					for (Object v : (Object[]) read(p, "vertices")) {
+						Vector3f at = (Vector3f) read(v, "pos");
+						at = pose.pose().transformPosition(at.x() / 16, at.y() / 16, at.z() / 16, new Vector3f()).mul(16);
+						corners.add(array(at.x, at.y, at.z, (float) read(v, "u") * w, (float) read(v, "v") * h));
+					}
+					face.add("corners", corners);
+					faces.add(face);
 				}
-				face.add("corners", corners);
-				faces.add(face);
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
 			}
 		});
 		JsonObject o = new JsonObject();
 		o.add("texture", texture);
 		o.add("faces", faces);
 		return o;
+	}
+
+	/** One of the game's private fields, read. */
+	private static Object read(Object of, String field) throws ReflectiveOperationException {
+		Field f = of.getClass().getDeclaredField(field);
+		f.setAccessible(true);
+		return f.get(of);
 	}
 
 	private static JsonArray array(float... values) {

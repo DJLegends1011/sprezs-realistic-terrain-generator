@@ -45,7 +45,7 @@ public final class ClientWorldGuard {
 		}
 		LOGGER.error("Create World stopped before the world was made: {}", problem);
 		Minecraft mc = Minecraft.getInstance();
-		mc.gui.setScreen(new AlertScreen(() -> mc.gui.setScreen(back),
+		mc.setScreen(new AlertScreen(() -> mc.setScreen(back),
 				Component.literal("Sprez's Realistic Terrain Generator can't make this world"),
 				Component.literal(problem + " Pick another world type for this world.")));
 		return true;
@@ -69,7 +69,7 @@ public final class ClientWorldGuard {
 		}
 		LOGGER.error("SRTG world not opened: {}", problem);
 		Minecraft mc = Minecraft.getInstance();
-		mc.gui.setScreen(new AlertScreen(() -> mc.gui.setScreen(new SelectWorldScreen(new TitleScreen())),
+		mc.setScreen(new AlertScreen(() -> mc.setScreen(new SelectWorldScreen(new TitleScreen())),
 				Component.literal("Sprez's Realistic Terrain Generator can't open this world"),
 				Component.literal(problem + " The world is left as it was.")));
 		return true;

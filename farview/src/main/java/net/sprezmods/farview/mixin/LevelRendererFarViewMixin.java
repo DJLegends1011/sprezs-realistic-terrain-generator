@@ -1,36 +1,30 @@
 package net.sprezmods.farview.mixin;
 
-import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
-import com.mojang.blaze3d.framegraph.FramePass;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LevelTargetBundle;
-import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
-import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.LightTexture;
 import net.sprezmods.farview.FarView;
-import org.spongepowered.asm.mixin.Final;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The far view's pass of the frame: after the sky, before the terrain (FarView). */
+/**
+ * The far view's part of the frame: after the sky, just before the terrain's first layer (FarView),
+ * with the frame's camera rotation (the pose the terrain is drawn with) and projection. (1.20.1 has
+ * no frame graph; Sodium and Embeddium replace the layer's drawing, not this call to it.)
+ */
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererFarViewMixin {
-	/** The frame's render targets: the far view is drawn into the main one. */
-	@Shadow
-	@Final
-	private LevelTargetBundle targets;
-
-	/** As the frame's main pass is about to be added, with the far view on: a pass before it that draws it. */
-	@Inject(method = "addMainPass", at = @At("HEAD"))
-	private void sprezfarview$farView(FrameGraphBuilder frame, FeatureRenderDispatcher.PreparedFrame featureFrame, GpuBufferSlice terrainFog,
-			ChunkSectionsToRender chunkSectionsToRender, boolean consistentDepthRequired, CallbackInfo ci) {
+	@Inject(method = "renderLevel", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/client/renderer/LevelRenderer;renderChunkLayer(Lnet/minecraft/client/renderer/RenderType;Lcom/mojang/blaze3d/vertex/PoseStack;DDDLorg/joml/Matrix4f;)V", ordinal = 0))
+	private void sprezfarview$farView(PoseStack poseStack, float partialTick, long finishNanoTime, boolean renderBlockOutline, Camera camera, GameRenderer gameRenderer,
+			LightTexture lightTexture, Matrix4f projection, CallbackInfo ci) {
 		if (FarView.active()) {
-			FramePass pass = frame.addPass("sprezfarview");
-			targets.main = pass.readsAndWrites(targets.main);
-			pass.executes(() -> FarView.draw(targets.main.get()));
+			FarView.draw(new Matrix4f(poseStack.last().pose()), projection);
 		}
 	}
 }

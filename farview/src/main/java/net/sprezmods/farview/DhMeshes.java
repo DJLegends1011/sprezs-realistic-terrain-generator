@@ -2,9 +2,10 @@ package net.sprezmods.farview;
 
 import net.minecraft.world.phys.Vec3;
 import org.joml.FrustumIntersection;
+import org.lwjgl.opengl.GL20C;
 
 /**
- * The far view's meshes for a shader pack (DhMesh), each tile's in a run of one buffer (DhStore),
+ * The far view's meshes for a shader pack (DhMesh), each tile's in a run of one buffer (DhBuffer),
  * and which of them are drawn a frame: the band's rings' tiles held, each in parts, the ground's tiles
  * each in sub-squares, those finer ground covers left out (a ring's parts under a finer ring's
  * tiles, a level's under the level inside it, any under the band's tiles, all under the game's own
@@ -13,7 +14,7 @@ import org.joml.FrustumIntersection;
  */
 final class DhMeshes implements AutoCloseable {
 	/** Where every mesh's quads are kept. */
-	private final DhStore buffer;
+	private final DhBuffer buffer;
 	private final FarColors colors;
 	/** How many levels of ground there are (FarSampler's). */
 	private final int levels;
@@ -84,12 +85,12 @@ final class DhMeshes implements AutoCloseable {
 
 	/**
 	 * For the far view as laid out: its levels of ground, the band's rings and the trees (null for
-	 * no band, or no trees), kept in buffer. Nothing is meshed yet.
+	 * no band, or no trees), with room for most quads at most. Nothing is meshed yet.
 	 */
-	DhMeshes(FarColors colors, int levels, FarRings band, FarTrees trees, DhStore buffer) {
+	DhMeshes(FarColors colors, int levels, FarRings band, FarTrees trees, int most) {
 		this.colors = colors;
 		this.levels = levels;
-		this.buffer = buffer;
+		buffer = new DhBuffer(most);
 		makeBand(band);
 		samples = new FarSampler.Tile[levels][FarSampler.SLOTS];
 		groundStart = new int[2][levels][FarSampler.SLOTS];
@@ -156,7 +157,7 @@ final class DhMeshes implements AutoCloseable {
 
 	/** Quads held, all meshes. */
 	long quadsHeld() {
-		return buffer.held();
+		return buffer.held;
 	}
 
 	/** A band tile as made (its quads made with it, on the far view's threads). */
@@ -183,7 +184,7 @@ final class DhMeshes implements AutoCloseable {
 		int start = buffer.put(dh.quads(), 0, dh.solid() + dh.water());
 		if (++bandTiles % 500 == 0) {
 			org.slf4j.LoggerFactory.getLogger("sprezfarview").info("Far view: shader meshes: {} band tiles, {} ground tiles, {} tree squares made; {} quads held ({} MB of room)", bandTiles, groundTiles,
-					treeSquares, buffer.held(), buffer.bytes() >> 20);
+					treeSquares, buffer.held, buffer.bytes() >> 20);
 		}
 		ring.x[slot] = t.tx();
 		ring.z[slot] = t.tz();
@@ -355,25 +356,22 @@ final class DhMeshes implements AutoCloseable {
 	 * Sets the program's model offset for a mesh whose origin is (x, y, z): the origin from the
 	 * camera, less the room its places keep before it (DhMesh.PAD).
 	 */
-	private void offset(double x, double y, double z, Vec3 cam) {
-		buffer.offset((float) (x - DhMesh.PAD - cam.x), (float) (y - cam.y), (float) (z - DhMesh.PAD - cam.z));
+	private static void offset(int uniform, double x, double y, double z, Vec3 cam) {
+		GL20C.glUniform3f(uniform, (float) (x - DhMesh.PAD - cam.x), (float) (y - cam.y), (float) (z - DhMesh.PAD - cam.z));
 	}
 
-	/**
-	 * Draws what is to be drawn this frame: the solid meshes, or the water's, each from its origin
-	 * (the program's modelOffset: its uniform's location, or -1 for the store to keep it, DhStore.begin).
-	 */
+	/** Draws what is to be drawn this frame: the solid meshes, or the water's, each from its origin (the program's modelOffset). */
 	void draw(boolean water, int offsetUniform, FarView.Frame f) {
 		Vec3 cam = f.cam();
-		buffer.begin(offsetUniform);
+		buffer.bind();
 		// The band, ring by ring and nearest first (the depth test turns away what its tiles hide).
 		if ((PARTS & 1) != 0) {
 			for (int r = 0; r < rings.length; r++) {
-				drawRing(r, water, f);
+				drawRing(r, water, offsetUniform, f);
 			}
 		}
 		if (!water) {
-			drawTrees(f);
+			drawTrees(offsetUniform, f);
 		}
 		// The ground, level by level: each sub-square as it is meshed with its crowns, or bare
 		// where the trees stand (wholly within their reach).
@@ -404,7 +402,7 @@ final class DhMeshes implements AutoCloseable {
 					}
 					if (runCount > 0) {
 						if (!placed) {
-							offset(x0, DhMesh.BOTTOM, z0, cam);
+							offset(offsetUniform, x0, DhMesh.BOTTOM, z0, cam);
 							placed = true;
 						}
 						buffer.draw(groundStart[runVariant][l][slot] + runFirst, runCount);
@@ -418,20 +416,20 @@ final class DhMeshes implements AutoCloseable {
 				}
 				if (runCount > 0) {
 					if (!placed) {
-						offset(x0, DhMesh.BOTTOM, z0, cam);
+						offset(offsetUniform, x0, DhMesh.BOTTOM, z0, cam);
 					}
 					buffer.draw(groundStart[runVariant][l][slot] + runFirst, runCount);
 				}
 			}
 		}
-		buffer.end();
+		buffer.unbind();
 	}
 
 	/**
 	 * A ring's tiles in view, nearest first, each by its parts: but those the game draws itself
 	 * (its chunks), or a finer ring's tiles (runs of the rest drawn together).
 	 */
-	private void drawRing(int r, boolean water, FarView.Frame f) {
+	private void drawRing(int r, boolean water, int offsetUniform, FarView.Frame f) {
 		Vec3 cam = f.cam();
 		Ring ring = rings[r];
 		int tb = ring.band.tileBlocks, seenCount = 0;
@@ -454,7 +452,7 @@ final class DhMeshes implements AutoCloseable {
 		java.util.Arrays.sort(sorted, (p, q) -> Double.compare(ring.distance[p], ring.distance[q]));
 		int parts = DhMesh.BAND_CHUNKS * DhMesh.BAND_CHUNKS, part = FarBand.PART * ring.band.scale;
 		for (int slot : sorted) {
-			offset((double) ring.x[slot] * tb, DhMesh.BOTTOM, (double) ring.z[slot] * tb, cam);
+			offset(offsetUniform, (double) ring.x[slot] * tb, DhMesh.BOTTOM, (double) ring.z[slot] * tb, cam);
 			int[] ranges = ring.ranges[slot];
 			int base = water ? 2 * parts : 0, runFirst = -1, runCount = 0;
 			for (int k = 0; k < parts; k++) {
@@ -540,7 +538,7 @@ final class DhMeshes implements AutoCloseable {
 	 * The trees, by sub-square: those the band draws, the game's chunks hold, past the trees'
 	 * reach, or on ground with crowns of its own left out.
 	 */
-	private void drawTrees(FarView.Frame f) {
+	private void drawTrees(int offsetUniform, FarView.Frame f) {
 		Vec3 cam = f.cam();
 		FarTrees trees = f.trees();
 		if (trees != null && (PARTS & 4) != 0) {
@@ -567,18 +565,13 @@ final class DhMeshes implements AutoCloseable {
 						continue;
 					}
 					if (!placed) {
-						offset(x0, DhMesh.BOTTOM, z0, cam);
+						offset(offsetUniform, x0, DhMesh.BOTTOM, z0, cam);
 						placed = true;
 					}
 					buffer.draw(treeStart[slot] + ranges[2 * k], count);
 				}
 			}
 		}
-	}
-
-	/** Where its quads are kept (and, with Iris 1.12, its draws: DhPages). */
-	DhStore store() {
-		return buffer;
 	}
 
 	@Override

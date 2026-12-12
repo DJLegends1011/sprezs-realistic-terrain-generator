@@ -1,0 +1,132 @@
+// Sprez's Far View for Forge on Minecraft 1.20.1: ../src's sources and resources (the far view
+// itself), with Forge's entry point and hooks (net.sprezmods.farview.forge).
+// build/libs/sprezfarview-<version>+1.20.1-forge.jar (reobfuscated to Forge's names, with the
+// mixins' refmap): `gradlew :farview-forge:build` in mod/.
+plugins {
+	id 'java'
+	id 'net.neoforged.moddev.legacyforge'
+}
+
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+1.20.1).
+evaluationDependsOn(':farview')
+version = "${project(':farview').version}+${rootProject.minecraft_version}"
+group = "net.sprezmods"
+
+base {
+	archivesName = "sprezfarview"
+}
+
+java {
+	toolchain.languageVersion = JavaLanguageVersion.of(rootProject.java_version as int)
+}
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = rootProject.java_version as int
+}
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'Sponge'
+		url = 'https://repo.spongepowered.org/repository/maven-public'
+		content { includeGroupAndSubgroups 'org.spongepowered' }
+	}
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
+}
+
+sourceSets {
+	main {
+		java.srcDir '../src/main/java'
+		resources.srcDir '../src/main/resources'
+	}
+	// The development harness (FarDev): part of the mod in the dev client, and in no jar.
+	dev {
+		java.srcDir '../src/dev/java'
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+	// The far view's tests, run here: ../build.gradle's project compiles its API alone.
+	test {
+		java.srcDir '../src/test/java'
+	}
+}
+
+legacyForge {
+	version = "${rootProject.minecraft_version}-${rootProject.forge_version}"
+	// The tests see Minecraft and its libraries as the far view's own classes do.
+	addModdingDependenciesTo(sourceSets.test)
+	runs {
+		// The far view's own dev client on Forge, without SRTG (game directory farview/forge/run).
+		farviewClient {
+			client()
+			gameDirectory = project.file('run')
+			sourceSet = sourceSets.dev
+		}
+	}
+	mods {
+		sprezfarview {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.dev
+		}
+	}
+}
+
+// (Checked with the rest: `gradlew check` compiles the harness.)
+tasks.named('check') {
+	dependsOn tasks.named('devClasses')
+}
+
+mixin {
+	add sourceSets.main, 'sprezfarview.refmap.json'
+	config 'sprezfarview.mixins.json'
+	// Those into Oculus and Embeddium: if one can't be applied to their version, it is left out and the game carries on.
+	config 'sprezfarview.compat.mixins.json'
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+	// The class nodes a mixin configuration's plugin is handed (DevMixins).
+	compileOnly 'org.ow2.asm:asm-tree:9.7'
+	// Oculus (Iris for Forge), to draw through a shader pack's far-terrain programs (IrisFar*,
+	// loaded only when it is installed), and Embeddium (Sodium for Forge), whether a chunk's ground
+	// is built yet (GameSections): their jars, remapped from Forge's names.
+	modCompileOnly 'maven.modrinth:oculus:1.20.1-1.8.0'
+	modCompileOnly 'maven.modrinth:embeddium:0.3.31+mc1.20.1'
+
+	// The tests (../src/test): JUnit, run by `gradlew test` in mod/.
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	// Run in the build folder: Minecraft's logging, on the tests' classpath, writes logs/ where it runs.
+	workingDir = layout.buildDirectory.dir('test-run').get().asFile
+	doFirst { workingDir.mkdirs() }
+}
+
+processResources {
+	// The licence's texts (mod/build.gradle).
+	rootProject.bundleLicence(it, false)
+	def version = project.version
+	inputs.property 'version', version
+	inputs.property 'refmap', 'sprezfarview.refmap.json 1'
+	filesMatching('META-INF/mods.toml') {
+		expand 'version': version
+	}
+	// Forge runs in its own names, which the refmap maps the mixins' Mojang names to.
+	filesMatching(['sprezfarview.mixins.json', 'sprezfarview.compat.mixins.json']) {
+		filter { line -> line.startsWith('  "package"') ? '  "refmap": "sprezfarview.refmap.json", ' + line.trim() : line }
+	}
+}
+
+jar {
+	archiveClassifier = 'forge'
+	finalizedBy 'reobfJar'
+	manifest.attributes(['MixinConfigs': 'sprezfarview.mixins.json,sprezfarview.compat.mixins.json'])
+	from(layout.buildDirectory.file('mixin/sprezfarview.refmap.json'))
+}

@@ -7,6 +7,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,6 +17,8 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingLookControl;
 import net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl;
 import java.util.EnumSet;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
@@ -24,11 +27,11 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
-import net.minecraft.world.entity.ai.goal.TryFindLiquidGoal;
+import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
-import net.minecraft.world.entity.animal.fish.AbstractFish;
-import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.FollowParentGoal;
@@ -48,6 +51,7 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 
 /**
@@ -74,6 +78,9 @@ import net.minecraft.world.level.Level;
  * </ul>
  */
 public class PlanAnimal extends Animal {
+	/** Each body plan's food ({@link #food}), made once. */
+	private static final Map<String, Ingredient> FOODS = new ConcurrentHashMap<>();
+
 	/**
 	 * The entity type says which species it is ({@link Wildlife#of}), and so its body plan: the
 	 * birds and the water creatures are given their ways of moving here.
@@ -81,12 +88,12 @@ public class PlanAnimal extends Animal {
 	public PlanAnimal(EntityType<? extends PlanAnimal> type, Level level) {
 		super(type, level);
 		if (flies()) {
-			moveControl = new FlyingMoveControl<>(this, 10, false);
+			moveControl = new FlyingMoveControl(this, 10, false);
 		}
 		if (aquatic()) {
 			moveControl = new SmoothSwimmingMoveControl(this, 85, 10, 0.02F, 0.1F, true);
 			lookControl = new SmoothSwimmingLookControl(this, 10);
-			setPathfindingMalus(PathType.WATER, 0.0F);
+			setPathfindingMalus(BlockPathTypes.WATER, 0.0F);
 		}
 	}
 
@@ -107,7 +114,7 @@ public class PlanAnimal extends Animal {
 	 * ones, told by their health, hit harder.
 	 */
 	public static AttributeSupplier.Builder createAttributes(String plan, float health) {
-		AttributeSupplier.Builder b = Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, 2.0);
+		AttributeSupplier.Builder b = Mob.createMobAttributes().add(Attributes.MAX_HEALTH, health).add(Attributes.ATTACK_DAMAGE, 2.0);
 		return switch (plan) {
 			case "crocodilian" -> b.add(Attributes.MOVEMENT_SPEED, 0.18).add(Attributes.ATTACK_DAMAGE, 6.0).add(Attributes.ARMOR, 4.0).add(Attributes.FOLLOW_RANGE, 12.0);
 			case "ape" -> b.add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.ATTACK_DAMAGE, health > 20 ? 8.0 : 2.0);
@@ -186,7 +193,7 @@ public class PlanAnimal extends Animal {
 	protected void registerGoals() {
 		String plan = plan();
 		if (aquatic()) {
-			goalSelector.addGoal(0, new TryFindLiquidGoal(this, FluidTags.WATER));
+			goalSelector.addGoal(0, new TryFindWaterGoal(this));
 			if (plan.equals("shark")) {
 				goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
 				targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -226,12 +233,12 @@ public class PlanAnimal extends Animal {
 		}
 		if (plan.equals("crocodilian")) {
 			targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-					(LivingEntity target, ServerLevel level) -> distanceToSqr(target) < 16.0));
+					(LivingEntity target) -> distanceToSqr(target) < 16.0));
 			targetSelector.addGoal(3, Hunting.hunt(this));
 		} else if (plan.equals("snake")) {
 			// Strikes at whoever steps too close.
 			targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-					(LivingEntity target, ServerLevel level) -> distanceToSqr(target) < 6.25));
+					(LivingEntity target) -> distanceToSqr(target) < 6.25));
 		} else if (!fierce()) {
 			goalSelector.addGoal(1, Hunting.flee(this));
 		}
@@ -239,7 +246,7 @@ public class PlanAnimal extends Animal {
 			goalSelector.addGoal(2, new AvoidEntityGoal<>(this, Player.class, 6.0F, 1.3, 1.8));
 		}
 		goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-		goalSelector.addGoal(4, new TemptGoal(this, 1.1, this::isFood, false));
+		goalSelector.addGoal(4, new TemptGoal(this, 1.1, food(), false));
 		goalSelector.addGoal(5, new FollowParentGoal(this, 1.1));
 		if (amphibious()) {
 			goalSelector.addGoal(6, new RandomSwimmingGoal(this, 1.0, 20));
@@ -256,18 +263,23 @@ public class PlanAnimal extends Animal {
 	/** What it is fed to breed, by body plan. */
 	@Override
 	public boolean isFood(ItemStack stack) {
-		return switch (plan()) {
-			case "crocodilian" -> stack.is(Items.BEEF) || stack.is(Items.CHICKEN) || stack.is(Items.COD) || stack.is(Items.SALMON);
-			case "ape" -> stack.is(Items.APPLE) || stack.is(Items.MELON_SLICE) || stack.is(Items.SWEET_BERRIES);
-			case "pinniped", "wader" -> stack.is(Items.COD) || stack.is(Items.SALMON);
-			case "elephant" -> stack.is(Items.WHEAT) || stack.is(Items.HAY_BLOCK) || stack.is(Items.APPLE);
-			case "shark", "ray" -> stack.is(Items.COD) || stack.is(Items.SALMON) || stack.is(Items.TROPICAL_FISH);
-			case "snake", "lizard" -> stack.is(Items.SPIDER_EYE);
-			case "beaver" -> stack.is(Items.STICK);
-			case "raptor" -> stack.is(Items.RABBIT) || stack.is(Items.CHICKEN) || stack.is(Items.COD);
-			case "songbird" -> stack.is(Items.WHEAT_SEEDS) || stack.is(Items.SWEET_BERRIES);
-			default -> stack.is(Items.WHEAT);
-		};
+		return food().test(stack);
+	}
+
+	/** What it eats, is tempted with and is bred with (1.20.1's tempting takes an ingredient). */
+	private Ingredient food() {
+		return FOODS.computeIfAbsent(plan(), plan -> switch (plan) {
+			case "crocodilian" -> Ingredient.of(Items.BEEF, Items.CHICKEN, Items.COD, Items.SALMON);
+			case "ape" -> Ingredient.of(Items.APPLE, Items.MELON_SLICE, Items.SWEET_BERRIES);
+			case "pinniped", "wader" -> Ingredient.of(Items.COD, Items.SALMON);
+			case "elephant" -> Ingredient.of(Items.WHEAT, Items.HAY_BLOCK, Items.APPLE);
+			case "shark", "ray" -> Ingredient.of(Items.COD, Items.SALMON, Items.TROPICAL_FISH);
+			case "snake", "lizard" -> Ingredient.of(Items.SPIDER_EYE);
+			case "beaver" -> Ingredient.of(Items.STICK);
+			case "raptor" -> Ingredient.of(Items.RABBIT, Items.CHICKEN, Items.COD);
+			case "songbird" -> Ingredient.of(Items.WHEAT_SEEDS, Items.SWEET_BERRIES);
+			default -> Ingredient.of(Items.WHEAT);
+		});
 	}
 
 	@Override
@@ -275,17 +287,21 @@ public class PlanAnimal extends Animal {
 		return Wildlife.offspring(this, level);
 	}
 
+	/**
+	 * The amphibious and the water creatures breathe underwater: their air doesn't run down there.
+	 * (As in the 1.21.1 port, whose canBreatheUnderwater is final, asking an entity tag; this is what it decides.)
+	 */
 	/** The amphibious and the water creatures don't drown. */
 	@Override
-	public boolean canBreatheUnderwater() {
-		return amphibious() || aquatic();
+	protected int decreaseAirSupply(int air) {
+		return amphibious() || aquatic() ? air : super.decreaseAirSupply(air);
 	}
 
-	/** The water creatures swim as dolphins do. */
+	/** The water creatures swim as dolphins do. (1.20.1 moves in water within travel, as its dolphin does.) */
 	@Override
-	protected void travelInWater(Vec3 input, double baseGravity, boolean isFalling, double oldY) {
-		if (!aquatic()) {
-			super.travelInWater(input, baseGravity, isFalling, oldY);
+	public void travel(Vec3 input) {
+		if (!aquatic() || !isControlledByLocalInstance() || !isInWater()) {
+			super.travel(input);
 			return;
 		}
 		moveRelative(getSpeed(), input);
@@ -306,7 +322,7 @@ public class PlanAnimal extends Animal {
 				setAirSupply(air - 1);
 				if (getAirSupply() <= -20) {
 					setAirSupply(0);
-					hurtServer(level, damageSources().drown(), 2.0F);
+					hurt(damageSources().drown(), 2.0F);
 				}
 			} else {
 				setAirSupply(300);
@@ -316,7 +332,7 @@ public class PlanAnimal extends Animal {
 
 	/** Birds come down without harm. */
 	@Override
-	public boolean causeFallDamage(double fallDistance, float multiplier, DamageSource source) {
+	public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) {
 		return !flies() && super.causeFallDamage(fallDistance, multiplier, source);
 	}
 
@@ -378,8 +394,8 @@ public class PlanAnimal extends Animal {
 
 	/** A venomous snake's bite poisons. */
 	@Override
-	public boolean doHurtTarget(ServerLevel level, Entity target) {
-		boolean hit = super.doHurtTarget(level, target);
+	public boolean doHurtTarget(Entity target) {
+		boolean hit = super.doHurtTarget(target);
 		if (hit && venomous() && target instanceof LivingEntity living) {
 			living.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0), this);
 		}
@@ -392,7 +408,7 @@ public class PlanAnimal extends Animal {
 	 */
 	private SoundEvent getAmbientSoundOf() {
 		return switch (plan()) {
-			case "snake" -> random.nextInt(3) == 0 ? SoundEvents.CAT_HISS_BABY.value() : null;
+			case "snake" -> random.nextInt(3) == 0 ? SoundEvents.CAT_HISS : null;
 			case "raptor", "songbird" -> SoundEvents.PARROT_AMBIENT;
 			default -> super.getAmbientSound();
 		};
@@ -424,7 +440,7 @@ public class PlanAnimal extends Animal {
 			case "wader" -> SoundEvents.PARROT_HURT;
 			case "elephant" -> SoundEvents.RAVAGER_HURT;
 			case "shark", "ray" -> SoundEvents.COD_HURT;
-			case "snake" -> SoundEvents.CAT_HISS_BABY.value();
+			case "snake" -> SoundEvents.CAT_HISS;
 			case "lizard" -> SoundEvents.SILVERFISH_HURT;
 			case "beaver" -> SoundEvents.RABBIT_HURT;
 			case "raptor", "songbird" -> SoundEvents.PARROT_HURT;

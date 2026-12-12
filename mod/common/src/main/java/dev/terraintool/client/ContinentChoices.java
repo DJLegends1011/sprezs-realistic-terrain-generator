@@ -18,7 +18,7 @@ import dev.terraintool.world.Native;
 import dev.terraintool.world.TerrainWorld;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationContext;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 
 /**
@@ -53,7 +53,7 @@ final class ContinentChoices {
 			super(id, name, String.join(", ", continents), blurb + (continents.isEmpty() ? "" : "\nOn: " + String.join(", ", continents)), true);
 			this.continents = continents;
 			// Its picture (structures/thumbs.py draws them), if there is one.
-			Identifier picture = Identifier.fromNamespaceAndPath("terraintool", "textures/gui/structures/" + id + ".png");
+			ResourceLocation picture = new ResourceLocation("terraintool", "textures/gui/structures/" + id + ".png");
 			if (net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(picture).isPresent()) {
 				this.thumb = picture;
 			}
@@ -144,7 +144,7 @@ final class ContinentChoices {
 		/** How often it turns up, when it is on: an index into {@link ContinentChoices#RATES}. */
 		int rate;
 		/** Its pictures, looked for when first asked; null until then. */
-		private List<Identifier> shots;
+		private List<ResourceLocation> shots;
 		/** Its recipe's own plants (share) and animals (weight), by id. */
 		final Map<String, Double> plants = new java.util.LinkedHashMap<>(), animals = new java.util.LinkedHashMap<>();
 		/** Its plants and animals as listed for the player (made when first shown). */
@@ -168,7 +168,7 @@ final class ContinentChoices {
 		}
 
 		/** Its pictures shipped with the mod ({@link ContinentShots}), the first the list's. */
-		List<Identifier> shots(net.minecraft.client.Minecraft mc) {
+		List<ResourceLocation> shots(net.minecraft.client.Minecraft mc) {
 			if (shots == null) {
 				shots = ContinentShots.of(mc, slug, MAX_SHOTS);
 			}
@@ -318,7 +318,7 @@ final class ContinentChoices {
 	private void catalogues() {
 		var rm = net.minecraft.client.Minecraft.getInstance().getResourceManager();
 		for (String file : new String[] { "plants.json", "fauna.json" }) {
-			rm.getResource(Identifier.fromNamespaceAndPath("terraintool", file)).ifPresent(res -> {
+			rm.getResource(new ResourceLocation("terraintool", file)).ifPresent(res -> {
 				try (var in = new java.io.InputStreamReader(res.open(), java.nio.charset.StandardCharsets.UTF_8)) {
 					for (JsonElement e : JsonParser.parseReader(in).getAsJsonArray()) {
 						JsonObject o = e.getAsJsonObject();
@@ -356,7 +356,7 @@ final class ContinentChoices {
 			var biomes = access.lookupOrThrow(Registries.BIOME);
 			List<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> ours = new ArrayList<>();
 			for (int i = 0; i < lib.biomeCount(); i++) {
-				biomes.get(ResourceKey.create(Registries.BIOME, Identifier.parse(lib.biomeName(i)))).ifPresent(ours::add);
+				biomes.get(ResourceKey.create(Registries.BIOME, new ResourceLocation(lib.biomeName(i)))).ifPresent(ours::add);
 			}
 			Map<String, String[]> known = new HashMap<>();
 			for (String[] k : dev.terraintool.world.VanillaStructures.KNOWN) {
@@ -368,7 +368,7 @@ final class ContinentChoices {
 				if (!possible) {
 					return;
 				}
-				String id = h.key().identifier().toString();
+				String id = h.key().location().toString();
 				String[] k = known.get(id);
 				found.add(new ChoiceListScreen.Row(id, k != null ? k[1] : id, "", k != null ? k[2] : "", true));
 			});
@@ -419,7 +419,8 @@ final class ContinentChoices {
 		String tip = own ? "Native to " + e.name + ": it grows where the ground and climate suit it."
 				: "Not native to " + e.name + ". Added, it grows on any soft ground in the light (turf, earth, sand, gravel), whatever the climate.";
 		Tuned t = new Tuned(id, name, "", tip, base, own);
-		if (prior != null && prior.plants().get(e.name) instanceof Map<String, Double> m && m.get(id) != null) {
+		Map<String, Double> m = prior == null ? null : prior.plants().get(e.name);
+		if (m != null && m.get(id) != null) {
 			t.take(m.get(id));
 		}
 		return t;
@@ -435,8 +436,14 @@ final class ContinentChoices {
 		if (!terrain.equals("vanilla") || standIn == null) {
 			return name;
 		}
-		var block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(Identifier.parse(standIn));
-		return block.map(b -> name + " (as " + b.getName().getString() + ")").orElse(name);
+		// What this version grows there: the stand-in as the world's blocks are swapped for this
+		// version's (dev.terraintool.world.Substitutes), none if it is left out.
+		try {
+			net.minecraft.world.level.block.state.BlockState grown = dev.terraintool.world.Substitutes.parse(standIn, true);
+			return grown.isAir() ? name + " (left out)" : name + " (as " + grown.getBlock().getName().getString() + ")";
+		} catch (Exception e) {
+			return name;
+		}
 	}
 
 	/** Every plant row made so far worded for the terrain as it is now. */
@@ -479,7 +486,8 @@ final class ContinentChoices {
 		String tip = own ? "Native to " + e.name + "."
 				: "Not native to " + e.name + ". Added, it is spawned on any firm ground in daylight as the world is made, whatever its own spawn rules ask (horses on snow).";
 		Tuned t = new Tuned(id, name, "", tip, base, own);
-		if (prior != null && prior.animals().get(e.name) instanceof Map<String, Double> m && m.get(id) != null) {
+		Map<String, Double> m = prior == null ? null : prior.animals().get(e.name);
+		if (m != null && m.get(id) != null) {
 			t.take(m.get(id));
 		}
 		return t;

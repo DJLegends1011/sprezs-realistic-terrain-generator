@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -13,7 +13,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Moss lying on the ground in cushions, the ground showing between them: on soil, on rock and
  * on layers (like a carpet, on anything with a top to lie on), drawn on a layer's surface.
  */
-public class MossBlock extends VegetationBlock {
+public class MossBlock extends BushBlock {
 	/** Its outline: a sheet a pixel thick over the floor of its block. */
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 
@@ -29,7 +29,7 @@ public class MossBlock extends VegetationBlock {
 	}
 
 	@Override
-	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+	public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
 		return SHAPE;
 	}
 }

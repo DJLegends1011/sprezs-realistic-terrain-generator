@@ -1,14 +1,16 @@
 package dev.terraintool.platform;
 
-import java.util.List;
 import java.util.function.Supplier;
 
-import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.color.item.ItemColor;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
 /**
@@ -22,6 +24,12 @@ public interface ClientRegistrar {
 	/** An entity model's layer, and what makes its parts. */
 	void layer(ModelLayerLocation layer, Supplier<LayerDefinition> definition);
 
-	/** A block's tints, by the tint index its model's faces give. */
-	void blockTint(List<BlockTintSource> sources, Block block);
+	/** What colours these blocks' tinted faces. */
+	void blockColor(BlockColor color, Block... blocks);
+
+	/** The layer a block is drawn in (1.20.1 says it per block; 26.x reads it from the textures). */
+	void renderLayer(RenderType type, Block block);
+
+	/** An item's colour in hand and in menus (1.20.1 tints items here; 26.3 in their item model files). */
+	void itemColor(ItemColor color, ItemLike... items);
 }

@@ -1,0 +1,141 @@
+// SRTG for Forge on Minecraft 1.20.1: common/'s sources and resources, with Forge's entry point and
+// hooks (dev.terraintool.forge). build/libs/srtg-<version>+1.20.1-forge.jar (reobfuscated to Forge's
+// names, with the mixins' refmap).
+plugins {
+	id 'net.neoforged.moddev.legacyforge'
+}
+
+base {
+	archivesName = 'srtg'
+}
+
+// (The far view's project first: its source sets are named below.)
+evaluationDependsOn(':farview-forge')
+// The dev clients have Sprez's Far View too, unless -Pno_farview leaves it out: SRTG alone, as many play it.
+def withFarView = !rootProject.hasProperty('no_farview')
+
+sourceSets {
+	main {
+		java.srcDir '../common/src/main/java'
+		resources.srcDir '../common/src/main/resources'
+		// Human-made art, laid out as in the jar (docs/ART.md): the generators leave its files to it.
+		resources.srcDir '../../art'
+		// Of it, only art goes in (the mod's textures, models, blockstates and sounds) and its
+		// credits: a pull request's "art" could otherwise slip a data pack function or code into
+		// every jar.
+		def art = file('../../art').canonicalPath + File.separator
+		resources.exclude { FileTreeElement f ->
+			!f.directory && f.file.canonicalPath.startsWith(art) && !(f.relativePath.pathString ==~
+					/CREDITS\.md|assets\/terraintool\/(textures|models|blockstates|sounds)\/[a-z0-9_\/.-]+\.(png|png\.mcmeta|json|ogg)/)
+		}
+	}
+	// The development harnesses: part of the mod in the dev client below, and in no jar.
+	dev {
+		java.srcDir '../common/src/dev/java'
+		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+	}
+}
+
+legacyForge {
+	version = "${minecraft_version}-${forge_version}"
+	runs {
+		client {
+			client()
+			gameDirectory = project.file('run')
+			// With the development harnesses, which start when asked to.
+			sourceSet = sourceSets.dev
+			systemProperty 'terraintool.devshots', 'true'
+			// tools/port_test.py opens a world straight away: -Pquickplay="<world>" (these runs take no --args).
+			if (project.hasProperty('quickplay')) {
+				programArguments.addAll('--quickPlaySingleplayer', project.property('quickplay').toString())
+			}
+		}
+		server {
+			server()
+			gameDirectory = project.file('run-server')
+		}
+	}
+	mods {
+		terraintool {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.dev
+		}
+		// Sprez's Far View (../farview), in the dev clients beside it.
+		if (withFarView) {
+			sprezfarview {
+				sourceSet project(':farview-forge').sourceSets.main
+				sourceSet project(':farview-forge').sourceSets.dev
+			}
+		}
+	}
+}
+
+mixin {
+	add sourceSets.main, 'terraintool.refmap.json'
+	// The Forge config first: its plugin starts MixinExtras for the others.
+	config 'terraintool.forge.mixins.json'
+	config 'terraintool.mixins.json'
+	config 'terraintool.client.mixins.json'
+	// Far View's (its jar's manifest names it; the dev client takes its mods from folders, so here).
+	if (withFarView) {
+		config 'sprezfarview.mixins.json'
+	}
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+	// MixinExtras (the mixins' @WrapOperation and @Local): Forge 1.20.1 hasn't it, so the jar carries it.
+	compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1'))
+	compileOnly 'org.ow2.asm:asm-tree:9.7'
+	implementation(jarJar('io.github.llamalad7:mixinextras-forge:0.4.1'))
+	// Distant Horizons' API alone (common's DistantLod and DistantFoliage).
+	compileOnly 'maven.modrinth:distanthorizonsapi:7.2.0'
+	// Sprez's Far View (../farview), a mod of its own: SRTG offers it the continents' far ground
+	// where it is installed (ContinentsFarSource, a service of FarSourceProvider).
+	compileOnly project(':farview-forge')
+	if (withFarView) {
+		runtimeOnly project(':farview-forge')
+		// Its development harness, in the dev client with SRTG's own.
+		devRuntimeOnly rootProject.project(':farview-forge').sourceSets.dev.output
+	}
+	// The dev client runs in Mojang's names, so other mods come in remapped from Forge's, not through
+	// run/mods: -Pwith_shaders for Embeddium and Oculus, -Pwith_dh for Distant Horizons
+	// (tools/port_test.py's far stage).
+	if (project.hasProperty('with_shaders')) {
+		modRuntimeOnly 'maven.modrinth:embeddium:0.3.31+mc1.20.1'
+		modRuntimeOnly 'maven.modrinth:oculus:1.20.1-1.8.0'
+	}
+	if (project.hasProperty('with_dh')) {
+		modRuntimeOnly 'maven.modrinth:distanthorizons:3.3.3-1.20.1'
+	}
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+	// The refmap's line in the mixin configs (below): when it changes, the resources are made again.
+	inputs.property 'refmap', 'terraintool.refmap.json 1'
+	// The terrain generator for each platform (rootProject.natives), called through Java's native
+	// interface (dev.terraintool.world.NativeJni).
+	rootProject.bundleNatives(it)
+	rootProject.bundleLicence(it, true)
+	filesMatching('META-INF/mods.toml') {
+		expand 'version': version
+	}
+	// The shared mixin configs name the refmap here only (Fabric and NeoForge need none): Forge runs
+	// in its own names, which the refmap maps the mixins' Mojang names to.
+	filesMatching(['terraintool.mixins.json', 'terraintool.client.mixins.json']) {
+		filter { line -> line.startsWith('  "package"') ? '  "refmap": "terraintool.refmap.json", ' + line.trim() : line }
+	}
+}
+
+jar {
+	from(layout.buildDirectory.file('mixin/terraintool.refmap.json'))
+}
+
+jar {
+	archiveClassifier = 'forge'
+	finalizedBy 'reobfJar'
+	manifest.attributes(['MixinConfigs': 'terraintool.forge.mixins.json,terraintool.mixins.json,terraintool.client.mixins.json'])
+}

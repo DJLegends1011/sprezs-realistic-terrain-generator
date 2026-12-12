@@ -1,6 +1,6 @@
 {
   "parent": "terraintool:block/template_foliage_cube_b",
   "textures": {
-    "leaves": "minecraft:block/red_poplar_leaves"
+    "leaves": "minecraft:block/birch_leaves"
   }
 }

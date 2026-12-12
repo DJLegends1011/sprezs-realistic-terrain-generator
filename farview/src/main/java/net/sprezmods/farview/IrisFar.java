@@ -4,26 +4,22 @@ package net.sprezmods.farview;
 /**
  * The far view with a shader pack (Iris): drawn through the pack's far-terrain programs (those it
  * has for Distant Horizons: dh_terrain, dh_water), which light and fog it as the pack does the
- * rest of the world. Iris is told there is far terrain (the client mixins IrisDHCompatMixin, or
- * IrisDHCompat12Mixin for Iris 1.12, and IrisMacrosMixin), so it builds them, and the pack's passes
- * that read far terrain's depth and distances (dhDepthTex, dhRenderDistance...) get the far view's.
- * Iris 1.12 rewrote its far-terrain support, so there are two ways through: IrisFarPipeline for
- * Iris before 1.12, IrisFarPipeline12 (src/iris12) for 1.12 on (version). Nothing here names Iris's
- * classes, so it may be asked whether Iris is there or not.
+ * rest of the world. Iris is told there is far terrain (the client mixins IrisDHCompatMixin and
+ * IrisMacrosMixin), so it builds them, and the pack's passes that read far terrain's depth and
+ * distances (dhDepthTex, dhRenderDistance...) get the far view's. Nothing here names Iris's
+ * classes (IrisFarPipeline does), so it may be asked whether Iris is there or not.
  */
 public final class IrisFar {
 	/** Whether Iris is installed (null until asked once the far view has started). */
 	private static Boolean iris;
 	/** Whether this version of Iris turned out not to fit the far view (failed): it isn't drawn with packs then. */
 	private static volatile boolean misfit;
-	/** Which far-terrain support Iris has (see version): -1 until asked. */
-	private static int version = -1;
 
 	/**
-	 * Whether Iris is installed, of a version the far view fits (version): false until the far view
-	 * has started (Iris may build its pack before any mod is set up, as on NeoForge 1.21.1: built
-	 * then without far terrain, it is built again with it once a world the far view draws opens,
-	 * checkFrame).
+	 * Whether Iris is installed, of a version the far view fits ({@link #fits}): false until the far
+	 * view has started (Iris may build its pack before
+	 * any mod is set up, as on NeoForge 1.21.1: built then without far terrain, it is built again
+	 * with it once a world the far view draws opens, checkFrame).
 	 */
 	static boolean iris() {
 		if (misfit) {
@@ -33,49 +29,24 @@ public final class IrisFar {
 			if (!FarPlatform.ready()) {
 				return false;
 			}
-			iris = FarPlatform.get().loaded("iris") && version() != 0;
+			// (Oculus on Forge is Iris under another id.)
+			iris = (FarPlatform.get().loaded("iris") || FarPlatform.get().loaded("oculus")) && fits();
 		}
 		return iris;
 	}
 
 	/**
-	 * Which far-terrain support the Iris installed has, by its DHCompat: 11 for Iris before 1.12
-	 * (which has getDepthTex, and draws with IrisFarPipeline), 12 for Iris 1.12 on (which has
-	 * renderLodPass, and draws with IrisFarPipeline12), 0 for neither (no Iris, or one the far view
-	 * doesn't know, or whose hooks for it weren't applied: it isn't drawn through shader packs then,
-	 * and Iris is never told it is there). Asked of the class without starting it.
+	 * Whether this version of Iris has the far-terrain support the far view stands in for: its
+	 * DHCompat with getDepthTex (before 1.12). Iris 1.12 rewrote it: told there is far terrain, it
+	 * builds Distant Horizons' own classes, and without Distant Horizons the game stops. With such an
+	 * Iris the far view isn't drawn through shader packs, and Iris is never told it is there.
 	 */
-	public static int version() {
-		if (version < 0) {
-			int v = 0;
-			try {
-				Class<?> compat = Class.forName("net.irisshaders.iris.compat.dh.DHCompat", false, IrisFar.class.getClassLoader());
-				if (has(compat, "getDepthTex")) {
-					v = 11;
-				} else if (has(compat, "renderLodPass", boolean.class)) {
-					v = 12;
-				}
-			} catch (ReflectiveOperationException | LinkageError e) {
-				// No Iris.
-			}
-			// (Only through hooks that were applied: IrisMixins.)
-			if (v != IrisMixins.applied()) {
-				v = 0;
-			}
-			if (v == 0 && FarPlatform.ready() && FarPlatform.get().loaded("iris")) {
-				org.slf4j.LoggerFactory.getLogger("sprezfarview").info("Far view: this version of Iris can't take the far view in place of Distant Horizons, so the far view isn't drawn through shader packs");
-			}
-			version = v;
-		}
-		return version;
-	}
-
-	/** Whether class c declares the method of this name taking these. */
-	private static boolean has(Class<?> c, String name, Class<?>... parameters) {
+	private static boolean fits() {
 		try {
-			c.getDeclaredMethod(name, parameters);
+			Class.forName("net.irisshaders.iris.compat.dh.DHCompat", false, IrisFar.class.getClassLoader()).getDeclaredMethod("getDepthTex");
 			return true;
-		} catch (NoSuchMethodException e) {
+		} catch (ReflectiveOperationException | LinkageError e) {
+			org.slf4j.LoggerFactory.getLogger("sprezfarview").info("Far view: this version of Iris can't take the far view in place of Distant Horizons, so the far view isn't drawn through shader packs");
 			return false;
 		}
 	}
@@ -121,14 +92,14 @@ public final class IrisFar {
 		boolean now = standsIn();
 		if (builtFor != null && builtFor != now && shadersOn()) {
 			builtFor = now;
-			IrisPack.reload();
+			IrisFarHooks.reload();
 		}
 		return now;
 	}
 
 	/** Whether a shader pack is drawing the world. */
 	static boolean shadersOn() {
-		return iris() && IrisPack.inUse();
+		return iris() && IrisFarPipeline.packInUse();
 	}
 
 	/** How far the far view reaches (blocks): its fog's end, for the pack. */

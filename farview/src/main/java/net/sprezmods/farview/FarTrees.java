@@ -83,7 +83,7 @@ final class FarTrees {
 		this.threads = threads;
 		this.radius = radius;
 		// The camera stays in the window's middle two squares each way: the radius from there, and one more.
-		side = 2 * Math.ceilDiv(radius, TILE) + 4;
+		side = 2 * net.minecraft.util.Mth.positiveCeilDiv(radius, TILE) + 4;
 		slots = side * side;
 		heldX = new int[slots];
 		heldZ = new int[slots];

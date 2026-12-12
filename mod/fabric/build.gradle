@@ -1,7 +1,7 @@
-// SRTG for Fabric: common/'s sources and resources, with Fabric's entry points and hooks
-// (dev.terraintool.fabric). build/libs/srtg-<version>+26.3-fabric.jar.
+// SRTG for Fabric on Minecraft 1.20.1: common/'s sources and resources, with Fabric's entry points and
+// hooks (dev.terraintool.fabric). build/libs/srtg-<version>+1.20.1-fabric.jar.
 plugins {
-	id 'net.fabricmc.fabric-loom'
+	id 'fabric-loom'
 }
 
 base {
@@ -28,8 +28,7 @@ sourceSets {
 					/CREDITS\.md|assets\/terraintool\/(textures|models|blockstates|sounds)\/[a-z0-9_\/.-]+\.(png|png\.mcmeta|json|ogg)/)
 		}
 	}
-	// The development harnesses (common's and Fabric's own, which read Sprez's Far View): part
-	// of the mod in the dev clients below, and in no jar.
+	// The development harnesses: part of the mod in the dev clients below, and in no jar.
 	dev {
 		java.srcDir '../common/src/dev/java'
 		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
@@ -39,32 +38,22 @@ sourceSets {
 
 loom {
 	runs {
-		// The game directory stays mod/run (Far View's build and the tools read its mods folder).
 		client {
 			client()
 			configName = 'Fabric Client'
-			runDir '../run'
+			runDir 'run'
 			// With the development harnesses (they start when asked to: -Dterraintool.devshots).
 			source sourceSets.dev
 			// The dev client saves a screenshot for each "VIEW name" a test datapack announces (DevShots).
 			vmArg '-Dterraintool.devshots=true'
-			// Where chunk generation's time goes (world/Profile.java, printed by DevPerf).
-			vmArg '-Dterraintool.profile=true'
+			// Sodium 0.5 won't start on the dev environment's LWJGL (3.3.2-snapshot, not the game's 3.3.1)
+			// without its check turned off; the game itself runs 3.3.1.
+			vmArg '-Dsodium.checks.issue2561=false'
 		}
 		server {
 			server()
 			configName = 'Fabric Server'
-			runDir '../run-server'
-		}
-		// The far-view benchmark's client (tools/bench.py): a game directory of its own with no
-		// mods folder of its own; the harness picks the mods for each run (Distant Horizons, Voxy
-		// or neither) with -Dfabric.addMods.
-		bench {
-			inherit client
-			configName = 'Bench Client'
-			runDir '../run-bench'
-			vmArg '-Dterraintool.devshots=true'
-			vmArg '-Dterraintool.profile=true'
+			runDir 'run-server'
 		}
 	}
 
@@ -84,26 +73,27 @@ loom {
 }
 
 dependencies {
-	compileOnly rootProject.compileMods.distantHorizons
-	compileOnly rootProject.compileMods.iris
+	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+	// Distant Horizons' API alone (common's DistantLod and DistantFoliage).
+	compileOnly 'maven.modrinth:distanthorizonsapi:7.2.0'
 	// Sprez's Far View (../farview), a mod of its own: SRTG offers it the continents' far ground
 	// where it is installed (ContinentsFarSource).
-	compileOnly project(':farview-fabric')
+	compileOnly project(path: ':farview-fabric', configuration: 'namedElements')
 	if (withFarView) {
-		runtimeOnly project(':farview-fabric')
+		runtimeOnly project(path: ':farview-fabric', configuration: 'namedElements')
 		// Its development harness, in the dev clients with SRTG's own.
 		devRuntimeOnly rootProject.project(':farview-fabric').sourceSets.dev.output
 	}
-	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
 }
 
 processResources {
 	def version = project.version
 	inputs.property 'version', version
-	// The terrain generator for each platform (rootProject.natives), loaded through the foreign
-	// function API (dev.terraintool.world.Native).
+	// The terrain generator for each platform (rootProject.natives), called through Java's native
+	// interface (dev.terraintool.world.NativeJni).
 	rootProject.bundleNatives(it)
 	rootProject.bundleLicence(it, true)
 	filesMatching('fabric.mod.json') {
@@ -111,6 +101,6 @@ processResources {
 	}
 }
 
-jar {
+remapJar {
 	archiveClassifier = 'fabric'
 }

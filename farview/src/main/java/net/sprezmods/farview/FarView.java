@@ -8,7 +8,6 @@ import net.sprezmods.farview.api.FarSource;
 import net.sprezmods.farview.source.EditedChunks;
 import net.sprezmods.farview.source.EditedSource;
 import net.sprezmods.farview.source.FarSources;
-import net.sprezmods.farview.source.VanillaSource;
 import net.sprezmods.farview.stream.StreamClient;
 import net.sprezmods.farview.ui.OtherFarViews;
 import org.slf4j.Logger;
@@ -103,8 +102,6 @@ public final class FarView {
 	 * two), every level (from startNanos), and the band (from bandSince).
 	 */
 	private static double filledSeconds = Double.NaN, levelsSeconds = Double.NaN, bandSeconds = Double.NaN;
-	/** The player's chunk fade-in time, while the far view has it at none (-1 when it doesn't). */
-	private static double fadeWas = -1;
 
 	private FarView() {
 	}
@@ -333,15 +330,7 @@ public final class FarView {
 		makeTrees(treeReach);
 		makeBand(bandReach(settings), settings.coarse());
 		world = w;
-		// The game (and Sodium) fade each chunk section in from the fog's colour as it is built;
-		// over the far view, already showing that ground, the sections at the render distance's
-		// edge (built over and over) stand pale. None while the far view is on, as Distant Horizons
-		// does; the player's own time back when it stops.
-		var fade = mc.options.chunkSectionFadeInTime();
-		if (fade.get() > 0.0) {
-			fadeWas = fade.get();
-			fade.set(0.0);
-		}
+ 		// (1.20.1's chunks don't fade in; Sodium's fade is held off by SodiumFadeMixin.)
 		startNanos = System.nanoTime();
 		readyLevels = 0;
 		filledSeconds = Double.NaN;
@@ -373,10 +362,6 @@ public final class FarView {
 		FarSources.Found found = FarSettings.get().vanillaWorlds ? FarSources.find(w) : FarSources.offered(w);
 		if (found == null) {
 			return null;
-		}
-		if (found.source() instanceof VanillaSource v && Boolean.getBoolean("sprezfarview.vanillaCheck")) {
-			var at = Minecraft.getInstance().player.blockPosition();
-			v.check(w, (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) w.getChunkSource().getGenerator(), at.getX(), at.getZ());
 		}
 		return found.source();
 	}
@@ -417,10 +402,6 @@ public final class FarView {
 		if (mask != null) {
 			org.lwjgl.system.MemoryUtil.memFree(mask);
 		}
-		if (fadeWas >= 0.0) {
-			Minecraft.getInstance().options.chunkSectionFadeInTime().set(fadeWas);
-			fadeWas = -1;
-		}
 		mask = null;
 		sampler = null;
 		source = null;
@@ -431,6 +412,9 @@ public final class FarView {
 		frame = null;
 		world = null;
 	}
+
+	/** This frame's camera rotation and projection (the game's, from LevelRendererFarViewMixin). */
+	private static org.joml.Matrix4f frameModelView = new org.joml.Matrix4f(), frameProjection = new org.joml.Matrix4f();
 
 	/** Whether the far view is running: laid out for the world open, whether or not any of it is drawn yet. */
 	public static boolean active() {
@@ -486,10 +470,12 @@ public final class FarView {
 	}
 
 	/** In the frame's far view pass, on the render thread: takes what has been sampled, and draws. */
-	public static void draw(RenderTarget target) {
+	public static void draw(org.joml.Matrix4f modelView, org.joml.Matrix4f projection) {
 		if (sampler == null) {
 			return;
 		}
+		frameModelView = modelView;
+		frameProjection = projection;
 		if (shaderMode) {
 			drawThroughPack();
 			return;
@@ -498,10 +484,10 @@ public final class FarView {
 			renderer = new FarRenderer(sampler.levels, trees == null ? 0 : trees.slots, band);
 		}
 		Minecraft mc = Minecraft.getInstance();
-		var camera = mc.gameRenderer.mainCamera();
-		Vec3 cam = camera.position();
+		var camera = mc.gameRenderer.getMainCamera();
+		Vec3 cam = camera.getPosition();
 		// Where the camera looks, along the ground (yaw 0 faces south, +z).
-		double yaw = Math.toRadians(camera.yRot());
+		double yaw = Math.toRadians(camera.getYRot());
 		int[] at = gameMask(mc, cam);
 		staleEdited();
 		float own = drawnReach;
@@ -524,8 +510,8 @@ public final class FarView {
 			renderer.upload(t);
 		}
 		noteProgress();
-		org.joml.FrustumIntersection view = new org.joml.FrustumIntersection(camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()), false);
-		renderer.draw(target, cam, view, sampler, trees, band, sun(mc, camera), mask, at[0], at[1], at[2], own);
+		org.joml.FrustumIntersection view = new org.joml.FrustumIntersection(new org.joml.Matrix4f(projection).mul(modelView), false);
+		renderer.draw(modelView, projection, cam, view, sampler, trees, band, sun(mc, camera), mask, at[0], at[1], at[2], own);
 	}
 
 	/**
@@ -551,7 +537,7 @@ public final class FarView {
 		// without their ground, so the far view draws them. A chunk counts as out of reach if the
 		// lowest of five of its columns' tops (its corners and middle) is.
 		double reachY = rd * 16 - 16;
-		boolean high = cam.y - reachY > mc.level.getMinY();
+		boolean high = cam.y - reachY > mc.level.getMinBuildHeight();
 		renderReach = rd * 16.0F;
 		drawnReach = renderReach;
 		GameSections.beginFrame(cx, cz, side);
@@ -635,21 +621,18 @@ public final class FarView {
 
 	/**
 	 * With a shader pack, in the frame's far view pass: takes what has been made into its meshes,
-	 * and with Iris before 1.12 draws the solid ground through the pack (its water later,
-	 * drawWater). Iris 1.12 asks for both itself, later in the frame (IrisFarPipeline12.lodPass).
+	 * and draws the solid ground through the pack (its water later, drawWater).
 	 */
 	private static void drawThroughPack() {
 		Minecraft mc = Minecraft.getInstance();
 		if (meshes == null) {
 			// Room for up to 32 million quads (2 GB; the buffer grows to it as it needs): the band
 			// and trees may be made wider as the far view runs.
-			// (Kept as the Iris installed draws them: in OpenGL's buffers before Iris 1.12, the game's from 1.12 on.)
-			int most = Integer.getInteger("sprezfarview.shaderQuads", 32 << 20);
-			meshes = new DhMeshes(sampler.colors, sampler.levels, band, trees, IrisFar.version() >= 12 ? new DhPages(most) : new DhBuffer(most));
+			meshes = new DhMeshes(sampler.colors, sampler.levels, band, trees, Integer.getInteger("sprezfarview.shaderQuads", 32 << 20));
 		}
-		var camera = mc.gameRenderer.mainCamera();
-		Vec3 cam = camera.position();
-		double yaw = Math.toRadians(camera.yRot());
+		var camera = mc.gameRenderer.getMainCamera();
+		Vec3 cam = camera.getPosition();
+		double yaw = Math.toRadians(camera.getYRot());
 		int[] at = gameMask(mc, cam);
 		staleEdited();
 		float own = drawnReach;
@@ -676,12 +659,10 @@ public final class FarView {
 		// Those meshed for another reach of the trees, a few a frame.
 		meshes.remesh(sampler, 4);
 		noteProgress();
-		frame = new Frame(cam, new org.joml.FrustumIntersection(camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()), false), own, sampler, band, trees, mask, at[0], at[1], at[2]);
-		if (IrisFar.version() == 11) {
-			IrisFarPipeline p = IrisFarPipeline.current;
-			if (p != null) {
-				p.drawSolid(meshes, frame);
-			}
+		frame = new Frame(cam, new org.joml.FrustumIntersection(new org.joml.Matrix4f(frameProjection).mul(frameModelView), false), own, sampler, band, trees, mask, at[0], at[1], at[2]);
+		IrisFarPipeline p = IrisFarPipeline.current;
+		if (p != null) {
+			p.drawSolid(meshes, frame);
 		}
 	}
 
@@ -700,24 +681,11 @@ public final class FarView {
 		return shaderMode && sampler != null && frame != null;
 	}
 
-	/**
-	 * With a shader pack and Iris before 1.12, as the world's see-through things are drawn (Iris's
-	 * beginTranslucents): the far view's water.
-	 */
+	/** With a shader pack, as the world's see-through things are drawn (Iris's beginTranslucents): the far view's water. */
 	public static void drawWater() {
-		if (shaderMode && meshes != null && frame != null && IrisFar.version() == 11 && IrisFarPipeline.current != null) {
+		if (shaderMode && meshes != null && frame != null && IrisFarPipeline.current != null) {
 			IrisFarPipeline.current.drawWater(meshes, frame);
 		}
-	}
-
-	/** With a shader pack: the far view's meshes, as its pass left them this frame (null if it isn't drawn through the pack). */
-	static DhMeshes packMeshes() {
-		return shaderMode ? meshes : null;
-	}
-
-	/** With a shader pack: what the far view's pass this frame drew with (null before it). */
-	static Frame packFrame() {
-		return shaderMode ? frame : null;
 	}
 
 	/**
@@ -725,12 +693,12 @@ public final class FarView {
 	 * the moon's at night, and how dark its shadows on the far view (less at night, none in rain).
 	 */
 	private static float[] sun(Minecraft mc, net.minecraft.client.Camera camera) {
-		float partialTicks = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-		var probe = camera.attributeProbe();
-		float angle = (float) Math.toRadians((Float) probe.getValue(net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE, partialTicks));
+		float partialTicks = mc.getFrameTime();
+		// (1.20.1's sun angle: 0 at noon, turning a whole round a day; the moon opposite.)
+		float angle = mc.level.getSunAngle(partialTicks);
 		float strength = sunShadows ? 0.45F : 0.0F;
 		if (Math.cos(angle) < 0) {
-			angle = (float) Math.toRadians((Float) probe.getValue(net.minecraft.world.attribute.EnvironmentAttributes.MOON_ANGLE, partialTicks));
+			angle += (float) Math.PI;
 			strength = sunShadows ? 0.2F : 0.0F;
 		}
 		float x = (float) -Math.sin(angle), y = (float) Math.cos(angle);
@@ -747,7 +715,7 @@ public final class FarView {
 				LOGGER.info("Far view: level {} ({} blocks apart) whole {} s in", l, sampler.spacing(l), String.format("%.1f", s));
 				if (readyLevels == (1 << sampler.levels) - 1) {
 					levelsSeconds = s;
-					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), (source instanceof EditedSource e ? e.inner : source) instanceof VanillaSource ? "; " + VanillaSource.timing() : "");
+					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), "");
 				}
 			}
 		}

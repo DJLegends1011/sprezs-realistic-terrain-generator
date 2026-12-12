@@ -11,7 +11,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.block.Block;
@@ -46,8 +45,10 @@ final class FabricPlatform extends Platform {
 
 	@Override
 	public void sendBlockyTerrain(net.minecraft.server.level.ServerPlayer player, dev.terraintool.world.BlockyTerrain message) {
-		if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, dev.terraintool.world.BlockyTerrain.TYPE)) {
-			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, message);
+		if (net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, dev.terraintool.world.BlockyTerrain.ID)) {
+			net.minecraft.network.FriendlyByteBuf buf = net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create();
+			message.write(buf);
+			net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, dev.terraintool.world.BlockyTerrain.ID, buf);
 		}
 	}
 
@@ -57,7 +58,7 @@ final class FabricPlatform extends Platform {
 	}
 
 	@Override
-	public <T extends Mob> void spawnPlacement(EntityType<T> type, SpawnPlacementType placement, Heightmap.Types heightmap,
+	public <T extends Mob> void spawnPlacement(EntityType<T> type, SpawnPlacements.Type placement, Heightmap.Types heightmap,
 			SpawnPlacements.SpawnPredicate<T> predicate) {
 		SpawnPlacementsInvoker.terraintool$register(type, placement, heightmap, predicate);
 	}

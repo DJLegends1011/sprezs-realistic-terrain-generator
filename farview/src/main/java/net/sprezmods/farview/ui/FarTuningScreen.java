@@ -5,13 +5,11 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.sprezmods.farview.FarSettings;
 import net.sprezmods.farview.FarView;
@@ -115,7 +113,7 @@ final class FarTuningScreen extends Screen {
 	/** A line over the hotbar. */
 	private void say(String text) {
 		if (minecraft.player != null) {
-			minecraft.player.sendOverlayMessage(Component.literal(text));
+			minecraft.player.displayClientMessage(Component.literal(text), true);
 		}
 	}
 
@@ -135,16 +133,16 @@ final class FarTuningScreen extends Screen {
 
 	/** The far view's keys work here too: TUNE closes the screen, FLIP flips the slot. */
 	@Override
-	public boolean keyPressed(KeyEvent e) {
-		if (FarKeys.TUNE.matches(e)) {
+	public boolean keyPressed(int key, int scan, int modifiers) {
+		if (FarKeys.TUNE.matches(key, scan)) {
 			onClose();
 			return true;
 		}
-		if (FarKeys.FLIP.matches(e)) {
+		if (FarKeys.FLIP.matches(key, scan)) {
 			flip();
 			return true;
 		}
-		return super.keyPressed(e);
+		return super.keyPressed(key, scan, modifiers);
 	}
 
 	/** A slider's change still waiting is kept first. */
@@ -163,7 +161,7 @@ final class FarTuningScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float pt) {
+	public void renderBackground(GuiGraphics g) {
 		// The world as it is behind: only the panel darkened.
 		g.fill(X - 4, 4, X + W + 4, Math.min(height - 2, statusY + 11 * 6 + 2), 0xA0000000);
 	}
@@ -173,10 +171,10 @@ final class FarTuningScreen extends Screen {
 	 * world, else how far along its parts are, the frame rate, and the keys.
 	 */
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-		super.extractRenderState(g, mx, my, pt);
+	public void render(GuiGraphics g, int mx, int my, float pt) {
+		super.render(g, mx, my, pt);
 		FarSettings s = FarSettings.get();
-		g.text(font, "Far view tuning, slot " + s.slot, X, 8, 0xFFFFFFFF);
+		g.drawString(font, "Far view tuning, slot " + s.slot, X, 8, 0xFFFFFFFF);
 		FarView.Status st = FarView.status();
 		int y = statusY;
 		if (!st.running()) {
@@ -196,8 +194,8 @@ final class FarTuningScreen extends Screen {
 	}
 
 	/** A line of the status at y, cut short to the panel's width. */
-	private void line(GuiGraphicsExtractor g, int y, String text, int colour) {
-		g.text(font, font.width(text) <= W ? text : font.plainSubstrByWidth(text, W), X, y, colour);
+	private void line(GuiGraphics g, int y, String text, int colour) {
+		g.drawString(font, font.width(text) <= W ? text : font.plainSubstrByWidth(text, W), X, y, colour);
 	}
 
 	/** A time to a tenth of a second, or an ellipsis for one not known yet (NaN). */
@@ -227,7 +225,7 @@ final class FarTuningScreen extends Screen {
 			this.step = step;
 			this.set = set;
 			this.label = label;
-			current = Math.clamp(get.getAsInt(), min, max);
+			current = net.minecraft.util.Mth.clamp(get.getAsInt(), min, max);
 			value = (current - min) / (double) (max - min);
 			setTooltip(Tooltip.create(Component.literal(tip)));
 			updateMessage();
@@ -256,8 +254,8 @@ final class FarTuningScreen extends Screen {
 		}
 
 		@Override
-		public void onRelease(MouseButtonEvent e) {
-			super.onRelease(e);
+		public void onRelease(double mx, double my) {
+			super.onRelease(mx, my);
 			if (dirtyNanos >= 0) {
 				// Let go: applied now, and the Quality button shows Custom.
 				keep();

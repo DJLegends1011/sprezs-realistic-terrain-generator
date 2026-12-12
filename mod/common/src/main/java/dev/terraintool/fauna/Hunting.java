@@ -13,7 +13,7 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.Wolf;
 
 /**
  * Predators and their prey. The wild cats, the wild dogs (and vanilla's wolves), the crocodilians
@@ -61,7 +61,8 @@ public final class Hunting {
 	/** A hunter's search for prey, once it has rested from its last hunt. */
 	public static NearestAttackableTargetGoal<Animal> hunt(Mob hunter) {
 		return new NearestAttackableTargetGoal<>(hunter, Animal.class, 200, true, false,
-				(LivingEntity t, ServerLevel level) -> level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level)) {
+				(LivingEntity t) -> hunter.level() instanceof ServerLevel level
+						&& level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level)) {
 			@Override
 			public void start() {
 				super.start();

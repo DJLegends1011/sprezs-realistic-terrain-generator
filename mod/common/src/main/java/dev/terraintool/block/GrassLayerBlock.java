@@ -12,16 +12,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
-import net.minecraft.world.level.block.SnowyBlock;
+import net.minecraft.world.level.block.SnowyDirtBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.configurations.RandomPatchConfiguration;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.lighting.LightEngine;
 
@@ -38,17 +37,18 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 
 	/** Vanilla's test: grass needs light to pass into it from above, and no water on it. */
 	static boolean canStayAlive(BlockState state, LevelReader level, BlockPos pos) {
-		if (state.getFluidState().isFull()) {
+		if (state.getFluidState().getAmount() == 8) {
 			return false; // a waterlogged layer is under water
 		}
-		BlockState above = level.getBlockState(pos.above());
+		BlockPos abovePos = pos.above();
+		BlockState above = level.getBlockState(abovePos);
 		if (above.is(Blocks.SNOW) && above.getValue(SnowLayerBlock.LAYERS) == 1) {
 			return true;
 		}
-		if (above.getFluidState().isFull()) {
+		if (above.getFluidState().getAmount() == 8) {
 			return false;
 		}
-		return LightEngine.getLightDampeningInto(state, above, Direction.UP, above.getLightDampening()) < 15;
+		return LightEngine.getLightBlockInto(level, state, pos, above, abovePos, Direction.UP, above.getLightBlock(level, abovePos)) < 15;
 	}
 
 	/** Vanilla's test for grass spreading to a place: it could live there, and no water is above it. */
@@ -62,7 +62,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 		BlockState grass;
 		if (target.is(Blocks.DIRT)) {
 			grass = Blocks.GRASS_BLOCK.defaultBlockState()
-					.setValue(SnowyBlock.SNOWY, level.getBlockState(pos.above()).is(BlockTags.SNOW));
+					.setValue(SnowyDirtBlock.SNOWY, level.getBlockState(pos.above()).is(BlockTags.SNOW));
 		} else if (target.is(ModBlocks.DIRT_LAYER)) {
 			grass = ModBlocks.GRASS_LAYER.withShapeOf(target);
 		} else {
@@ -79,7 +79,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 	 * places nearby to spread to.
 	 */
 	@Override
-	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+	public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (melt(state, level, pos)) {
 			return;
 		}
@@ -95,12 +95,12 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 	}
 
 	@Override
-	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
-		return level.getBlockState(pos.above()).isAir() && level.isInsideBuildHeight(pos.above());
+	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, boolean client) {
+		return level.getBlockState(pos.above()).isAir() && !level.isOutsideBuildHeight(pos.above());
 	}
 
 	@Override
-	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
 		return true;
 	}
 
@@ -110,7 +110,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 
 	/** Vanilla's grass bonemeal walk, spreading across grass blocks and grass layers alike. */
 	@Override
-	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
 		BlockPos above = pos.above();
 		attempts:
 		for (int i = 0; i < 128; i++) {
@@ -123,7 +123,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 					continue attempts;
 				}
 			}
-			grow(level, random, p, source);
+			grow(level, random, p);
 		}
 	}
 
@@ -131,30 +131,26 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 	 * What bone meal grows at one place of its walk, as on a grass block: short grass there now and
 	 * then grows on; in air, a flower of the biome one time in eight, else grass.
 	 */
-	private static void grow(ServerLevel level, RandomSource random, BlockPos pos, BonemealSource source) {
+	private static void grow(ServerLevel level, RandomSource random, BlockPos pos) {
 		BlockState current = level.getBlockState(pos);
-		if (current.is(Blocks.SHORT_GRASS) && random.nextFloat() < 0.1F
-				&& current.getBlock() instanceof BonemealableBlock grass && grass.isValidBonemealTarget(level, pos, current, source)) {
-			grass.performBonemeal(level, random, pos, current, source);
+		if (current.is(Blocks.GRASS) && random.nextFloat() < 0.1F
+				&& current.getBlock() instanceof BonemealableBlock grass && grass.isValidBonemealTarget(level, pos, current, false)) {
+			grass.performBonemeal(level, random, pos, current);
 		}
 		if (!current.isAir() || level.isOutsideBuildHeight(pos)) {
 			return;
 		}
 		if (random.nextFloat() < 0.125F) {
-			List<Feature> flowers = level.getBiome(pos).value().getGenerationSettings().getBoneMealFeatures();
+			// 1.20.1's grass places its biome's first flower patch's flower (it has no bone meal features).
+			List<ConfiguredFeature<?, ?>> flowers = level.getBiome(pos).value().getGenerationSettings().getFlowerFeatures();
 			if (!flowers.isEmpty()) {
-				Util.getRandom(flowers, random).place(level, level.getChunkSource().getGenerator(), random, pos);
+				((RandomPatchConfiguration) flowers.get(0).config()).feature().value()
+						.place(level, level.getChunkSource().getGenerator(), random, pos);
 			}
 		} else {
 			Optional<Holder.Reference<PlacedFeature>> grass =
 					level.registryAccess().lookupOrThrow(Registries.PLACED_FEATURE).get(VegetationPlacements.GRASS_BONEMEAL);
 			grass.ifPresent(f -> f.value().place(level, level.getChunkSource().getGenerator(), random, pos));
 		}
-	}
-
-	/** As a grass block's: bone meal makes things grow around it, not the block itself. */
-	@Override
-	public Type getType() {
-		return Type.NEIGHBOR_SPREADER;
 	}
 }

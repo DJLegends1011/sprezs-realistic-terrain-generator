@@ -83,7 +83,7 @@ final class DevWalk {
 
 	/** The flag's lines, one after another: a command, or a run once the last has finished. */
 	private static void script(Minecraft mc) {
-		if (mc.player == null || mc.gui.screen() != null || ++scriptTick < 100 || left >= 0) {
+		if (mc.player == null || mc.screen != null || ++scriptTick < 100 || left >= 0) {
 			return;
 		}
 		if (pause > 0) {

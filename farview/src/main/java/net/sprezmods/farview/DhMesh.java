@@ -67,7 +67,7 @@ final class DhMesh {
 			if (s.is(Blocks.DEEPSLATE) || s.is(Blocks.COBBLED_DEEPSLATE) || s.is(Blocks.TUFF)) {
 				return MAT_DEEPSLATE;
 			}
-			if (s.is(Blocks.GRASS_BLOCK) || s.is(BlockTags.FLOWERS) || s.is(Blocks.SHORT_GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.MOSS_BLOCK)) {
+			if (s.is(Blocks.GRASS_BLOCK) || s.is(BlockTags.FLOWERS) || s.is(Blocks.GRASS) || s.is(Blocks.TALL_GRASS) || s.is(Blocks.FERN) || s.is(Blocks.MOSS_BLOCK)) {
 				return MAT_GRASS;
 			}
 			if (s.is(BlockTags.DIRT) || s.is(Blocks.MUD) || s.is(Blocks.CLAY)) {
@@ -94,7 +94,7 @@ final class DhMesh {
 
 	/** A colour (RGB) times f, each channel kept within 0 to 255. */
 	static int scaled(int rgb, float f) {
-		return Math.clamp(Math.round((rgb >> 16 & 255) * f), 0, 255) << 16 | Math.clamp(Math.round((rgb >> 8 & 255) * f), 0, 255) << 8 | Math.clamp(Math.round((rgb & 255) * f), 0, 255);
+		return net.minecraft.util.Mth.clamp(Math.round((rgb >> 16 & 255) * f), 0, 255) << 16 | net.minecraft.util.Mth.clamp(Math.round((rgb >> 8 & 255) * f), 0, 255) << 8 | net.minecraft.util.Mth.clamp(Math.round((rgb & 255) * f), 0, 255);
 	}
 
 	/** Colour a mixed toward b by t (0 all a, 1 all b), channel by channel (RGB). */
@@ -106,8 +106,8 @@ final class DhMesh {
 	/** A leaf block's colour seen whole: its opaque pixels' average, darkened by its gaps and a little greyed. */
 	static int leaves(int rgb) {
 		float r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255, grey = 0.299F * r + 0.587F * g + 0.114F * b;
-		return Math.clamp(Math.round((grey + (r - grey) * 0.9F) * 0.72F), 0, 255) << 16 | Math.clamp(Math.round((grey + (g - grey) * 0.9F) * 0.72F), 0, 255) << 8
-				| Math.clamp(Math.round((grey + (b - grey) * 0.9F) * 0.72F), 0, 255);
+		return net.minecraft.util.Mth.clamp(Math.round((grey + (r - grey) * 0.9F) * 0.72F), 0, 255) << 16 | net.minecraft.util.Mth.clamp(Math.round((grey + (g - grey) * 0.9F) * 0.72F), 0, 255) << 8
+				| net.minecraft.util.Mth.clamp(Math.round((grey + (b - grey) * 0.9F) * 0.72F), 0, 255);
 	}
 
 	/** Quads as they are made. */
@@ -144,8 +144,8 @@ final class DhMesh {
 		 * extra (what it is in the low byte, the way it faces in the next).
 		 */
 		private void vertex(int at, int x, int y, int z, int color, int extra) {
-			data[at] = Math.clamp(x + PAD, 0, 0xFFFF) | Math.clamp(y - BOTTOM, 0, 0xFFFF) << 16;
-			data[at + 1] = Math.clamp(z + PAD, 0, 0xFFFF) | LIGHT << 16;
+			data[at] = net.minecraft.util.Mth.clamp(x + PAD, 0, 0xFFFF) | net.minecraft.util.Mth.clamp(y - BOTTOM, 0, 0xFFFF) << 16;
+			data[at + 1] = net.minecraft.util.Mth.clamp(z + PAD, 0, 0xFFFF) | LIGHT << 16;
 			data[at + 2] = color;
 			data[at + 3] = extra;
 		}
@@ -466,7 +466,7 @@ final class DhMesh {
 		for (int i = 0; i < n; i++) {
 			float[] g = t.geometry();
 			int b = i * FarTrees.GEOMETRY_FLOATS;
-			int sx = Math.clamp((int) (g[b] / FarBand.TILE), 0, TREE_SUBS - 1), sz = Math.clamp((int) (g[b + 2] / FarBand.TILE), 0, TREE_SUBS - 1);
+			int sx = net.minecraft.util.Mth.clamp((int) (g[b] / FarBand.TILE), 0, TREE_SUBS - 1), sz = net.minecraft.util.Mth.clamp((int) (g[b + 2] / FarBand.TILE), 0, TREE_SUBS - 1);
 			int k = sz * TREE_SUBS + sx;
 			if (bySub[k] == null) {
 				bySub[k] = new int[16];
