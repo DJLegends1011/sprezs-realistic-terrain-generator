@@ -1,17 +1,17 @@
 package dev.terraintool.client;
 
-import java.util.List;
-import java.util.Set;
-
 import dev.terraintool.block.FoliageBlock;
 import dev.terraintool.block.ModBlocks;
 import dev.terraintool.client.fauna.WildlifeRenderers;
 import dev.terraintool.platform.ClientRegistrar;
 import dev.terraintool.platform.Platform;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.color.block.BlockTintSources;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.client.color.block.BlockColor;
+import net.minecraft.client.renderer.BiomeColors;
+import net.minecraft.world.level.FoliageColor;
+import net.minecraft.world.level.GrassColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import org.slf4j.LoggerFactory;
 
 /**
@@ -20,20 +20,21 @@ import org.slf4j.LoggerFactory;
  * wraps the smooth ground's block models ({@link GroundQuads}) as its own model system allows.
  */
 public class TerrainToolClient {
-	/** A tree's foliage tone (ARGB, multiplied with the texture): as drawn, cooler, warmer, darker. */
-	private static final int[] TONE_COLOURS = { 0xFFFFFFFF, 0xFFE4ECD6, 0xFFF4EAC6, 0xFFD2DAC8 };
-	/** The tint of the mod's foliage: its block state's tone ({@link FoliageBlock#TONE}). */
-	private static final BlockTintSource TONES = new BlockTintSource() {
-		@Override
-		public int color(BlockState state) {
-			return TONE_COLOURS[state.getValue(FoliageBlock.TONE)];
-		}
+	/** A tree's foliage tone (RGB, multiplied with the texture): as drawn, cooler, warmer, darker. */
+	private static final int[] TONE_COLOURS = { 0xFFFFFF, 0xE4ECD6, 0xF4EAC6, 0xD2DAC8 };
 
-		@Override
-		public Set<Property<?>> relevantProperties() {
-			return Set.of(FoliageBlock.TONE);
-		}
-	};
+	/** The biome's grass colour (vanilla's default in hand and in menus). */
+	private static final BlockColor GRASS = (state, level, pos, tint) ->
+			level != null && pos != null ? BiomeColors.getAverageGrassColor(level, pos) : GrassColor.getDefaultColor();
+	/** The biome's grass colour, read at the lower half of a two-block plant. */
+	private static final BlockColor TALL_GRASS = (state, level, pos, tint) -> level != null && pos != null
+			? BiomeColors.getAverageGrassColor(level, state.hasProperty(DoublePlantBlock.HALF) && state.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos)
+			: GrassColor.getDefaultColor();
+	/** The biome's foliage colour. */
+	private static final BlockColor FOLIAGE = (state, level, pos, tint) ->
+			level != null && pos != null ? BiomeColors.getAverageFoliageColor(level, pos) : FoliageColor.getDefaultColor();
+	/** A tree's tone ({@link FoliageBlock#TONE}). */
+	private static final BlockColor TONES = (state, level, pos, tint) -> TONE_COLOURS[state.getValue(FoliageBlock.TONE)];
 
 	private TerrainToolClient() {
 	}
@@ -69,17 +70,32 @@ public class TerrainToolClient {
 		}
 	}
 
-	/** The animals' renderers and the blocks' tints, with the loader. */
+	/** The animals' renderers and the blocks' and items' colours, with the loader. */
 	public static void register(ClientRegistrar r) {
+		// The cut-out blocks, once the models are first baked (the loading screen gone).
+		dev.terraintool.platform.ClientEvents.END_TICK.add(mc -> {
+			if (mc.getOverlay() == null) {
+				RenderLayers.assign(r);
+			}
+		});
 		WildlifeRenderers.register(r);
 		// Biome grass colour for the faces the grass layer's models mark with tintindex 0.
-		r.blockTint(List.of(BlockTintSources.grass()), ModBlocks.GRASS_LAYER);
+		r.blockColor(GRASS, ModBlocks.GRASS_LAYER);
 		// The mod's foliage is coloured in its textures; the tint is only a tree's tone. The
 		// vanilla-textured jungle leaves take the biome's foliage colour.
-		r.blockTint(List.of(BlockTintSources.foliage()), ModBlocks.FOLIAGE.get("jungle"));
-		ModBlocks.FOLIAGE.values().stream().filter(b -> b instanceof FoliageBlock).forEach(b -> r.blockTint(List.of(TONES), b));
+		r.blockColor(FOLIAGE, ModBlocks.FOLIAGE.get("jungle"));
+		r.blockColor(TONES, ModBlocks.FOLIAGE.values().stream().filter(b -> b instanceof FoliageBlock).toArray(Block[]::new));
+		// 26.3's poplar leaves: birch's leaves texture in their own colour.
+		ModBlocks.POPLAR_COLOURS.forEach((leaf, colour) -> {
+			r.blockColor((state, level, pos, tint) -> colour & 0xFFFFFF, ModBlocks.FOLIAGE.get(leaf));
+			r.itemColor((stack, tint) -> colour, ModBlocks.FOLIAGE.get(leaf));
+		});
 		// Grass plants follow the biome's grass, as vanilla's do.
-		r.blockTint(List.of(BlockTintSources.grass()), ModBlocks.GRASS_TINTED.get("meadow_grass"));
-		r.blockTint(List.of(BlockTintSources.doubleTallGrass()), ModBlocks.GRASS_TINTED.get("tall_meadow_grass"));
+		r.blockColor(GRASS, ModBlocks.GRASS_TINTED.get("meadow_grass"));
+		r.blockColor(TALL_GRASS, ModBlocks.GRASS_TINTED.get("tall_meadow_grass"));
+		// In hand and in menus (26.3's item models carry these): vanilla's default grass and the jungle's foliage.
+		r.itemColor((stack, tint) -> 0xFF000000 | GrassColor.getDefaultColor(), ModBlocks.GRASS_LAYER, ModBlocks.GRASS_TINTED.get("tall_meadow_grass"));
+		r.itemColor((stack, tint) -> 0xFF000000 | GrassColor.get(0.5, 1.0), ModBlocks.GRASS_TINTED.get("meadow_grass"));
+		r.itemColor((stack, tint) -> 0xFF48B518, ModBlocks.FOLIAGE.get("jungle"));
 	}
 }

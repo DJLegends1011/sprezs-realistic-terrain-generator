@@ -12,11 +12,12 @@ import java.util.function.Supplier;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.terraintool.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
@@ -24,20 +25,20 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.AgeableMob;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.chicken.Chicken;
-import net.minecraft.world.entity.animal.cow.AbstractCow;
-import net.minecraft.world.entity.animal.feline.Ocelot;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Ocelot;
 import net.minecraft.world.entity.animal.goat.Goat;
-import net.minecraft.world.entity.animal.pig.Pig;
-import net.minecraft.world.entity.animal.polarbear.PolarBear;
-import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.PolarBear;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
@@ -77,8 +78,8 @@ public final class Wildlife {
 	public record Species(String id, String name, String base, float scale, float health, String model, String antlers, List<String> show,
 			EntityType<? extends Mob> type) {
 		/** Its coat's texture: {@code textures/entity/fauna/<id>.png}, its young's {@code <id>_baby.png}. */
-		public Identifier texture(boolean baby) {
-			return Identifier.fromNamespaceAndPath("terraintool", "textures/entity/fauna/" + id + (baby ? "_baby" : "") + ".png");
+		public ResourceLocation texture(boolean baby) {
+			return ResourceLocation.fromNamespaceAndPath("terraintool", "textures/entity/fauna/" + id + (baby ? "_baby" : "") + ".png");
 		}
 	}
 
@@ -144,14 +145,14 @@ public final class Wildlife {
 			}
 			boolean water = a.get("category").getAsString().equals("water_creature");
 			boolean nearWater = base.equals("crocodilian") || base.equals("pinniped") || base.equals("wader") || base.equals("beaver");
-			ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath("terraintool", id));
+			ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("terraintool", id));
 			EntityType<? extends Mob> type = switch (base) {
 				case "polar_bear" -> build(key, WildBear::new, 1.4f, 1.4f, scale, () -> PolarBear.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "pig" -> build(key, WildPig::new, 0.9f, 0.9f, scale, () -> Pig.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "ocelot" -> build(key, WildCat::new, 0.6f, 0.7f, scale, () -> Ocelot.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "wolf" -> build(key, WildDog::new, 0.6f, 0.85f, scale, () -> Wolf.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "goat" -> build(key, WildGoat::new, 0.9f, 1.3f, scale, () -> Goat.createAttributes().add(Attributes.MAX_HEALTH, health));
-				case "cow" -> build(key, WildCattle::new, 0.9f, 1.4f, scale, () -> AbstractCow.createAttributes().add(Attributes.MAX_HEALTH, health));
+				case "cow" -> build(key, WildCattle::new, 0.9f, 1.4f, scale, () -> Cow.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "chicken" -> build(key, WildFowl::new, 0.4f, 0.7f, scale, () -> Chicken.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "deer" -> build(key, Deer::new, 0.9f, 1.6f, scale, () -> Deer.createAttributes().add(Attributes.MAX_HEALTH, health));
 				case "crocodilian" -> plan(key, base, 1.0f, 0.55f, scale, health, water, nearWater);
@@ -171,17 +172,18 @@ public final class Wildlife {
 			if (type == null) {
 				continue;
 			}
-			Registry.register(BuiltInRegistries.ENTITY_TYPE, key, type);
 			SPECIES.put(id, new Species(id, a.get("name").getAsString(), base, scale, health, model, antlers, List.copyOf(show), type));
 			// Its sounds (assets' sounds.json: its body's calls at its own pitch) and its spawn egg.
 			SoundEvent[] voice = new SoundEvent[3];
 			for (int k = 0; k < 3; k++) {
-				Identifier sid = Identifier.fromNamespaceAndPath("terraintool", "entity." + id + "." + VOICE[k]);
+				ResourceLocation sid = ResourceLocation.fromNamespaceAndPath("terraintool", "entity." + id + "." + VOICE[k]);
 				voice[k] = Registry.register(BuiltInRegistries.SOUND_EVENT, sid, SoundEvent.createVariableRangeEvent(sid));
 			}
 			VOICES.put(type, voice);
-			ResourceKey<Item> egg = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("terraintool", id + "_spawn_egg"));
-			EGGS.add(Registry.register(BuiltInRegistries.ITEM, egg, new SpawnEggItem(new Item.Properties().spawnEgg(type).setId(egg))));
+			// White on white: 1.21.1 tints an egg's two layers by its colours, and the mod's eggs
+			// have textures of their own (textures/item/<id>_spawn_egg.png), drawn as they are.
+			ResourceLocation egg = ResourceLocation.fromNamespaceAndPath("terraintool", id + "_spawn_egg");
+			EGGS.add(Registry.register(BuiltInRegistries.ITEM, egg, new SpawnEggItem(type, 0xFFFFFF, 0xFFFFFF, new Item.Properties())));
 		}
 	}
 
@@ -196,37 +198,42 @@ public final class Wildlife {
 	}
 
 	/**
+	 * An animal on a vanilla mob's body, registered; its attributes and where it spawns go to the
+	 * loader ({@link Platform}), which registers them at its time.
+	 */
+	/**
 	 * An animal on a vanilla mob's body, or a deer: a land creature whose box is the body's
 	 * ({@code w} wide, {@code h} high, in blocks) times the species' {@code scale}, spawning on firm
 	 * ground in daylight.
 	 */
 	private static <T extends Mob> EntityType<T> build(ResourceKey<EntityType<?>> key, EntityType.EntityFactory<T> factory, float w, float h, float scale,
 			Supplier<AttributeSupplier.Builder> attributes) {
-		EntityType<T> type = EntityType.Builder.of(factory, MobCategory.CREATURE)
+		EntityType<T> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.of(factory, MobCategory.CREATURE)
 				.sized(w * scale, h * scale)
 				.clientTrackingRange(10)
-				.build(key);
-		dev.terraintool.platform.Platform.get().attributes(type, attributes);
-		dev.terraintool.platform.Platform.get().spawnPlacement(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Wildlife::checkSpawn);
+				.build(key.location().toString()));
+		Platform.get().attributes(type, attributes);
+		Platform.get().spawnPlacement(type, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Wildlife::checkSpawn);
 		return type;
 	}
 
-	/** An animal on a body plan of its own: on the land (near water, if it lives by it) or in the water. */
+	/** An animal on a body plan of its own: on the land (near water, if it lives by it) or in the water. Registered as {@link #build}. */
 	private static EntityType<PlanAnimal> plan(ResourceKey<EntityType<?>> key, String base, float w, float h, float scale, float health, boolean water,
 			boolean nearWater) {
-		EntityType<PlanAnimal> type = EntityType.Builder.of(PlanAnimal::new, water ? MobCategory.WATER_CREATURE : MobCategory.CREATURE)
-				.sized(w * scale, h * scale)
-				.clientTrackingRange(10)
-				.build(key);
-		dev.terraintool.platform.Platform.get().attributes(type, () -> PlanAnimal.createAttributes(base, health));
-		dev.terraintool.platform.Platform.get().spawnPlacement(type, water ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
+		EntityType<PlanAnimal> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
+				EntityType.Builder.of(PlanAnimal::new, water ? MobCategory.WATER_CREATURE : MobCategory.CREATURE)
+						.sized(w * scale, h * scale)
+						.clientTrackingRange(10)
+						.build(key.location().toString()));
+		Platform.get().attributes(type, () -> PlanAnimal.createAttributes(base, health));
+		Platform.get().spawnPlacement(type, water ? SpawnPlacementTypes.IN_WATER : SpawnPlacementTypes.ON_GROUND,
 				water ? Heightmap.Types.OCEAN_FLOOR : Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 				water ? Wildlife::checkWaterSpawn : nearWater ? Wildlife::checkShoreSpawn : Wildlife::checkSpawn);
 		return type;
 	}
 
 	/** In water with water under it too: two blocks of it at the least. */
-	public static <T extends Mob> boolean checkWaterSpawn(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+	public static <T extends Mob> boolean checkWaterSpawn(EntityType<T> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
 		return level.getFluidState(pos).is(FluidTags.WATER) && level.getFluidState(pos.below()).is(FluidTags.WATER);
 	}
 
@@ -234,7 +241,7 @@ public final class Wildlife {
 	 * Firm ground in daylight, with water within six blocks: while the world generates, within its
 	 * own chunk (a generating chunk's neighbours aren't to be read).
 	 */
-	public static <T extends Mob> boolean checkShoreSpawn(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+	public static <T extends Mob> boolean checkShoreSpawn(EntityType<T> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
 		if (!checkSpawn(type, level, reason, pos, random)) {
 			return false;
 		}
@@ -255,7 +262,7 @@ public final class Wildlife {
 	}
 
 	/** Any firm ground under it (not leaves, water or air) in daylight. */
-	public static <T extends Mob> boolean checkSpawn(EntityType<T> type, ServerLevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+	public static <T extends Mob> boolean checkSpawn(EntityType<T> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
 		BlockState below = level.getBlockState(pos.below());
 		return !below.isAir() && below.getFluidState().isEmpty() && !below.is(BlockTags.LEAVES) && level.getRawBrightness(pos, 0) > 8;
 	}
@@ -263,7 +270,7 @@ public final class Wildlife {
 	/** A young one of the parent's own kind. */
 	@SuppressWarnings("unchecked")
 	static <T extends AgeableMob> T offspring(AgeableMob parent, ServerLevel level) {
-		return (T) parent.getType().create(level, EntitySpawnReason.BREEDING);
+		return (T) parent.getType().create(level);
 	}
 
 	/** The catalogue's entries, read from the jar; none if the file isn't in it. */

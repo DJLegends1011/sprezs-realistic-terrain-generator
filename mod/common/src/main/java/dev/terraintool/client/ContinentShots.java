@@ -15,7 +15,7 @@ import javax.imageio.ImageIO;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,25 +37,25 @@ final class ContinentShots {
 	});
 
 	/** A picture read, and its small copy; both null if it couldn't be read. */
-	private record Decoded(Identifier source, NativeImage full, NativeImage thumb) {
+	private record Decoded(ResourceLocation source, NativeImage full, NativeImage thumb) {
 	}
 
 	/** Pictures read and waiting to be made textures ({@link #pump}). */
 	private static final ConcurrentLinkedQueue<Decoded> READY = new ConcurrentLinkedQueue<>();
 	/** By picture: its texture and its small copy's (render thread only); nulls if it couldn't be read. */
-	private static final Map<Identifier, Identifier[]> LOADED = new HashMap<>();
+	private static final Map<ResourceLocation, ResourceLocation[]> LOADED = new HashMap<>();
 	/** Pictures asked for since the last release, so none is read twice (render thread only). */
-	private static final Set<Identifier> PENDING = new HashSet<>();
+	private static final Set<ResourceLocation> PENDING = new HashSet<>();
 	/** How many pictures have been made textures so far: it numbers their textures' names. */
 	private static int made;
 
 	private ContinentShots() {}
 
 	/** A continent's pictures there are: {@code continents/<slug>_1.jpg} on, in order. */
-	static java.util.List<Identifier> of(Minecraft mc, String slug, int most) {
-		java.util.List<Identifier> list = new java.util.ArrayList<>();
+	static java.util.List<ResourceLocation> of(Minecraft mc, String slug, int most) {
+		java.util.List<ResourceLocation> list = new java.util.ArrayList<>();
 		for (int k = 1; k <= most; k++) {
-			Identifier id = Identifier.fromNamespaceAndPath("terraintool", "continents/" + slug + "_" + k + ".jpg");
+			ResourceLocation id = ResourceLocation.fromNamespaceAndPath("terraintool", "continents/" + slug + "_" + k + ".jpg");
 			if (mc.getResourceManager().getResource(id).isEmpty()) {
 				break;
 			}
@@ -65,9 +65,9 @@ final class ContinentShots {
 	}
 
 	/** The texture of a picture (or of its small copy), or null while it is being read. */
-	static Identifier texture(Minecraft mc, Identifier source, boolean small) {
+	static ResourceLocation texture(Minecraft mc, ResourceLocation source, boolean small) {
 		pump(mc);
-		Identifier[] t = LOADED.get(source);
+		ResourceLocation[] t = LOADED.get(source);
 		if (t != null) {
 			return t[small ? 1 : 0];
 		}
@@ -78,7 +78,7 @@ final class ContinentShots {
 	}
 
 	/** Reads a picture and makes its small copy (on the decoder's thread); neither if it can't be read. */
-	private static Decoded decode(Minecraft mc, Identifier source) {
+	private static Decoded decode(Minecraft mc, ResourceLocation source) {
 		try (InputStream in = mc.getResourceManager().getResource(source).orElseThrow().open()) {
 			BufferedImage img = ImageIO.read(in);
 			int w = img.getWidth(), h = img.getHeight();
@@ -86,7 +86,7 @@ final class ContinentShots {
 			NativeImage full = new NativeImage(w, h, false);
 			for (int y = 0; y < h; y++) {
 				for (int x = 0; x < w; x++) {
-					full.setPixel(x, y, 0xFF000000 | argb[y * w + x]);
+					full.setPixelRGBA(x, y, abgr(0xFF000000 | argb[y * w + x]));
 				}
 			}
 			return new Decoded(source, full, shrink(argb, w, h));
@@ -114,10 +114,15 @@ final class ContinentShots {
 						n++;
 					}
 				}
-				out.setPixel(tx, ty, 0xFF000000 | (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n));
+				out.setPixelRGBA(tx, ty, 0xFF000000 | (int) (b / n) << 16 | (int) (g / n) << 8 | (int) (r / n));
 			}
 		}
 		return out;
+	}
+
+	/** A colour as NativeImage takes it (ABGR) from ARGB. */
+	static int abgr(int argb) {
+		return argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF;
 	}
 
 	/** Pictures read since last time become textures (on the render thread). */
@@ -125,16 +130,15 @@ final class ContinentShots {
 		Decoded d;
 		while ((d = READY.poll()) != null) {
 			if (d.full() == null) {
-				LOADED.put(d.source(), new Identifier[2]);
+				LOADED.put(d.source(), new ResourceLocation[2]);
 				continue;
 			}
-			Identifier full = Identifier.fromNamespaceAndPath("terraintool", "continent_picture_" + made);
-			Identifier thumb = Identifier.fromNamespaceAndPath("terraintool", "continent_picture_" + made + "_small");
+			ResourceLocation full = ResourceLocation.fromNamespaceAndPath("terraintool", "continent_picture_" + made);
+			ResourceLocation thumb = ResourceLocation.fromNamespaceAndPath("terraintool", "continent_picture_" + made + "_small");
 			made++;
-			String name = d.source().getPath();
-			mc.getTextureManager().register(full, new DynamicTexture(() -> name, d.full()));
-			mc.getTextureManager().register(thumb, new DynamicTexture(() -> name + " (small)", d.thumb()));
-			LOADED.put(d.source(), new Identifier[] { full, thumb });
+			mc.getTextureManager().register(full, new DynamicTexture(d.full()));
+			mc.getTextureManager().register(thumb, new DynamicTexture(d.thumb()));
+			LOADED.put(d.source(), new ResourceLocation[] { full, thumb });
 		}
 	}
 
@@ -145,8 +149,8 @@ final class ContinentShots {
 	 */
 	static void releaseAll(Minecraft mc) {
 		pump(mc);
-		for (Identifier[] t : LOADED.values()) {
-			for (Identifier id : t) {
+		for (ResourceLocation[] t : LOADED.values()) {
+			for (ResourceLocation id : t) {
 				if (id != null) {
 					mc.getTextureManager().release(id);
 				}

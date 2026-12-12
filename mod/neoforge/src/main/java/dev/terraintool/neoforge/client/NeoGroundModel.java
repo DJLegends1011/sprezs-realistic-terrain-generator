@@ -1,202 +1,190 @@
 package dev.terraintool.neoforge.client;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
 import dev.terraintool.client.GroundQuads;
-import net.minecraft.client.model.geom.builders.UVPair;
-import net.minecraft.client.renderer.block.BlockAndTintGetter;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
-import net.minecraft.client.resources.model.sprite.Material;
+import dev.terraintool.client.RenderLayers;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockModelShaper;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.TriState;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.DelegateBlockStateModel;
-import net.neoforged.neoforge.client.model.quad.BakedNormals;
-import org.joml.Vector3f;
-import org.joml.Vector3fc;
+import net.neoforged.neoforge.client.ChunkRenderTypeSet;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
  * A block's model reshaped to the smooth ground on NeoForge: what to do is {@link GroundQuads}';
- * here the model's parts are gathered for the block where it stands and each of their quads is
- * baked again reshaped. A side that no longer meets its neighbour goes to the quads drawn always.
+ * the neighbourhood is read when the section is built ({@link #getModelData}) and the quads are
+ * copies of the model's, changed. The sides of a smooth layer and the floor of a footed block no
+ * longer meet their neighbour, so they are drawn without culling (in the list of quads with no
+ * side), as Fabric's renderer does when their cull face is cleared.
  */
-final class NeoGroundModel extends DelegateBlockStateModel {
-	/** The quads' cull faces, and none. */
-	private static final Direction[] SIDES = { null, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST };
+final class NeoGroundModel extends BakedModelWrapper<BakedModel> {
+	private static final ModelProperty<Object> SHAPE = new ModelProperty<>();
+	/** Floats a vertex takes in a baked quad (vanilla's block format), and where its position and texture coordinates are. */
+	private static final int STRIDE = 8, UV = 4;
 	/** How its block is reshaped (never null: a model that isn't reshaped isn't wrapped). */
 	private final GroundQuads.Kind kind;
+	/** The layer the block is drawn in (null: as the model says), from its textures (client/RenderLayers). */
+	private final ChunkRenderTypeSet layers;
 
-	private NeoGroundModel(BlockStateModel model, GroundQuads.Kind kind) {
+	private NeoGroundModel(BakedModel model, GroundQuads.Kind kind, ChunkRenderTypeSet layers) {
 		super(model);
 		this.kind = kind;
-	}
-
-	/** The model as the smooth ground draws it, or as it is if its block state isn't reshaped. */
-	static BlockStateModel wrap(BlockState state, BlockStateModel model) {
-		GroundQuads.Kind kind = GroundQuads.kind(state);
-		return kind == null ? model : new NeoGroundModel(model, kind);
-	}
-
-	@Override
-	public void collectParts(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random, List<BlockStateModelPart> parts) {
-		Object shape = GroundQuads.shape(kind, level, pos, state);
-		if (shape == null) {
-			delegate.collectParts(level, pos, state, random, parts);
-			return;
-		}
-		List<BlockStateModelPart> own = new ArrayList<>();
-		delegate.collectParts(level, pos, state, random, own);
-		for (BlockStateModelPart part : own) {
-			parts.add(reshaped(part, shape));
-		}
-	}
-
-	/** Reshaped geometry depends on the neighbourhood, so it mustn't be shared through a cache key. */
-	@Override
-	public Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
-		return kind == GroundQuads.Kind.SMOOTH || GroundQuads.shape(kind, level, pos, state) != null ? null
-				: delegate.createGeometryKey(level, pos, state, random);
+		this.layers = layers;
 	}
 
 	/**
-	 * The part with each quad reshaped by the shape ({@link GroundQuads#shape}'s): a quad that
-	 * {@link GroundQuads#apply} drops is left out, one left with a cull face is kept under that face,
-	 * and the rest are drawn always.
+	 * Wraps the models of every block state the smooth ground reshapes, and of the mod's blocks drawn
+	 * cut out (NeoForge takes a block's layer from its model).
 	 */
-	private BlockStateModelPart reshaped(BlockStateModelPart part, Object shape) {
-		List<BakedQuad> always = new ArrayList<>();
-		Map<Direction, List<BakedQuad>> culled = new EnumMap<>(Direction.class);
-		for (Direction side : SIDES) {
-			for (BakedQuad q : part.getQuads(side)) {
-				// A smooth layer's sides are culled by the reshaped ground, not by the neighbour.
-				Quad m = new Quad(q, GroundQuads.keepsCulling(kind, side) ? side : null);
-				if (GroundQuads.apply(kind, shape, m)) {
-					(m.cull == null ? always : culled.computeIfAbsent(m.cull, d -> new ArrayList<>())).add(m.bake());
+	static void wrapAll(Map<ModelResourceLocation, BakedModel> models) {
+		for (Block block : BuiltInRegistries.BLOCK) {
+			RenderType layer = RenderLayers.layer(block, s -> models.get(BlockModelShaper.stateToModelLocation(s)));
+			ChunkRenderTypeSet layers = layer == null ? null : ChunkRenderTypeSet.of(layer);
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+				GroundQuads.Kind kind = GroundQuads.kind(state);
+				if (kind != null || layers != null) {
+					models.computeIfPresent(BlockModelShaper.stateToModelLocation(state), (k, m) -> new NeoGroundModel(m, kind, layers));
 				}
 			}
 		}
-		return new Part(part, always, culled);
 	}
 
-	/** A model part with its quads reshaped. */
-	private record Part(BlockStateModelPart of, List<BakedQuad> always, Map<Direction, List<BakedQuad>> culled) implements BlockStateModelPart {
-		@Override
-		public List<BakedQuad> getQuads(Direction side) {
-			return side == null ? always : culled.getOrDefault(side, List.of());
-		}
-
-		@Override
-		@Deprecated
-		public boolean useAmbientOcclusion() {
-			return of.useAmbientOcclusion();
-		}
-
-		@Override
-		public TriState ambientOcclusion() {
-			return of.ambientOcclusion();
-		}
-
-		@Override
-		public Material.Baked particleMaterial() {
-			return of.particleMaterial();
-		}
-
-		@Override
-		public int materialFlags() {
-			return of.materialFlags();
-		}
+	@Override
+	public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data) {
+		return layers != null ? layers : super.getRenderTypes(state, random, data);
 	}
 
-	/** A baked quad as GroundQuads reads and changes it, baked again after. */
+	@Override
+	public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+		data = super.getModelData(level, pos, state, data);
+		if (kind == null) {
+			return data;
+		}
+		Object shape = GroundQuads.shape(kind, level, pos, state);
+		return shape == null ? data : data.derive().with(SHAPE, shape).build();
+	}
+
+	@Override
+	public List<BakedQuad> getQuads(BlockState state, Direction side, RandomSource random, ModelData data, RenderType renderType) {
+		Object shape = kind == null ? null : data.get(SHAPE);
+		if (shape == null) {
+			return super.getQuads(state, side, random, data, renderType);
+		}
+		if (side != null) {
+			// What leaves its side's list is drawn with the unculled ones instead.
+			if (!kept(side)) {
+				return List.of();
+			}
+			return reshape(super.getQuads(state, side, random, data, renderType), side, shape, true);
+		}
+		List<BakedQuad> out = reshape(super.getQuads(state, null, random, data, renderType), null, shape, false);
+		for (Direction d : Direction.values()) {
+			if (!kept(d)) {
+				out.addAll(reshape(super.getQuads(state, d, random, data, renderType), d, shape, false));
+			}
+		}
+		return out;
+	}
+
+	/** Whether a side's quads stay culled by that side: up and down for a smooth layer, all but the floor for a footed block. */
+	private boolean kept(Direction side) {
+		return switch (kind) {
+			case SMOOTH -> side.getAxis() == Direction.Axis.Y;
+			case FOOTED -> side != Direction.DOWN;
+			case GROUNDED -> true;
+		};
+	}
+
+	/**
+	 * The quads changed: those left out dropped; with {@code culled}, the ones still culled by their
+	 * side, else the ones no longer culled (whose cull face GroundQuads cleared, or which had none).
+	 */
+	private List<BakedQuad> reshape(List<BakedQuad> quads, Direction side, Object shape, boolean culled) {
+		List<BakedQuad> out = new ArrayList<>(quads.size());
+		for (BakedQuad q : quads) {
+			Quad v = new Quad(q.getVertices().clone(), q.getDirection(), side);
+			if (GroundQuads.apply(kind, shape, v) && (v.cull != null) == culled) {
+				out.add(new BakedQuad(v.vertices, q.getTintIndex(), q.getDirection(), q.getSprite(), q.isShade(), q.hasAmbientOcclusion()));
+			}
+		}
+		return out;
+	}
+
+	/** A copy of a baked quad's vertices as GroundQuads reads and changes them. */
 	private static final class Quad implements GroundQuads.Quad {
-		/** The quad as the model baked it. */
-		final BakedQuad q;
-		/** Its four vertices as they are now: positions within the block, texture coordinates. */
-		final float[] x = new float[4], y = new float[4], z = new float[4], u = new float[4], v = new float[4];
+		final int[] vertices;
+		final Direction face;
 		/** The face whose neighbour hides it, or null if it is drawn always. */
 		Direction cull;
-		/** Whether any vertex was changed (else the baked quad serves as it is). */
-		boolean moved;
 
-		/** Reads the baked quad's vertices; {@code cull} is its cull face to begin with, or null. */
-		Quad(BakedQuad q, Direction cull) {
-			this.q = q;
+		Quad(int[] vertices, Direction face, Direction cull) {
+			this.vertices = vertices;
+			this.face = face;
 			this.cull = cull;
-			for (int i = 0; i < 4; i++) {
-				Vector3fc p = q.position(i);
-				x[i] = p.x();
-				y[i] = p.y();
-				z[i] = p.z();
-				long uv = q.packedUV(i);
-				u[i] = UVPair.unpackU(uv);
-				v[i] = UVPair.unpackV(uv);
-			}
 		}
 
-		/**
-		 * The quad with its vertices as they are now: the baked one itself if nothing changed, else a
-		 * new one with the same face, material and colours and no normals of its own (the game takes
-		 * them from its face).
-		 */
-		BakedQuad bake() {
-			if (!moved) {
-				return q;
-			}
-			return new BakedQuad(new Vector3f(x[0], y[0], z[0]), new Vector3f(x[1], y[1], z[1]), new Vector3f(x[2], y[2], z[2]),
-					new Vector3f(x[3], y[3], z[3]), UVPair.pack(u[0], v[0]), UVPair.pack(u[1], v[1]), UVPair.pack(u[2], v[2]),
-					UVPair.pack(u[3], v[3]), q.direction(), q.materialInfo(), BakedNormals.UNSPECIFIED, q.bakedColors());
+		private float get(int i, int k) {
+			return Float.intBitsToFloat(vertices[i * STRIDE + k]);
+		}
+
+		private void set(int i, int k, float f) {
+			vertices[i * STRIDE + k] = Float.floatToRawIntBits(f);
 		}
 
 		@Override
 		public Direction face() {
-			return q.direction();
+			return face;
 		}
 
 		@Override
 		public float x(int i) {
-			return x[i];
+			return get(i, 0);
 		}
 
 		@Override
 		public float y(int i) {
-			return y[i];
+			return get(i, 1);
 		}
 
 		@Override
 		public float z(int i) {
-			return z[i];
+			return get(i, 2);
 		}
 
 		@Override
 		public float u(int i) {
-			return u[i];
+			return get(i, UV);
 		}
 
 		@Override
 		public float v(int i) {
-			return v[i];
+			return get(i, UV + 1);
 		}
 
 		@Override
 		public void pos(int i, float x, float y, float z) {
-			this.x[i] = x;
-			this.y[i] = y;
-			this.z[i] = z;
-			moved = true;
+			set(i, 0, x);
+			set(i, 1, y);
+			set(i, 2, z);
 		}
 
 		@Override
 		public void uv(int i, float u, float v) {
-			this.u[i] = u;
-			this.v[i] = v;
-			moved = true;
+			set(i, UV, u);
+			set(i, UV + 1, v);
 		}
 
 		@Override

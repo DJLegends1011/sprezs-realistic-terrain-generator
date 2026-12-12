@@ -35,7 +35,7 @@ abstract class SnowLayerBlockMixin extends Block {
 
 	/** Snow hides only the face beneath it, as a smooth layer does. */
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
 		return LayerBlock.FLOOR;
 	}
 

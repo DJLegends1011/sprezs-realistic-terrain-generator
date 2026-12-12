@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
@@ -57,7 +57,7 @@ public class ContinentsBiomeSource extends BiomeSource {
 			try {
 				Native lib = Native.get();
 				for (int i = 0; i < lib.biomeCount(); i++) {
-					ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, Identifier.parse(lib.biomeName(i)));
+					ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(lib.biomeName(i)));
 					h.add(getter.get(key).<Holder<Biome>>map(r -> r).orElse(fallback));
 				}
 			} catch (RuntimeException e) {
@@ -111,15 +111,13 @@ public class ContinentsBiomeSource extends BiomeSource {
 	 * plains before one is. Chunks get theirs from {@link ContinentsChunkGenerator#createBiomes}.
 	 */
 	@Override
-	public BiomeResolver createResolver(Climate.Sampler sampler) {
-		return (qx, qy, qz) -> {
-			TerrainWorld w = TerrainWorld.current();
-			if (w == null) {
-				return fallback;
-			}
-			byte[] b = LAST.get().biomes(w, qx >> 2, qz >> 2);
-			int layers = b.length / 16;
-			return holder(b[Math.clamp(qy - (w.minY >> 2), 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]);
-		};
+	public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
+		TerrainWorld w = TerrainWorld.current();
+		if (w == null) {
+			return fallback;
+		}
+		byte[] b = LAST.get().biomes(w, qx >> 2, qz >> 2);
+		int layers = b.length / 16;
+		return holder(b[Math.clamp(qy - (w.minY >> 2), 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]);
 	}
 }

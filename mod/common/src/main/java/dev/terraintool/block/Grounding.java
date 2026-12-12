@@ -14,12 +14,12 @@ import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
-import net.minecraft.world.level.block.VegetationBlock;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -43,12 +43,12 @@ public final class Grounding {
 	 */
 	public static boolean rests(BlockState state) {
 		Block b = state.getBlock();
-		return b instanceof VegetationBlock || b instanceof FallenLogBlock || b instanceof SugarCaneBlock || b instanceof CactusBlock
+		return b instanceof BushBlock || b instanceof FallenLogBlock || b instanceof SugarCaneBlock || b instanceof CactusBlock
 				|| b instanceof BambooSaplingBlock || b instanceof BambooStalkBlock || b instanceof CarpetBlock
 				|| (b instanceof BaseTorchBlock && !(b instanceof WallTorchBlock) && !(b instanceof RedstoneWallTorchBlock))
 				|| (b instanceof LanternBlock && !state.getValue(LanternBlock.HANGING))
 				|| b instanceof AbstractCandleBlock || b instanceof StandingSignBlock || b instanceof BannerBlock
-				|| b instanceof SkullBlock || b instanceof RedstoneWireBlock || b instanceof BasePressurePlateBlock
+				|| b instanceof SkullBlock || b instanceof RedStoneWireBlock || b instanceof BasePressurePlateBlock
 				|| b instanceof FlowerPotBlock;
 	}
 

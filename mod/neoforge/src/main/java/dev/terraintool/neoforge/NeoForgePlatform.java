@@ -15,6 +15,7 @@ import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FireBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.fml.ModList;
@@ -67,7 +68,7 @@ final class NeoForgePlatform extends Platform {
 	@Override
 	public void flammable(Block block, int igniteOdds, int burnOdds) {
 		// Fire's table is filled after the blocks are registered (common setup).
-		flammables.add(() -> ((dev.terraintool.neoforge.mixin.FireBlockInvoker) Blocks.FIRE).terraintool$setFlammable(block, igniteOdds, burnOdds));
+		flammables.add(() -> ((FireBlock) Blocks.FIRE).setFlammable(block, igniteOdds, burnOdds));
 	}
 
 	@Override

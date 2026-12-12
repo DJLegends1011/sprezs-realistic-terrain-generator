@@ -2,76 +2,96 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
       "entries": [
         {
           "type": "minecraft:alternatives",
           "children": [
             {
               "type": "minecraft:item",
-              "condition": "minecraft:tool/can_silk_touch",
-              "name": "terraintool:mangrove_branch"
+              "name": "terraintool:mangrove_branch",
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "predicates": {
+                      "minecraft:enchantments": [
+                        {
+                          "enchantments": "minecraft:silk_touch",
+                          "levels": {
+                            "min": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "1"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:stick",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "1"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
                     "p": 0.125
                   }
                 }
-              ],
-              "name": "minecraft:stick"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "2"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:stick",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "2"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
                     "p": 0.5
                   }
                 }
-              ],
-              "name": "minecraft:stick"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "3"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:stick",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "3"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": 1
                 },
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
@@ -79,57 +99,69 @@
                   },
                   "add": true
                 }
-              ],
-              "name": "minecraft:stick"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "4"
+              "name": "minecraft:mangrove_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "4"
+                  }
                 }
-              },
-              "name": "minecraft:mangrove_log"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "5"
+              "name": "minecraft:mangrove_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "5"
+                  }
                 }
-              },
-              "name": "minecraft:mangrove_log"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "6"
+              "name": "minecraft:mangrove_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "6"
+                  }
                 }
-              },
-              "name": "minecraft:mangrove_log"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:mangrove_branch",
-                "state": {
-                  "thickness": "7"
+              "name": "minecraft:mangrove_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:mangrove_branch",
+                  "properties": {
+                    "thickness": "7"
+                  }
                 }
-              },
-              "name": "minecraft:mangrove_log"
+              ]
             }
           ]
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "terraintool:blocks/mangrove_branch"

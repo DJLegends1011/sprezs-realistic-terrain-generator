@@ -1,8 +1,9 @@
-// Sprez's Far View, against vanilla Minecraft: everything but the loaders' entry points and hooks
-// (FarPlatform and FarEvents say what they provide). The loaders' projects, fabric/ and neoforge/,
-// compile these sources and resources into their own jars (build/libs/sprezfarview-<version>+<minecraft>-<loader>.jar):
-// `gradlew :farview-fabric:build :farview-neoforge:build` in mod/. Subprojects of SRTG's build
-// (mod/settings.gradle), and a mod of their own.
+// Sprez's Far View for Minecraft 1.21.1, against vanilla Minecraft (Mojang's names): everything but
+// the loaders' entry points and hooks (FarPlatform and FarEvents say what they provide). The loaders'
+// projects, fabric/ and neoforge/, compile these sources and resources into their own jars
+// (build/libs/sprezfarview-<version>+1.21.1-<loader>.jar): `gradlew :farview-fabric:build
+// :farview-neoforge:build` in mod/. Subprojects of SRTG's build (mod/settings.gradle), and a mod of
+// their own.
 plugins {
 	id 'java'
 	id 'net.neoforged.moddev'
@@ -26,6 +27,10 @@ repositories {
 		url = 'https://repo.spongepowered.org/repository/maven-public'
 		content { includeGroupAndSubgroups 'org.spongepowered' }
 	}
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
 }
 
 // The development harness (src/dev: FarDev), which the loaders' dev clients run and no jar holds.
@@ -38,12 +43,8 @@ sourceSets {
 	}
 }
 
-// The far view's code for Iris 1.12 (src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, 'src/iris12/java')
-
 neoForge {
 	neoFormVersion = rootProject.neo_form_version
-	accessTransformers.from('accesstransformer.cfg')
 	// The tests see Minecraft and its libraries as the far view's own classes do.
 	addModdingDependenciesTo(sourceSets.test)
 }
@@ -53,17 +54,23 @@ tasks.named('check') {
 	dependsOn tasks.named('devClasses')
 }
 
+// Sodium's NeoForge jar holds its classes in a jar of its own (jar-in-jar): compiled against that one.
+configurations {
+	sodiumNeoForge
+}
+
 dependencies {
-	compileOnly 'org.spongepowered:mixin:0.8.7'
+	sodiumNeoForge 'maven.modrinth:sodium:mc1.21.1-0.8.14-beta.3-neoforge'
+	compileOnly 'org.spongepowered:mixin:0.8.5'
 	// Mixin's opcodes (a field read's target).
-	compileOnly 'org.ow2.asm:asm:9.8'
+	compileOnly 'org.ow2.asm:asm:9.7'
 	// And its class nodes, which a mixin configuration's plugin is handed (DevMixins).
-	compileOnly 'org.ow2.asm:asm-tree:9.8'
+	compileOnly 'org.ow2.asm:asm-tree:9.7'
 	// Iris, to draw through a shader pack's far-terrain programs (IrisFar*, loaded only when it is
 	// installed), and Sodium's config API, for the settings page (FarSodiumOptions, called only by
-	// Sodium): their Fabric jars (their classes are the same on every loader).
-	compileOnly rootProject.compileMods.iris
-	compileOnly rootProject.compileMods.sodium
+	// Sodium): 1.21.1's NeoForge builds, from Modrinth (in Mojang's names, as this project; their classes are the same on both loaders).
+	compileOnly 'maven.modrinth:iris:1.8.14-beta.1+1.21.1-neoforge'
+	compileOnly files({ zipTree(configurations.sodiumNeoForge.singleFile).matching { include 'META-INF/jarjar/net.caffeinemc.sodium-neoforge-*-mod.jar' }.singleFile })
 
 	// The tests (src/test): JUnit, run by `gradlew test` in mod/.
 	testImplementation platform('org.junit:junit-bom:5.13.4')

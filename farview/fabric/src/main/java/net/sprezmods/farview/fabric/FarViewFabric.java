@@ -34,7 +34,7 @@ public final class FarViewFabric implements ModInitializer {
 
 	/** A message players send the server: registered, and each that comes passed on (FarPayloads.toServer). */
 	private static <T extends CustomPacketPayload> void toServer(FarPayloads.Kind<T> k) {
-		PayloadTypeRegistry.serverboundPlay().register(k.type(), k.codec());
+		PayloadTypeRegistry.playC2S().register(k.type(), k.codec());
 		ServerPlayNetworking.registerGlobalReceiver(k.type(), (p, c) -> FarPayloads.toServer(p, c.player()));
 	}
 
@@ -43,10 +43,7 @@ public final class FarViewFabric implements ModInitializer {
 	 * own limit (up to FarPayloads.LARGE bytes). The client's entry takes them as they come.
 	 */
 	private static <T extends CustomPacketPayload> void toClient(FarPayloads.Kind<T> k) {
-		if (k.large()) {
-			PayloadTypeRegistry.clientboundPlay().registerLarge(k.type(), k.codec(), FarPayloads.LARGE);
-		} else {
-			PayloadTypeRegistry.clientboundPlay().register(k.type(), k.codec());
-		}
+		// (Fabric's API for 1.21.1 doesn't split messages larger than the game takes: FarParts does.)
+		PayloadTypeRegistry.playS2C().register(k.type(), k.codec());
 	}
 }

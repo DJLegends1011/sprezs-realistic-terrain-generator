@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:birch_fallen_log"
+    {
+      "item": "terraintool:birch_fallen_log"
+    }
   ],
   "result": {
     "count": 2,

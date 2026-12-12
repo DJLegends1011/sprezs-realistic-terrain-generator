@@ -13,7 +13,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.block.Block;
 
 /**
- * What the mod needs from its loader (Fabric or NeoForge): each loader's entry point
+ * What the mod needs from its loader (Fabric or NeoForge on this branch): each loader's entry point
  * sets {@link #set} to its own before anything else runs, and fires {@link Events} and
  * {@link ClientEvents}. The rest of the mod (mod/common) never touches a loader's API.
  */

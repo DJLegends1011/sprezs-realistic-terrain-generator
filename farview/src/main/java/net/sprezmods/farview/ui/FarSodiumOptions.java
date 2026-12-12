@@ -6,7 +6,7 @@ import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.sprezmods.farview.FarSettings;
 
 /**
@@ -16,8 +16,8 @@ import net.sprezmods.farview.FarSettings;
  */
 public final class FarSodiumOptions implements ConfigEntryPoint {
 	/** An option's id: name in the far view's namespace. */
-	private static Identifier id(String name) {
-		return Identifier.fromNamespaceAndPath("sprezfarview", name);
+	private static ResourceLocation id(String name) {
+		return ResourceLocation.fromNamespaceAndPath("sprezfarview", name);
 	}
 
 	/** A preset's name as the Quality option shows it. */
@@ -41,7 +41,7 @@ public final class FarSodiumOptions implements ConfigEntryPoint {
 	public void registerConfigLate(ConfigBuilder b) {
 		FarSettings s = FarSettings.get();
 		StorageEventHandler keep = s::save;
-		Identifier enabled = id("enabled"), preset = id("preset");
+		ResourceLocation enabled = id("enabled"), preset = id("preset");
 		OptionGroupBuilder main = b.createOptionGroup().setName(Component.literal("Far view"));
 		main.addOption(b.createBooleanOption(enabled).setName(Component.literal("Far View"))
 				.setTooltip(Component.literal("The land past your render distance, out to the horizon, drawn from the world's generator. Singleplayer worlds; off while Distant Horizons is installed."))

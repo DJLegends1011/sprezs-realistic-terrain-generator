@@ -23,7 +23,7 @@ import java.util.function.Function;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
@@ -475,18 +475,18 @@ public final class StreamClient {
 		/** The biome named name in the open level's registry; plains if it has none such. */
 		private static Biome lookUp(String name) {
 			var level = Minecraft.getInstance().level;
-			Identifier id = Identifier.tryParse(name);
+			ResourceLocation id = ResourceLocation.tryParse(name);
 			if (level == null || id == null) {
 				return fallback();
 			}
-			Biome b = level.registryAccess().lookupOrThrow(Registries.BIOME).getValue(id);
+			Biome b = level.registryAccess().registryOrThrow(Registries.BIOME).get(id);
 			return b != null ? b : fallback();
 		}
 
 		/** Plains, from the open level's registry (null with no level open). */
 		private static Biome fallback() {
 			var level = Minecraft.getInstance().level;
-			return level == null ? null : level.registryAccess().lookupOrThrow(Registries.BIOME).getValue(Biomes.PLAINS);
+			return level == null ? null : level.registryAccess().registryOrThrow(Registries.BIOME).get(Biomes.PLAINS);
 		}
 	}
 
@@ -523,7 +523,7 @@ public final class StreamClient {
 
 		@Override
 		public EditedColumns.Edit get(int cx, int cz) {
-			return edits.get(ChunkPos.pack(cx, cz));
+			return edits.get(ChunkPos.asLong(cx, cz));
 		}
 
 		@Override

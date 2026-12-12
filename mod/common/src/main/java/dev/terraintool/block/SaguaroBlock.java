@@ -3,15 +3,13 @@ package dev.terraintool.block;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
@@ -123,7 +121,7 @@ public class SaguaroBlock extends Block {
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
 		BlockState below = level.getBlockState(pos.below());
-		if (below.getBlock() instanceof SaguaroBlock || below.is(BlockTags.SUPPORTS_CACTUS) || below.is(BlockTags.SUPPORTS_DRY_VEGETATION)) {
+		if (below.getBlock() instanceof SaguaroBlock || PlantGround.cactus(below) || PlantGround.dry(below)) {
 			return true;
 		}
 		for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -139,13 +137,13 @@ public class SaguaroBlock extends Block {
 	 * A piece nothing holds up any more is broken a tick later ({@link #tick}).
 	 */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction direction,
-			BlockPos neighborPos, BlockState neighbor, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level, BlockPos pos,
+			BlockPos neighborPos) {
 		BlockState out = neighbor.getBlock() instanceof SaguaroBlock
 				? state.setValue(arm(direction), neighbor.getValue(arm(direction.getOpposite())))
 				: state.setValue(arm(direction), false);
 		if (!out.canSurvive(level, pos)) {
-			ticks.scheduleTick(pos, this, 1);
+			level.scheduleTick(pos, this, 1);
 		}
 		return out;
 	}
@@ -160,13 +158,13 @@ public class SaguaroBlock extends Block {
 
 	/** Pricks whatever is inside its block, with a cactus's damage. */
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean past) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 		entity.hurt(level.damageSources().cactus(), 1.0F);
 	}
 
 	/** Sky light passes down by the column: it doesn't shade what is under it. */
 	@Override
-	protected boolean propagatesSkylightDown(BlockState state) {
+	protected boolean propagatesSkylightDown(BlockState state, BlockGetter level, BlockPos pos) {
 		return true;
 	}
 

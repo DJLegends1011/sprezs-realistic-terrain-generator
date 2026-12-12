@@ -1,6 +1,6 @@
 {
   "parent": "terraintool:block/template_foliage_cube_a",
   "textures": {
-    "leaves": "minecraft:block/pale_oak_leaves"
+    "leaves": "minecraft:block/dark_oak_leaves"
   }
 }

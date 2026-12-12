@@ -2,7 +2,7 @@ package net.sprezmods.farview.fabric;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
@@ -25,8 +25,8 @@ public final class FarViewFabricClient implements ClientModInitializer {
 		ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> FarEvents.fire(FarEvents.SCREEN_OPENED, screen));
 		FarViewMod.initClient();
 		if (FarViewMod.keys()) {
-			KeyMappingHelper.registerKeyMapping(FarKeys.TUNE);
-			KeyMappingHelper.registerKeyMapping(FarKeys.FLIP);
+			KeyBindingHelper.registerKeyBinding(FarKeys.TUNE);
+			KeyBindingHelper.registerKeyBinding(FarKeys.FLIP);
 		}
 	}
 

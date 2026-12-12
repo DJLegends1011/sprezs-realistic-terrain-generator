@@ -164,11 +164,11 @@ public final class SmoothGround {
 		}
 		int k = 2;
 		BlockState s = view.getBlockState(m.set(x, y + k, z));
-		if (layer(s) || s.isSolidRender()) {
+		if (layer(s) || s.isSolidRender(view, m)) {
 			// Ground at or above two blocks up: climb to its top.
 			while (!layer(s)) {
 				BlockState up = view.getBlockState(m.set(x, y + k + 1, z));
-				if (!layer(up) && !up.isSolidRender()) {
+				if (!layer(up) && !up.isSolidRender(view, m)) {
 					set(p, i, k + 1, k + 1, false);
 					return;
 				}
@@ -187,7 +187,7 @@ public final class SmoothGround {
 				set(p, i, k + top(s), k, smooth(s));
 				return;
 			}
-			if (s.isSolidRender()) {
+			if (s.isSolidRender(view, m)) {
 				set(p, i, k + 1, k + 1, false);
 				return;
 			}

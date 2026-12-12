@@ -1,12 +1,9 @@
 package dev.terraintool.client.mixin;
 
-import java.util.Optional;
-
 import dev.terraintool.client.ClientWorldGuard;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.packs.repository.PackRepository;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,7 +24,7 @@ abstract class MinecraftWorldLoadMixin {
 	 */
 	@Inject(method = "doWorldLoad", at = @At("HEAD"), cancellable = true)
 	private void terraintool$noGenerator(LevelStorageSource.LevelStorageAccess access, PackRepository packs, WorldStem stem,
-			Optional<GameRules> rules, boolean newWorld, CallbackInfo ci) {
+			boolean newWorld, CallbackInfo ci) {
 		if (ClientWorldGuard.stopLoad(stem.registries().compositeAccess(), access.getLevelPath(LevelResource.ROOT))) {
 			stem.close();
 			access.safeClose();

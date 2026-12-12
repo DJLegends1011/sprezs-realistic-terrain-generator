@@ -2,6 +2,9 @@ package dev.terraintool.client.fauna;
 
 import java.util.List;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.terraintool.fauna.Deer;
 import net.minecraft.client.model.QuadrupedModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -10,7 +13,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * A deer: a long-legged body, its neck leaning forward up to a level head, and antlers of its
@@ -19,19 +22,20 @@ import net.minecraft.resources.Identifier;
  * short spikes. The texture's layout is fauna_textures.py's (64 × 64; the antlers all draw from
  * the bone-coloured block at 40, 12).
  */
-public class DeerModel extends QuadrupedModel<DeerRenderState> {
+public class DeerModel extends QuadrupedModel<Deer> {
 	/** Both antlers, one part on the skull: hidden on a deer that carries none, and on a fawn. */
 	private final ModelPart antlers;
 
 	/** {@code root}: a baked {@link #createLayer} of its kind's antlers. */
 	public DeerModel(ModelPart root) {
-		super(root);
+		// The baby head numbers go unused: a fawn is drawn whole (see renderToBuffer).
+		super(root, false, 0.0F, 0.0F, 2.0F, 2.0F, 24);
 		antlers = head.getChild("neck").getChild("skull").getChild("antlers");
 	}
 
 	/** Where the model with a kind's antlers is registered: {@code terraintool:deer_} and the kind. */
 	public static ModelLayerLocation layer(String kind) {
-		return new ModelLayerLocation(Identifier.fromNamespaceAndPath("terraintool", "deer_" + kind), "main");
+		return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("terraintool", "deer_" + kind), "main");
 	}
 
 	/** One side's antler boxes (x, y, z, w, h, d from the skull's top), mirrored for the other. */
@@ -92,8 +96,18 @@ public class DeerModel extends QuadrupedModel<DeerRenderState> {
 
 	/** Moves as any quadruped does; its antlers show only on a grown deer that carries them. */
 	@Override
-	public void setupAnim(DeerRenderState state) {
-		super.setupAnim(state);
-		antlers.visible = state.antlers && !state.isBaby;
+	public void setupAnim(Deer deer, float walk, float speed, float age, float yaw, float pitch) {
+		super.setupAnim(deer, walk, speed, age, yaw, pitch);
+		antlers.visible = deer.hasAntlers() && !deer.isBaby();
+	}
+
+	/**
+	 * Every part at its own size, a fawn's too: the renderer draws a fawn as the whole deer made
+	 * smaller, where the vanilla quadrupeds give a baby a big head on a small body.
+	 */
+	@Override
+	public void renderToBuffer(PoseStack pose, VertexConsumer buffer, int light, int overlay, int color) {
+		headParts().forEach(part -> part.render(pose, buffer, light, overlay, color));
+		bodyParts().forEach(part -> part.render(pose, buffer, light, overlay, color));
 	}
 }

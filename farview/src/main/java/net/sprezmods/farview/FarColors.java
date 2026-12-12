@@ -8,14 +8,11 @@ import java.util.Map;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.color.block.BlockTintSource;
-import net.minecraft.client.color.block.BlockTintSources;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
-import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.Direction;
-import net.minecraft.util.ARGB;
+import net.minecraft.util.FastColor.ARGB32;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
@@ -71,14 +68,16 @@ final class FarColors {
 		sideSprite = new int[states];
 		sideTinted = new boolean[states];
 		material = new byte[states];
-		grassDefault = BlockTintSources.grass().color(Blocks.SHORT_GRASS.defaultBlockState());
-		foliageDefault = BlockTintSources.foliage().color(Blocks.OAK_LEAVES.defaultBlockState());
-		waterDefault = BlockTintSources.water().color(Blocks.WATER.defaultBlockState());
+		// (The tints' colours with no level to ask: each kind's default.)
+		BlockColors colors = Minecraft.getInstance().getBlockColors();
+		grassDefault = colors.getColor(Blocks.SHORT_GRASS.defaultBlockState(), null, null, 0);
+		foliageDefault = colors.getColor(Blocks.OAK_LEAVES.defaultBlockState(), null, null, 0);
+		waterDefault = colors.getColor(Blocks.WATER.defaultBlockState(), null, null, 0);
 	}
 
 	/** The colour (RGB) of the generator's state s seen from afar at (x, z), in biome b. */
 	int color(FarSource w, int s, Biome b, double x, double z) {
-		return ARGB.multiply(0xFF000000 | baseOf(w, s), 0xFF000000 | tint(w, s, b, x, z)) & 0xFFFFFF;
+		return ARGB32.multiply(0xFF000000 | baseOf(w, s), 0xFF000000 | tint(w, s, b, x, z)) & 0xFFFFFF;
 	}
 
 	/** The tint (RGB) over state s's sprite at (x, z), in biome b: white for none. */
@@ -108,7 +107,7 @@ final class FarColors {
 	/** The same for water or ice (kept past the generator's states). */
 	int color(BlockState state, Biome b, double x, double z) {
 		int k = slot(state);
-		return ARGB.multiply(0xFF000000 | base.get(k), 0xFF000000 | tinted(k, b, x, z)) & 0xFFFFFF;
+		return ARGB32.multiply(0xFF000000 | base.get(k), 0xFF000000 | tinted(k, b, x, z)) & 0xFFFFFF;
 	}
 
 	/** The tint (RGB) over water's or ice's sprite at (x, z), in biome b. */
@@ -200,37 +199,30 @@ final class FarColors {
 			return;
 		}
 		Minecraft mc = Minecraft.getInstance();
-		BlockStateModel model = mc.getModelManager().getBlockStateModelSet().get(state);
-		List<BlockStateModelPart> parts = new ArrayList<>();
-		model.collectParts(RandomSource.create(42L), parts);
+		BakedModel model = mc.getModelManager().getBlockModelShaper().getBlockModel(state);
 		BakedQuad top = null;
-		for (BlockStateModelPart part : parts) {
-			for (BakedQuad q : part.getQuads(Direction.UP)) {
+		for (BakedQuad q : model.getQuads(state, Direction.UP, RandomSource.create(42L))) {
+			top = q;
+			break;
+		}
+		if (top == null) {
+			for (BakedQuad q : model.getQuads(state, null, RandomSource.create(42L))) {
 				top = q;
 				break;
 			}
-			if (top == null) {
-				for (BakedQuad q : part.getQuads(null)) {
-					top = q;
-					break;
-				}
-			}
-			if (top != null) {
-				break;
-			}
 		}
-		TextureAtlasSprite sprite = top != null ? top.materialInfo().sprite() : mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
+		TextureAtlasSprite sprite = top != null ? top.getSprite() : model.getParticleIcon();
 		int c = average(sprite, state);
 		Tint t = Tint.NONE;
-		int layer = top != null ? top.materialInfo().tintIndex() : -1;
+		int layer = top != null ? top.getTintIndex() : -1;
 		if (state.is(Blocks.WATER)) {
 			layer = 0;
 		}
 		if (layer >= 0) {
 			BlockColors colors = mc.getBlockColors();
-			BlockTintSource source = colors.getTintSource(state, layer);
-			if (source != null) {
-				int d = source.color(state);
+			// (-1: no tint of its own; water's with no level to ask.)
+			int d = colors.getColor(state, null, null, layer);
+			if (d != -1 || state.is(Blocks.WATER)) {
 				t = d == grassDefault ? Tint.GRASS : d == foliageDefault ? Tint.FOLIAGE : d == waterDefault || state.is(Blocks.WATER) ? Tint.WATER : Tint.STATE;
 				stateTint[s] = d;
 			}
@@ -240,17 +232,12 @@ final class FarColors {
 		this.sprite[s] = number(sprite);
 		// Its sides: a north face's sprite (a grass block's is its dirt and fringe), and whether it is tinted.
 		BakedQuad sideQuad = null;
-		for (BlockStateModelPart part : parts) {
-			for (BakedQuad q : part.getQuads(Direction.NORTH)) {
-				sideQuad = q;
-				break;
-			}
-			if (sideQuad != null) {
-				break;
-			}
+		for (BakedQuad q : model.getQuads(state, Direction.NORTH, RandomSource.create(42L))) {
+			sideQuad = q;
+			break;
 		}
-		sideSprite[s] = sideQuad != null ? number(sideQuad.materialInfo().sprite()) : this.sprite[s];
-		sideTinted[s] = sideQuad != null ? sideQuad.materialInfo().tintIndex() >= 0 : t != Tint.NONE;
+		sideSprite[s] = sideQuad != null ? number(sideQuad.getSprite()) : this.sprite[s];
+		sideTinted[s] = sideQuad != null ? sideQuad.getTintIndex() >= 0 : t != Tint.NONE;
 		base.set(s, 0xFF000000 | c);
 	}
 
@@ -280,21 +267,22 @@ final class FarColors {
 	private static int average(TextureAtlasSprite sprite, BlockState state) {
 		try {
 			NativeImage image = ((SpriteContentsAccessor) sprite.contents()).sprezfarview$originalImage();
-			if (image != null && !image.isClosed()) {
+			if (image != null) {
 				long r = 0, g = 0, b = 0, n = 0;
 				for (int y = 0; y < image.getHeight(); y++) {
 					for (int x = 0; x < image.getWidth(); x++) {
-						int p = image.getPixel(x, y);
-						if (ARGB.alpha(p) > 32) {
-							r += ARGB.red(p);
-							g += ARGB.green(p);
-							b += ARGB.blue(p);
+						// (1.21.1's images hold ABGR.)
+						int p = image.getPixelRGBA(x, y);
+						if (p >>> 24 > 32) {
+							r += p & 0xFF;
+							g += p >> 8 & 0xFF;
+							b += p >> 16 & 0xFF;
 							n++;
 						}
 					}
 				}
 				if (n > 0) {
-					return ARGB.color(255, (int) (r / n), (int) (g / n), (int) (b / n)) & 0xFFFFFF;
+					return ARGB32.color(255, (int) (r / n), (int) (g / n), (int) (b / n)) & 0xFFFFFF;
 				}
 			}
 		} catch (RuntimeException e) {

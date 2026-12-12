@@ -30,9 +30,6 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 public class TerrainToolNeoForge {
 	/** The mod's platform, held as its own type for what it hands over in NeoForge's events. */
 	private static final NeoForgePlatform PLATFORM = new NeoForgePlatform();
-	/** The creative menu's Natural Blocks tab, by its vanilla id. */
-	private static final net.minecraft.resources.ResourceKey<net.minecraft.world.item.CreativeModeTab> NATURAL_BLOCKS = net.minecraft.resources.ResourceKey.create(
-			Registries.CREATIVE_MODE_TAB, net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "natural_blocks"));
 	/** Entities that joined a level this tick, for the mod's listeners at its end. */
 	private static final java.util.List<Joined> JOINED = new java.util.ArrayList<>();
 
@@ -66,7 +63,7 @@ public class TerrainToolNeoForge {
 			}
 		});
 		modBus.addListener((EntityAttributeCreationEvent e) -> PLATFORM.attributes(e));
-		// Whether a world's terrain is blocky: optional, so players without the mod may join.
+		// Whether a world is of vanilla blocks: optional, so players without the mod may join.
 		modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
 				.playToClient(dev.terraintool.world.BlockyTerrain.TYPE, dev.terraintool.world.BlockyTerrain.CODEC,
 						(v, context) -> dev.terraintool.block.SmoothGround.blockyWorld = v.on()));
@@ -78,9 +75,9 @@ public class TerrainToolNeoForge {
 		modBus.addListener((RegisterSpawnPlacementsEvent e) -> PLATFORM.placements(e));
 		modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(PLATFORM::flammables));
 		modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-			if (e.getTabKey().equals(NATURAL_BLOCKS)) {
+			if (e.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
 				Events.NATURAL_BLOCKS_TAB.forEach(l -> l.accept(e::accept));
-			} else if (e.getTabKey().equals(CreativeModeTabs.SPAWN_EGGS)) {
+			} else if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
 				Events.SPAWN_EGGS_TAB.forEach(l -> l.accept(e::accept));
 			}
 		});
@@ -99,8 +96,8 @@ public class TerrainToolNeoForge {
 				JOINED.add(new Joined(e.getEntity(), level));
 			}
 		});
-		NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> Events.AFTER_DAMAGE.forEach(h -> h.hurt(e.getEntity(), e.getSource(), e.getInflictedDamage())));
-		if (FMLEnvironment.getDist().isClient()) {
+		NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> Events.AFTER_DAMAGE.forEach(h -> h.hurt(e.getEntity(), e.getSource(), e.getNewDamage())));
+		if (FMLEnvironment.dist.isClient()) {
 			dev.terraintool.neoforge.client.TerrainToolNeoForgeClient.init(modBus);
 		}
 	}

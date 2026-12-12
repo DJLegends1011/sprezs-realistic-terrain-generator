@@ -13,11 +13,16 @@ pluginManagement {
 	}
 }
 
+// Java 21 for Minecraft 1.21.1: Gradle fetches it if it isn't installed.
+plugins {
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
 rootProject.name = 'terraintool'
 
-// SRTG for two loaders (docs/BRANCHING.md: loaders are subprojects): common/ is the mod itself,
-// against vanilla Minecraft; fabric/ and neoforge/ each build a jar of it with their loader's entry
-// points and hooks.
+// SRTG for Minecraft 1.21.1, for two loaders (docs/BRANCHING.md: loaders are subprojects): common/
+// is the mod itself, against vanilla Minecraft; fabric/ and neoforge/ each build a jar of it with
+// their loader's entry points and hooks.
 include 'common', 'fabric', 'neoforge'
 
 // Sprez's Far View, a mod of its own beside this one (../farview): farview/ is the far view itself,

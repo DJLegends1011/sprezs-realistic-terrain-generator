@@ -1,5 +1,5 @@
-// SRTG for NeoForge: common/'s sources and resources, with NeoForge's entry point and hooks
-// (dev.terraintool.neoforge). build/libs/srtg-<version>+26.3-neoforge.jar.
+// SRTG for NeoForge on Minecraft 1.21.1: common/'s sources and resources, with NeoForge's entry point
+// and hooks (dev.terraintool.neoforge). build/libs/srtg-<version>+1.21.1-neoforge.jar.
 plugins {
 	id 'net.neoforged.moddev'
 }
@@ -71,8 +71,8 @@ neoForge {
 }
 
 dependencies {
-	compileOnly rootProject.compileMods.distantHorizons
-	compileOnly rootProject.compileMods.iris
+	// Distant Horizons' API alone (common's DistantLod and DistantFoliage).
+	compileOnly 'maven.modrinth:distanthorizonsapi:7.2.0'
 	// Sprez's Far View (../farview), a mod of its own: SRTG offers it the continents' far ground
 	// where it is installed (ContinentsFarSource, a service of FarSourceProvider).
 	compileOnly project(':farview-neoforge')
@@ -86,8 +86,8 @@ dependencies {
 processResources {
 	def version = project.version
 	inputs.property 'version', version
-	// The terrain generator for each platform (rootProject.natives), loaded through the foreign
-	// function API (dev.terraintool.world.Native).
+	// The terrain generator for each platform (rootProject.natives), called through Java's native
+	// interface (dev.terraintool.world.NativeJni).
 	rootProject.bundleNatives(it)
 	rootProject.bundleLicence(it, true)
 	filesMatching('META-INF/neoforge.mods.toml') {

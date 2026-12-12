@@ -157,7 +157,7 @@ public final class DistantLod {
 				IDhApiLevelWrapper level = event.value.levelWrapper;
 				if (level.getWrappedMcObject() instanceof ServerLevel server && server.getChunkSource().getGenerator() instanceof ContinentsChunkGenerator gen) {
 					DhApi.worldGenOverrides.registerWorldGeneratorOverride(level, new Generator(level, server, gen));
-					LOGGER.info("SRTG feeds Distant Horizons the far terrain of {} from its continents", server.dimension().identifier());
+					LOGGER.info("SRTG feeds Distant Horizons the far terrain of {} from its continents", server.dimension().location());
 				}
 			}
 		});
@@ -187,8 +187,8 @@ public final class DistantLod {
 		/** {@code server}: the level itself, for its height; {@code gen}: its generator, for its biomes. */
 		Generator(IDhApiLevelWrapper level, ServerLevel server, ContinentsChunkGenerator gen) {
 			this.level = level;
-			this.minY = server.getMinY();
-			this.maxY = server.getMinY() + server.getHeight();
+			this.minY = server.getMinBuildHeight();
+			this.maxY = server.getMinBuildHeight() + server.getHeight();
 			this.biomes = (ContinentsBiomeSource) gen.getBiomeSource();
 			this.air = DhApi.Delayed.wrapperFactory.getAirBlockStateWrapper();
 		}

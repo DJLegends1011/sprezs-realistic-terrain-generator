@@ -9,14 +9,21 @@
             {
               "type": "minecraft:item",
               "name": "terraintool:pumpkin_vine",
-              "condition": "minecraft:tool/can_shear"
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "items": "minecraft:shears"
+                  }
+                }
+              ]
             },
             {
               "type": "minecraft:item",
               "name": "minecraft:pumpkin",
-              "modifier": [
+              "functions": [
                 {
-                  "type": "minecraft:explosion_decay"
+                  "function": "minecraft:explosion_decay"
                 }
               ]
             }

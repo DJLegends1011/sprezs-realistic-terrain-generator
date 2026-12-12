@@ -1,12 +1,10 @@
 package dev.terraintool.block;
 
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -22,8 +20,8 @@ public class NeedleFoliageBlock extends FoliageBlock {
 			Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.UP);
 
 	/** The arguments are {@link FoliageBlock}'s. Starts facing north. */
-	public NeedleFoliageBlock(float particleChance, ParticleOptions particle, AmbientLeavesBlockSoundPlayer ambient, Properties properties) {
-		super(particleChance, particle, ambient, properties);
+	public NeedleFoliageBlock(Properties properties) {
+		super(properties);
 		registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
 	}
 

@@ -69,7 +69,7 @@ final class DevTour {
 	 * after the last.
 	 */
 	private static void tick(Minecraft mc) {
-		if (mc.player == null || mc.gui.screen() != null) {
+		if (mc.player == null || mc.screen != null) {
 			return;
 		}
 		tick++;
@@ -79,7 +79,7 @@ final class DevTour {
 			}
 			mc.player.connection.sendCommand("time set noon");
 			mc.player.connection.sendCommand("weather clear");
-			mc.player.connection.sendCommand("gamerule advance_time false");
+			mc.player.connection.sendCommand("gamerule doDaylightCycle false");
 			for (String c : commands) {
 				mc.player.connection.sendCommand(c);
 			}
@@ -112,7 +112,7 @@ final class DevTour {
 			System.out.println("DEVTOUR at " + String.join(" ", v));
 		}
 		if (t % SETTLE == SETTLE - 1) {
-			Screenshot.grab(mc.gameDirectory, "tour_" + v[0] + ".png", mc.gameRenderer.mainRenderTarget(), 1, c -> {});
+			Screenshot.grab(mc.gameDirectory, "tour_" + v[0] + ".png", mc.getMainRenderTarget(), c -> {});
 			System.out.println("DEVTOUR shot " + v[0]);
 		}
 	}

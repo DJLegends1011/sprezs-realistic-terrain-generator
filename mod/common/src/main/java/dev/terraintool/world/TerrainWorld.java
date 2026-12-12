@@ -1,8 +1,7 @@
 package dev.terraintool.world;
 
 import java.io.IOException;
-import java.lang.foreign.Arena;
-import java.lang.foreign.MemorySegment;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -44,7 +43,7 @@ public final class TerrainWorld {
 	/** The generator. */
 	private final Native lib;
 	/** The generator's handle on this world ({@link Native#open}), freed when the world closes. */
-	private final MemorySegment handle;
+	private final long handle;
 	/**
 	 * Calls into the generator under way, and whether the world is closed: closing waits for the
 	 * calls under way and frees the generator, and calls after it don't reach it (Distant
@@ -79,7 +78,7 @@ public final class TerrainWorld {
 			LOGGER.info("SRTG world's terrain: {} (whole-block ground, no smooth ground)", terrain);
 		}
 		handle = lib.open(def, seed, minY, height);
-		if (handle.address() == 0) {
+		if (handle == 0) {
 			throw new IllegalStateException("The SRTG world couldn't be opened: " + lib.lastError());
 		}
 		states = new AtomicReferenceArray<>(lib.stateCount());
@@ -144,7 +143,7 @@ public final class TerrainWorld {
 
 	/** Whether a world's overworld is made by SRTG (its dimensions, as its save or world type has them). */
 	public static boolean usesContinents(net.minecraft.core.RegistryAccess registries) {
-		return registries.lookup(net.minecraft.core.registries.Registries.LEVEL_STEM)
+		return registries.registry(net.minecraft.core.registries.Registries.LEVEL_STEM)
 				.flatMap(r -> r.getOptional(net.minecraft.world.level.dimension.LevelStem.OVERWORLD))
 				.map(s -> s.generator() instanceof ContinentsChunkGenerator)
 				.orElse(false);
@@ -264,7 +263,7 @@ public final class TerrainWorld {
 		if (s == null) {
 			String text = lib.stateString(i);
 			try {
-				s = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
+				s = Substitutes.parse(text, terrain.equals("vanilla"));
 			} catch (CommandSyntaxException | RuntimeException e) {
 				LOGGER.warn("Unknown block state from the generator: {} ({})", text, e.getMessage());
 				s = Blocks.STONE.defaultBlockState();
@@ -275,24 +274,23 @@ public final class TerrainWorld {
 	}
 
 	/** Buffers for one chunk, one set per thread. */
-	private static final ThreadLocal<MemorySegment[]> BUFFERS = new ThreadLocal<>();
+	private static final ThreadLocal<ByteBuffer[]> BUFFERS = new ThreadLocal<>();
 
 	/** This thread's two buffers: a chunk's state indices (height × 256 ints) and its 16 biomes. */
-	private MemorySegment[] buffers() {
-		MemorySegment[] b = BUFFERS.get();
-		if (b == null || b[0].byteSize() < (long) height * 256 * 4) {
-			Arena a = Arena.ofAuto();
-			b = new MemorySegment[] { a.allocate((long) height * 256 * 4, 4), a.allocate(16) };
+	private ByteBuffer[] buffers() {
+		ByteBuffer[] b = BUFFERS.get();
+		if (b == null || b[0].capacity() < height * 256 * 4) {
+			b = new ByteBuffer[] { Native.buffer((long) height * 256 * 4), Native.buffer(16) };
 			BUFFERS.set(b);
 		}
 		return b;
 	}
 
 	/** A chunk: its state indices (height × 256: y, then z, then x), its 16 biomes, and the y above its highest block. */
-	public record Chunk(MemorySegment states, byte[] biomes, int top) {
+	public record Chunk(ByteBuffer states, byte[] biomes, int top) {
 		/** The state index at i: ((y - minY) × 16 + z) × 16 + x, with x and z within the chunk (0 to 15). */
 		public int state(int i) {
-			return states.getAtIndex(java.lang.foreign.ValueLayout.JAVA_INT, i);
+			return states.getInt(i << 2);
 		}
 	}
 
@@ -302,12 +300,12 @@ public final class TerrainWorld {
 			throw closedError();
 		}
 		try {
-			MemorySegment[] b = buffers();
+			ByteBuffer[] b = buffers();
 			int top = lib.chunk(handle, cx, cz, b[0], b[1]);
 			if (top == Native.FAILED) {
 				throw new IllegalStateException("The SRTG generator failed on chunk " + cx + ", " + cz + ": " + lib.lastError());
 			}
-			return new Chunk(b[0], b[1].toArray(java.lang.foreign.ValueLayout.JAVA_BYTE), top);
+			return new Chunk(b[0], Native.bytes(b[1], 16), top);
 		} finally {
 			exit();
 		}
@@ -322,12 +320,12 @@ public final class TerrainWorld {
 		if (!enter()) {
 			return new byte[n];
 		}
-		try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
-			MemorySegment out = a.allocate(n);
+		try {
+			ByteBuffer out = Native.buffer(n);
 			if (lib.biomes3d(handle, cx, cz, out) == Native.FAILED) {
 				throw new IllegalStateException("The SRTG generator failed on chunk " + cx + ", " + cz + "'s biomes: " + lib.lastError());
 			}
-			return out.toArray(java.lang.foreign.ValueLayout.JAVA_BYTE);
+			return Native.bytes(out, n);
 		} finally {
 			exit();
 		}
@@ -339,11 +337,11 @@ public final class TerrainWorld {
 			return new byte[16];
 		}
 		try {
-			MemorySegment b = buffers()[1];
+			ByteBuffer b = buffers()[1];
 			if (lib.biomes(handle, cx, cz, b) == Native.FAILED) {
 				throw new IllegalStateException("The SRTG generator failed on chunk " + cx + ", " + cz + "'s biomes: " + lib.lastError());
 			}
-			return b.toArray(java.lang.foreign.ValueLayout.JAVA_BYTE);
+			return Native.bytes(b, 16);
 		} finally {
 			exit();
 		}
@@ -412,21 +410,21 @@ public final class TerrainWorld {
 		if (!enter()) {
 			throw closedError();
 		}
-		try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
-			MemorySegment out = a.allocate(java.lang.foreign.ValueLayout.JAVA_INT, (long) n * n * FarColumns.INTS);
+		try {
+			ByteBuffer out = Native.buffer(4L * n * n * FarColumns.INTS);
 			// Room for a run or two a column; asked again with what they take if they took more.
 			long cap = (long) n * n * 6;
-			MemorySegment runs = a.allocate(java.lang.foreign.ValueLayout.JAVA_INT, cap);
-			int took = lib.lod(handle, x0, z0, n, stride, out, runs, cap);
+			ByteBuffer runs = Native.buffer(4 * cap);
+			int took = lib.lod(handle, x0, z0, n, stride, out, runs);
 			if (took > cap) {
 				cap = took;
-				runs = a.allocate(java.lang.foreign.ValueLayout.JAVA_INT, cap);
-				took = lib.lod(handle, x0, z0, n, stride, out, runs, cap);
+				runs = Native.buffer(4 * cap);
+				took = lib.lod(handle, x0, z0, n, stride, out, runs);
 			}
 			if (took == Native.FAILED || took > cap) {
 				throw new IllegalStateException("The SRTG generator failed on the far ground at " + x0 + ", " + z0 + ": " + lib.lastError());
 			}
-			return new FarColumns(out.toArray(java.lang.foreign.ValueLayout.JAVA_INT), runs.asSlice(0, (long) took * 4).toArray(java.lang.foreign.ValueLayout.JAVA_INT));
+			return new FarColumns(Native.ints(out, n * n * FarColumns.INTS), Native.ints(runs, took));
 		} finally {
 			exit();
 		}
@@ -440,19 +438,19 @@ public final class TerrainWorld {
 		if (!enter()) {
 			throw closedError();
 		}
-		try (java.lang.foreign.Arena a = java.lang.foreign.Arena.ofConfined()) {
+		try {
 			long cap = 4096L * TREE_INTS;
-			MemorySegment out = a.allocate(java.lang.foreign.ValueLayout.JAVA_INT, cap);
-			int took = lib.trees(handle, x0, z0, n, stride, out, cap);
+			ByteBuffer out = Native.buffer(4 * cap);
+			int took = lib.trees(handle, x0, z0, n, stride, out);
 			if (took > cap) {
 				cap = took;
-				out = a.allocate(java.lang.foreign.ValueLayout.JAVA_INT, cap);
-				took = lib.trees(handle, x0, z0, n, stride, out, cap);
+				out = Native.buffer(4 * cap);
+				took = lib.trees(handle, x0, z0, n, stride, out);
 			}
 			if (took == Native.FAILED || took > cap) {
 				throw new IllegalStateException("The SRTG generator failed on the far trees at " + x0 + ", " + z0 + ": " + lib.lastError());
 			}
-			return out.asSlice(0, (long) took * 4).toArray(java.lang.foreign.ValueLayout.JAVA_INT);
+			return Native.ints(out, took);
 		} finally {
 			exit();
 		}

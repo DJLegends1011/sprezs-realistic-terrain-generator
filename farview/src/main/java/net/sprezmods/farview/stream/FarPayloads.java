@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -35,7 +35,7 @@ public final class FarPayloads {
 
 	/** The type of the message named path (its id sprezfarview:path). */
 	private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> named(String path) {
-		return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("sprezfarview", path));
+		return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("sprezfarview", path));
 	}
 
 	/** A kind of message: its type, how it is written, and whether it may be larger than the game's own limit (LARGE). */
@@ -56,7 +56,7 @@ public final class FarPayloads {
 	public static List<Kind<?>> toClient() {
 		return List.of(new Kind<>(Hello.TYPE, Hello.CODEC, false), new Kind<>(Welcome.TYPE, Welcome.CODEC, false),
 			new Kind<>(Palette.TYPE, Palette.CODEC, true), new Kind<>(Tile.TYPE, Tile.CODEC, true), new Kind<>(EditIndex.TYPE, EditIndex.CODEC, true),
-			new Kind<>(Edit.TYPE, Edit.CODEC, true));
+			new Kind<>(Edit.TYPE, Edit.CODEC, true), new Kind<>(FarParts.Part.TYPE, FarParts.Part.CODEC, false));
 	}
 
 	/** What handles each type of message, on the server and in a player's game (onServer, onClient). */
@@ -85,6 +85,10 @@ public final class FarPayloads {
 
 	/** By the loader, on the client's thread: the server's message. */
 	public static void toClient(CustomPacketPayload payload) {
+		if (payload instanceof FarParts.Part part) {
+			FarParts.received(part);
+			return;
+		}
 		Consumer<CustomPacketPayload> h = CLIENT.get(payload.type());
 		if (h != null) {
 			h.accept(payload);

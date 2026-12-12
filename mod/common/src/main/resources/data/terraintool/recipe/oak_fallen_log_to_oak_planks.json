@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:oak_fallen_log"
+    {
+      "item": "terraintool:oak_fallen_log"
+    }
   ],
   "result": {
     "count": 2,

@@ -33,7 +33,7 @@ abstract class VideoSettingsFarViewMixin {
 					s.save();
 				});
 		var list = ((OptionsSubScreenAccessor) (Object) this).sprezfarview$list();
-		list.addHeader(Component.translatable("options.sprezfarview.header"));
+		// (1.21.1's lists have no headers.)
 		list.addSmall(on, quality);
 	}
 }

@@ -4,8 +4,7 @@ import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import org.joml.Matrix4f;
 
 /**
- * What the Iris mixin for Iris before 1.12 (IrisDHCompatMixin) asks of the far view
- * (IrisFarPipeline; IrisFarHooks12 is 1.12's): only reached with such an Iris installed. A
+ * What the Iris mixins ask of the far view (IrisFarPipeline): only reached with Iris installed. A
  * version of Iris whose classes differ from those the far view was built against (a method gone)
  * stops the far view standing in for Distant Horizons (IrisFar.failed), rather than the game.
  */
@@ -58,6 +57,15 @@ public final class IrisFarHooks {
 		} catch (LinkageError e) {
 			IrisFar.failed(e);
 			return null;
+		}
+	}
+
+	/** The shader pack built again. */
+	static void reload() {
+		try {
+			net.irisshaders.iris.Iris.reload();
+		} catch (java.io.IOException | LinkageError e) {
+			org.slf4j.LoggerFactory.getLogger("sprezfarview").warn("Far view: couldn't reload the shader pack", e);
 		}
 	}
 }

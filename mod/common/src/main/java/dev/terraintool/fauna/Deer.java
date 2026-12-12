@@ -1,5 +1,6 @@
 package dev.terraintool.fauna;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -10,8 +11,9 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySelector;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -30,8 +32,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * A deer (red deer, elk, moose, reindeer and the rest; see {@link Wildlife}): grazes and
@@ -49,7 +49,7 @@ public class Deer extends Animal {
 
 	/** What every deer has (12 health, speed 0.25); each species is then given its own health. */
 	public static AttributeSupplier.Builder createAttributes() {
-		return Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 12.0).add(Attributes.MOVEMENT_SPEED, 0.25);
+		return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 12.0).add(Attributes.MOVEMENT_SPEED, 0.25);
 	}
 
 	@Override
@@ -95,7 +95,7 @@ public class Deer extends Animal {
 
 	/** A deer that spawns is a stag or not by the toss of a coin ({@link #antlered}). */
 	@Override
-	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, SpawnGroupData group) {
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, SpawnGroupData group) {
 		entityData.set(ANTLERS, antlered(level.getRandom().nextBoolean()));
 		return super.finalizeSpawn(level, difficulty, reason, group);
 	}
@@ -107,15 +107,15 @@ public class Deer extends Animal {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(ValueOutput out) {
+	public void addAdditionalSaveData(CompoundTag out) {
 		super.addAdditionalSaveData(out);
 		out.putBoolean("Antlers", hasAntlers());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(ValueInput in) {
+	public void readAdditionalSaveData(CompoundTag in) {
 		super.readAdditionalSaveData(in);
-		entityData.set(ANTLERS, in.getBooleanOr("Antlers", false));
+		entityData.set(ANTLERS, in.getBoolean("Antlers"));
 	}
 
 	/** A goat's cry, for a deer whose species has no call of its own. */

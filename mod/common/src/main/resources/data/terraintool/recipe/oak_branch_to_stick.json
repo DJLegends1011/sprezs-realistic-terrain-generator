@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:oak_branch"
+    {
+      "item": "terraintool:oak_branch"
+    }
   ],
   "result": {
     "count": 1,

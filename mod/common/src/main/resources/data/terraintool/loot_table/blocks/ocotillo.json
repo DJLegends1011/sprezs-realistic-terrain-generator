@@ -2,28 +2,30 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:survives_explosion"
-          },
-          {
-            "type": "minecraft:match_block",
-            "blocks": "terraintool:ocotillo",
-            "state": {
-              "half": "lower"
-            }
-          }
-        ]
-      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "terraintool:ocotillo"
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:all_of",
+          "terms": [
+            {
+              "condition": "minecraft:survives_explosion"
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "terraintool:ocotillo",
+              "properties": {
+                "half": "lower"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "random_sequence": "terraintool:blocks/ocotillo"

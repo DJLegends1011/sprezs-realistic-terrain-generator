@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[1,)"
+loaderVersion = "[4,)"
 license = "LGPL-3.0-only"
 
 [[mods]]
@@ -16,20 +16,17 @@ config = "terraintool.mixins.json"
 [[mixins]]
 config = "terraintool.client.mixins.json"
 
-[[mixins]]
-config = "terraintool.neoforge.mixins.json"
-
 [[dependencies.terraintool]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[21.1,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.terraintool]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,26.4)"
+versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"
 

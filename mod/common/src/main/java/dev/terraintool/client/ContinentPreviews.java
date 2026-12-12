@@ -1,6 +1,5 @@
 package dev.terraintool.client;
 
-import java.lang.foreign.MemorySegment;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -74,7 +73,7 @@ final class ContinentPreviews implements AutoCloseable {
 		}
 	};
 	/** The world open now, and what it was opened from (the worker's own). */
-	private MemorySegment handle;
+	private long handle;
 	private String opened;
 
 	/** Previews made with the generator's library; no world is opened before the first request. */
@@ -96,7 +95,7 @@ final class ContinentPreviews implements AutoCloseable {
 
 	/** A thumbnail of a continent of recipe {@code k} rolled with {@code seed} in the world open now, w × w RGBA, and its side (blocks) in {@code size[0]}. */
 	CompletableFuture<byte[]> recipe(int k, int seed, int w, int[] size) {
-		return CompletableFuture.supplyAsync(() -> handle == null ? null : lib.previewRecipe(handle, k, seed, w, size), worker);
+		return CompletableFuture.supplyAsync(() -> handle == 0 ? null : lib.previewRecipe(handle, k, seed, w, size), worker);
 	}
 
 	/** Whether a newer request (or the close) has come since request {@code gen}. */
@@ -117,12 +116,12 @@ final class ContinentPreviews implements AutoCloseable {
 		try {
 			String key = seed + "\n" + json;
 			if (!key.equals(opened)) {
-				MemorySegment h = lib.open(json, seed, -64, 1088);
-				if (h.address() == 0) {
+				long h = lib.open(json, seed, -64, 1088);
+				if (h == 0) {
 					results.add(new Failed(gen, lib.lastError()));
 					return;
 				}
-				if (handle != null) {
+				if (handle != 0) {
 					lib.close(handle);
 				}
 				handle = h;
@@ -184,9 +183,9 @@ final class ContinentPreviews implements AutoCloseable {
 	public void close() {
 		generation.incrementAndGet();
 		worker.execute(() -> {
-			if (handle != null) {
+			if (handle != 0) {
 				lib.close(handle);
-				handle = null;
+				handle = 0;
 			}
 		});
 		worker.shutdown();

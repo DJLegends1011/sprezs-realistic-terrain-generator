@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:poplar_branch"
+    {
+      "item": "terraintool:poplar_branch"
+    }
   ],
   "result": {
     "count": 1,

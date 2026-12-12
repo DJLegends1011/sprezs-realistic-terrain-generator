@@ -12,9 +12,9 @@ import dev.terraintool.mixin.UseOnContextAccess;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LightLayer;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -199,7 +199,7 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 	 * there would leave a hole to look through. Rock layers are drawn as boxes and hide as boxes.
 	 */
 	@Override
-	protected VoxelShape getOcclusionShape(BlockState state) {
+	protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
 		return SmoothGround.smooth(state) ? FLOOR : shape(state);
 	}
 
@@ -234,15 +234,15 @@ public class LayerBlock extends Block implements SimpleWaterloggedBlock {
 
 	/** Gone when what it rests on goes; a waterlogged one keeps its water flowing. */
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
-			Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos,
+			BlockPos neighborPos) {
 		if (!state.canSurvive(level, pos)) {
 			return Blocks.AIR.defaultBlockState();
 		}
 		if (state.getValue(WATERLOGGED)) {
-			ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+			level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
 		}
-		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
+		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
 
 	/**

@@ -47,8 +47,8 @@ public final class FarViewNeoForge {
 		NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> FarEvents.fire(FarEvents.SERVER_STOPPING, e.getServer()));
 		NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> FarEvents.fire(FarEvents.SERVER_TICK, e.getServer()));
 		NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e) -> {
-			if (e.getLevel() instanceof ServerLevel level) {
-				FarEvents.chunkUnload(level, e.getChunk());
+			if (e.getLevel() instanceof ServerLevel level && e.getChunk() instanceof net.minecraft.world.level.chunk.LevelChunk chunk) {
+				FarEvents.chunkUnload(level, chunk);
 			}
 		});
 		NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
@@ -57,7 +57,7 @@ public final class FarViewNeoForge {
 			}
 		});
 		FarViewMod.init();
-		if (FMLEnvironment.getDist().isClient()) {
+		if (FMLEnvironment.dist.isClient()) {
 			FarViewNeoForgeClient.init(modBus);
 		}
 	}

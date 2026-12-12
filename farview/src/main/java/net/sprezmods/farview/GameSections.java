@@ -63,7 +63,7 @@ final class GameSections {
 
 	/** Chunk (x, z) unloaded: forgotten. */
 	static void gone(int x, int z) {
-		long key = ChunkPos.pack(x, z);
+		long key = ChunkPos.asLong(x, z);
 		TOPS.remove(key);
 		BUILT.remove(key);
 	}
@@ -73,7 +73,7 @@ final class GameSections {
 		if (!sodium) {
 			return true;
 		}
-		long key = ChunkPos.pack(x, z);
+		long key = ChunkPos.asLong(x, z);
 		boolean was = BUILT.contains(key);
 		if (was && ((frame + x * 7 + z * 13) & 7) != 0) {
 			return true;
@@ -87,12 +87,12 @@ final class GameSections {
 				low = Math.min(low, h);
 				top = Math.max(top, h);
 			}
-			int min = mc.level.getMinSectionY();
+			int min = mc.level.getMinSection();
 			int s0 = Math.max(0, Math.floorDiv(low - 1, 16) - min), s1 = Math.max(s0, Math.floorDiv(top - 1, 16) - min);
 			tops = s0 | s1 << 16;
 			TOPS.put(key, tops);
 		}
-		int min = mc.level.getMinSectionY(), s0 = tops & 0xFFFF, s1 = tops >>> 16;
+		int min = mc.level.getMinSection(), s0 = tops & 0xFFFF, s1 = tops >>> 16;
 		boolean now;
 		try {
 			now = Sodium.built(x, s0 + min, s1 + min, z);

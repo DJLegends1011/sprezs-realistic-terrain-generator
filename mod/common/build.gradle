@@ -1,6 +1,6 @@
-// The mod itself, against vanilla Minecraft: everything but the loaders' entry points and hooks
-// (dev.terraintool.platform says what they provide). The loaders compile these sources into their
-// own jars.
+// The mod itself, against vanilla Minecraft (Mojang's names): everything but the loaders' entry points
+// and hooks (dev.terraintool.platform says what they provide). The loaders compile these sources into
+// their own jars.
 plugins {
 	id 'net.neoforged.moddev'
 }
@@ -17,7 +17,6 @@ sourceSets {
 
 neoForge {
 	neoFormVersion = neo_form_version
-	accessTransformers.from('accesstransformer.cfg')
 	// The tests see Minecraft and its libraries as the mod's own classes do.
 	addModdingDependenciesTo(sourceSets.test)
 	addModdingDependenciesTo(sourceSets.dev)
@@ -29,15 +28,12 @@ tasks.named('check') {
 }
 
 dependencies {
-	compileOnly 'org.spongepowered:mixin:0.8.7'
-	compileOnly 'io.github.llamalad7:mixinextras-common:0.5.0'
-	// ASM's class nodes, which a mixin configuration's plugin is handed (client/DevMixins).
-	compileOnly 'org.ow2.asm:asm-tree:9.8'
+	compileOnly 'org.spongepowered:mixin:0.8.5'
+	compileOnly 'io.github.llamalad7:mixinextras-common:0.4.1'
 	// Distant Horizons' API, to feed it the far terrain and colour the far crowns (compat/DistantLod
-	// and DistantFoliage, loaded only when it is installed), and Iris, for a shader pack's ids of the
-	// mod's blocks (IrisBlockIdsMixin, applied only when it is installed).
-	compileOnly rootProject.compileMods.distantHorizons
-	compileOnly rootProject.compileMods.iris
+	// and DistantFoliage, loaded only when it is installed): only its API, which it publishes on its
+	// own, 7.2.0 being the one Distant Horizons 3.3.3 carries.
+	compileOnly 'maven.modrinth:distanthorizonsapi:7.2.0'
 	// Sprez's Far View's API, to offer it the continents' far ground (client/ContinentsFarSource).
 	compileOnly project(':farview')
 
@@ -58,8 +54,6 @@ test {
 	// Run in the build folder: Minecraft's logging, on the tests' classpath, writes logs/ where it runs.
 	workingDir = layout.buildDirectory.dir('test-run').get().asFile
 	doFirst { workingDir.mkdirs() }
-	// The generator is called through Java's foreign function API.
-	jvmArgs '--enable-native-access=ALL-UNNAMED'
 	// The worlds the generator's own tests record (crates/mc-native/tests/golden.rs), and the
 	// definitions of the worlds players have kept there: called from Java, it must make the same.
 	def golden = rootProject.file('../crates/mc-native/tests/golden')

@@ -1,43 +1,37 @@
 package net.sprezmods.farview;
 
 import java.nio.ByteBuffer;
-import java.util.Optional;
-import java.util.OptionalDouble;
 
-import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MappableRingBuffer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.sprezmods.farview.mixin.ShaderInstanceAccessor;
 import org.joml.FrustumIntersection;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
+import org.lwjgl.opengl.GL14C;
+import org.lwjgl.opengl.GL15C;
+import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL31C;
+import org.lwjgl.opengl.GL32C;
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryUtil;
 
 /**
- * Draws the far view's levels (FarSampler) as one mesh through the game's own GPU layer (pipelines,
- * texel buffers, a render pass: no GL of our own, so the Vulkan backend draws it too): every
- * level's window of quads, each vertex a sample its vertex shader reads from texel buffers by
- * slot, the heights; the fragment shader takes the ground's kind from the samples (its block's
- * sprite in the game's block atlas, the tint, the trees' crowns, the water's depth and colour) and
- * the light from the game's lightmap (`shaders/core/farview.*`). It draws into the game's colour
- * and depth before its terrain does, wherever the game has no chunk of its own to draw.
+ * Draws the far view's levels (FarSampler), its trees and its band on Minecraft 1.21.1, whose
+ * renderer has no GPU layer like 26.x's: the same shaders as 26.3's (FarGl makes them for 1.21.1's
+ * OpenGL), each vertex a sample or a face its vertex shader reads from texel buffers by slot, drawn
+ * as 26.3 draws them. The far view has a depth buffer of its own and a projection whose near plane
+ * is a little way out (the game's 24-bit depth from 5 cm can't tell kilometres apart): it draws
+ * into the game's colour and its own depth, then its depth goes into the game's as the game's
+ * projection has it (its far plane moved out, CameraFarViewMixin), so the terrain, clouds and all
+ * the game draws after sort against the far land. Before the game's terrain, wherever the game has
+ * no chunk of its own to draw.
  */
 final class FarRenderer implements AutoCloseable {
 	/** Most levels the shaders take. */
@@ -61,98 +55,20 @@ final class FarRenderer implements AutoCloseable {
 	private static final long FADE_NANOS = 400_000_000L;
 	/** Quads a tree takes near (a trunk and up to three crown boxes, five faces each) and from afar (one box). */
 	private static final int TREE_QUADS = 20, TREE_QUADS_AFAR = 5;
-	/** The levels' ground (farview.vsh, farview.fsh): a draw a tile, a quad for each square of four samples. */
-	private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("sprezfarview", "pipeline/far_view"))
-			.withVertexShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview"))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview"))
-			.withBindGroupLayout(BindGroupLayout.builder()
-					.withUniform("FarInfo", UniformType.UNIFORM_BUFFER)
-					.withUniform("FarHeight", UniformType.TEXEL_BUFFER, GpuFormat.R32_FLOAT)
-					.withUniform("FarCrown", UniformType.TEXEL_BUFFER, GpuFormat.R32_FLOAT)
-					.withUniform("FarGround", UniformType.TEXEL_BUFFER, GpuFormat.RGBA8_UNORM)
-					.withUniform("FarCanopy", UniformType.TEXEL_BUFFER, GpuFormat.RGBA8_UNORM)
-					.withUniform("FarSample", UniformType.TEXEL_BUFFER, GpuFormat.R32_UINT)
-					.withUniform("FarRock", UniformType.TEXEL_BUFFER, GpuFormat.R32_UINT)
-					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
-					.build())
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withCull(false)
-			.build();
-	/** The trees as boxes (farview_trees.vsh, farview_trees.fsh): a draw a square of them. */
-	private static final RenderPipeline TREES = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("sprezfarview", "pipeline/far_view_trees"))
-			.withVertexShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_trees"))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_trees"))
-			.withBindGroupLayout(BindGroupLayout.builder()
-					.withUniform("FarInfo", UniformType.UNIFORM_BUFFER)
-					.withUniform("FarTreeGeometry", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("FarTreeColors", UniformType.TEXEL_BUFFER, GpuFormat.RGBA8_UNORM)
-					.withUniform("FarTreeTiles", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
-					.build())
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withCull(false)
-			.build();
+	/** The far view's near plane (blocks), as far out as anything it draws comes (less with a render distance under it). */
+	private static final float NEAR = Float.parseFloat(System.getProperty("sprezfarview.near", "16"));
+	/** The game's own near plane (GameRenderer's). */
+	private static final float GAME_NEAR = 0.05F;
+	/** Texture units: the block atlas and the lightmap where the game has them, the texel buffers on the others it keeps track of. */
+	private static final int ATLAS = 0, LIGHT = 2;
+	private static final int[] BUFFER_UNITS = { 1, 3, 4, 5, 6, 7, 8, 9, 10, 11 };
 
-	/** The band's faces (farview_band.vsh, farview_band.fsh): a draw a tile, a quad a face, their backs culled. */
-	private static final RenderPipeline BAND = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("sprezfarview", "pipeline/far_view_band"))
-			.withVertexShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_band"))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_band"))
-			.withBindGroupLayout(BindGroupLayout.builder()
-					.withUniform("FarInfo", UniformType.UNIFORM_BUFFER)
-					.withUniform("BandFaces", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_UINT)
-					.withUniform("BandTiles", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("BandWater", UniformType.TEXEL_BUFFER, GpuFormat.R32_UINT)
-					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
-					.build())
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withCull(true)
-			.build();
-
-	/**
-	 * The floor under the far view's water (farview_floor.vsh): the eye, down through the game's
-	 * water near the edge of its chunks, passes under the far view's past them, where it draws no
-	 * ground.
-	 */
-	private static final RenderPipeline FLOOR = RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
-			.withLocation(Identifier.fromNamespaceAndPath("sprezfarview", "pipeline/far_view_floor"))
-			.withVertexShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_floor"))
-			.withFragmentShader(Identifier.fromNamespaceAndPath("sprezfarview", "core/farview_floor"))
-			.withBindGroupLayout(BindGroupLayout.builder()
-					.withUniform("FarInfo", UniformType.UNIFORM_BUFFER)
-					.withUniform("FarHeight", UniformType.TEXEL_BUFFER, GpuFormat.R32_FLOAT)
-					.withUniform("FarCrown", UniformType.TEXEL_BUFFER, GpuFormat.R32_FLOAT)
-					.withUniform("FarGround", UniformType.TEXEL_BUFFER, GpuFormat.RGBA8_UNORM)
-					.withUniform("FarCanopy", UniformType.TEXEL_BUFFER, GpuFormat.RGBA8_UNORM)
-					.withUniform("FarSample", UniformType.TEXEL_BUFFER, GpuFormat.R32_UINT)
-					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
-					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
-					.build())
-			.withPrimitiveTopology(PrimitiveTopology.QUADS)
-			.withColorTargetState(ColorTargetState.DEFAULT)
-			.withDepthStencilState(DepthStencilState.DEFAULT)
-			.withCull(false)
-			.build();
+	/** The programs (made on first use, on the render thread): the levels' ground, the trees, the band, the floor under the water; the depth pass. */
+	private FarGl.Program ground, treeProgram, bandProgram, floor, depthProgram;
+	private static final String[] GROUND_BUFFERS = { "FarHeight", "FarCrown", "FarGround", "FarCanopy", "FarSample", "FarRock", "FarSprites", "FarChunks", "FarBandMask" };
+	private static final String[] TREE_BUFFERS = { "FarTreeGeometry", "FarTreeColors", "FarTreeTiles", "FarChunks", "FarBandMask" };
+	private static final String[] BAND_BUFFERS = { "BandFaces", "BandTiles", "BandWater", "FarSprites", "FarChunks", "FarBandMask" };
+	private static final String[] FLOOR_BUFFERS = { "FarHeight", "FarCrown", "FarGround", "FarCanopy", "FarSample", "FarSprites", "FarChunks" };
 
 	/** How many levels it draws (at most {@link #MAX_LEVELS}). */
 	private final int levels;
@@ -163,12 +79,12 @@ final class FarRenderer implements AutoCloseable {
 	 * each sample's info, and its rock's sprite. Then the sprite table (where each numbered sprite
 	 * lies in the block atlas) and the chunk mask (a byte a chunk, written each frame).
 	 */
-	private final GpuBuffer heights, crowns, ground, canopy, samples, rock, sprites, chunks;
+	private final FarGl.TexelBuffer heights, crowns, groundColors, canopy, samples, rock, sprites, chunks;
 	/**
 	 * The trees' squares: their trees (geometry, colours), and each square's place and how it is
 	 * drawn. Made again, alone, when the trees' reach changes (resetTrees).
 	 */
-	private GpuBuffer treeGeometry, treeColors, treeTiles;
+	private FarGl.TexelBuffer treeGeometry, treeColors, treeTiles;
 	/** How many squares the trees' buffers have room for (FarTrees.slots; 0 with no trees). */
 	private int treeSlots;
 	/**
@@ -178,11 +94,16 @@ final class FarRenderer implements AutoCloseable {
 	 * (resetBand): the levels keep what they hold.
 	 */
 	private Ring[] rings = new Ring[0];
-	private GpuBuffer bandMask;
-	/** The FarInfo uniform block all the far view's shaders share (farinfo.glsl), written anew each frame. */
-	private final MappableRingBuffer info = new MappableRingBuffer(() -> "Far view", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, INFO_SIZE);
-	/** The block atlas's texels: crisp up close (nearest), mipmapped from afar. */
-	private final GpuSampler atlasSampler;
+	private FarGl.TexelBuffer bandMask;
+	/** The uniform block all the far view's shaders share (FarInfo), written each frame. */
+	private final int info;
+	/** An empty vertex array (every vertex is pulled from texel buffers), the quads' index buffer (int indices, 0 1 2 2 3 0 a quad) and how many quads it holds. */
+	private final int vertexArray, quadIndices;
+	private int quadsHeld;
+	/** The block atlas's texels: crisp up close (nearest), mipmapped from afar (0: the atlas's own, where samplers aren't to be had). */
+	private final int atlasSampler;
+	/** The far view's own framebuffer (the game's colour, its own depth) and that depth, at the game's size. */
+	private int framebuffer, depth, depthWidth = -1, depthHeight = -1, attachedColor = -1;
 	/** How many sprites the sprite table holds so far. */
 	private int spritesUploaded;
 
@@ -193,30 +114,33 @@ final class FarRenderer implements AutoCloseable {
 	FarRenderer(int levels, int treeSlots, FarRings band) {
 		this.levels = Math.min(levels, MAX_LEVELS);
 		long texels = (long) this.levels * SLOTS * TEXELS_PER_SLOT;
-		int usage = GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST;
-		var device = RenderSystem.getDevice();
-		heights = device.createBuffer(() -> "Far view heights", usage, texels * 4);
-		crowns = device.createBuffer(() -> "Far view crowns", usage, texels * 4);
-		ground = device.createBuffer(() -> "Far view ground", usage, texels * 4);
-		canopy = device.createBuffer(() -> "Far view canopy", usage, texels * 4);
-		samples = device.createBuffer(() -> "Far view samples", usage, texels * 4);
-		rock = device.createBuffer(() -> "Far view rock", usage, texels * 4);
-		sprites = device.createBuffer(() -> "Far view sprites", usage, (long) MAX_SPRITES * 16);
-		chunks = device.createBuffer(() -> "Far view chunk mask", usage, (long) MAX_MASK * MAX_MASK);
+		heights = new FarGl.TexelBuffer(texels * 4, GL30C.GL_R32F);
+		crowns = new FarGl.TexelBuffer(texels * 4, GL30C.GL_R32F);
+		groundColors = new FarGl.TexelBuffer(texels * 4, GL11C.GL_RGBA8);
+		canopy = new FarGl.TexelBuffer(texels * 4, GL11C.GL_RGBA8);
+		samples = new FarGl.TexelBuffer(texels * 4, GL30C.GL_R32UI);
+		rock = new FarGl.TexelBuffer(texels * 4, GL30C.GL_R32UI);
+		sprites = new FarGl.TexelBuffer((long) MAX_SPRITES * 16, GL30C.GL_RGBA32F);
+		chunks = new FarGl.TexelBuffer((long) MAX_MASK * MAX_MASK, GL30C.GL_R8UI);
 		makeTrees(treeSlots);
 		makeBand(band);
-		atlasSampler = device.createSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.LINEAR, FilterMode.NEAREST, 8, OptionalDouble.empty());
+		info = GL15C.glGenBuffers();
+		GL15C.glBindBuffer(GL31C.GL_UNIFORM_BUFFER, info);
+		GL15C.glBufferData(GL31C.GL_UNIFORM_BUFFER, INFO_SIZE, GL15C.GL_DYNAMIC_DRAW);
+		GL15C.glBindBuffer(GL31C.GL_UNIFORM_BUFFER, 0);
+		vertexArray = GL30C.glGenVertexArrays();
+		quadIndices = GL15C.glGenBuffers();
+		var caps = GL.getCapabilities();
+		atlasSampler = caps.OpenGL33 || caps.GL_ARB_sampler_objects ? FarGl.atlasSampler() : 0;
 	}
 
 	/** The trees' buffers, with room for slots squares (for one square at 0). */
 	private void makeTrees(int slots) {
 		treeSlots = slots;
-		int usage = GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST;
-		var device = RenderSystem.getDevice();
 		long trees = (long) Math.max(1, slots) * FarTrees.CAPACITY;
-		treeGeometry = device.createBuffer(() -> "Far view trees", usage, trees * FarTrees.GEOMETRY_FLOATS * 4);
-		treeColors = device.createBuffer(() -> "Far view tree colours", usage, trees * 2 * 4);
-		treeTiles = device.createBuffer(() -> "Far view tree squares", usage, (long) Math.max(1, slots) * 16);
+		treeGeometry = new FarGl.TexelBuffer(trees * FarTrees.GEOMETRY_FLOATS * 4, GL30C.GL_RGBA32F);
+		treeColors = new FarGl.TexelBuffer(trees * 2 * 4, GL11C.GL_RGBA8);
+		treeTiles = new FarGl.TexelBuffer((long) Math.max(1, slots) * 16, GL30C.GL_RGBA32F);
 	}
 
 	/** Faces a page of a ring's buffer holds (64 MB): pages are added as a ring needs them. */
@@ -237,7 +161,7 @@ final class FarRenderer implements AutoCloseable {
 			rings[r] = new Ring(band.rings[r], offset);
 			offset += band.rings[r].slots;
 		}
-		bandMask = RenderSystem.getDevice().createBuffer(() -> "Far view band mask", GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST, Math.max(4, offset));
+		bandMask = new FarGl.TexelBuffer(Math.max(4, offset), GL30C.GL_R8UI);
 	}
 
 	/**
@@ -255,9 +179,9 @@ final class FarRenderer implements AutoCloseable {
 		 * floats, written each frame); and for each of its tile's columns, what lies under its water
 		 * (an int each: FarBand.Tile's water).
 		 */
-		final GpuBuffer tiles, water;
+		final FarGl.TexelBuffer tiles, water;
 		/** The pages of faces ({@link #PAGE} faces each, 16 bytes a face), and what is free in each. */
-		final java.util.List<GpuBuffer> faces = new java.util.ArrayList<>();
+		final java.util.List<FarGl.TexelBuffer> faces = new java.util.ArrayList<>();
 		final java.util.List<Spans> rooms = new java.util.ArrayList<>();
 		/**
 		 * Per slot: where its tile's faces start (the page times PAGE, and the place in it) and how
@@ -293,10 +217,8 @@ final class FarRenderer implements AutoCloseable {
 			arrived = new long[slots];
 			seen = new boolean[slots];
 			distance = new double[slots];
-			int usage = GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST;
-			var device = RenderSystem.getDevice();
-			tiles = device.createBuffer(() -> "Far view band tiles " + band.scale, usage, (long) slots * 16);
-			water = device.createBuffer(() -> "Far view band water " + band.scale, usage, (long) slots * FarBand.TILE * FarBand.TILE * 4);
+			tiles = new FarGl.TexelBuffer((long) slots * 16, GL30C.GL_RGBA32F);
+			water = new FarGl.TexelBuffer((long) slots * FarBand.TILE * FarBand.TILE * 4, GL30C.GL_R32UI);
 		}
 
 		/** Whether slot k's tile is drawn (held, and with room in the buffer). */
@@ -315,7 +237,7 @@ final class FarRenderer implements AutoCloseable {
 			ByteBuffer w = MemoryUtil.memAlloc(tile.water().length * 4);
 			try {
 				w.asIntBuffer().put(tile.water());
-				RenderSystem.getDevice().createCommandEncoder().writeToBuffer(water.slice((long) slot * w.capacity(), w.capacity()), w);
+				water.write((long) slot * w.capacity(), w);
 			} finally {
 				MemoryUtil.memFree(w);
 			}
@@ -348,14 +270,12 @@ final class FarRenderer implements AutoCloseable {
 				int[] f = tile.faces();
 				for (int k = 0; k < n; k++) {
 					// Its place in the tile (6 bits each: under 64), way and flags, and its tile's slot in
-					// the 14 bits left (16,384: the ring's window a side up to 128 tiles; in 12, a band of
-					// 2048 blocks, 84 a side, had its far tiles drawn over its near ones and holes where
-					// they belonged).
+					// the 14 bits left (16,384: the ring's window a side up to 128 tiles).
 					int q = f[4 * k];
 					b.putInt(q & 63 | (q >> 7 & 63) << 6 | (q >> 14 & 7) << 12 | (q >> 17 & 7) << 15 | slot << 18).putInt(f[4 * k + 1]).putInt(f[4 * k + 2]).putInt(f[4 * k + 3]);
 				}
 				b.flip();
-				RenderSystem.getDevice().createCommandEncoder().writeToBuffer(faces.get(at / PAGE).slice((long) (at % PAGE) * 16, (long) n * 16), b);
+				faces.get(at / PAGE).write((long) (at % PAGE) * 16, b);
 			} finally {
 				MemoryUtil.memFree(b);
 			}
@@ -379,14 +299,14 @@ final class FarRenderer implements AutoCloseable {
 			}
 			pages++;
 			int p = faces.size();
-			faces.add(RenderSystem.getDevice().createBuffer(() -> "Far view band " + band.scale + " page " + p, GpuBuffer.USAGE_UNIFORM_TEXEL_BUFFER | GpuBuffer.USAGE_COPY_DST, (long) PAGE * 16));
+			faces.add(new FarGl.TexelBuffer((long) PAGE * 16, GL30C.GL_RGBA32UI));
 			rooms.add(new Spans(PAGE));
 			return p * PAGE + rooms.get(p).take(n);
 		}
 
 		/** Frees the ring's buffers. */
 		void close() {
-			for (GpuBuffer f : faces) {
+			for (FarGl.TexelBuffer f : faces) {
 				f.close();
 			}
 			tiles.close();
@@ -454,13 +374,12 @@ final class FarRenderer implements AutoCloseable {
 			c.flip();
 			s.flip();
 			r.flip();
-			CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-			encoder.writeToBuffer(heights.slice(offset, size), h);
-			encoder.writeToBuffer(crowns.slice(offset, size), w);
-			encoder.writeToBuffer(ground.slice(offset, size), g);
-			encoder.writeToBuffer(canopy.slice(offset, size), c);
-			encoder.writeToBuffer(samples.slice(offset, size), s);
-			encoder.writeToBuffer(rock.slice(offset, size), r);
+			heights.write(offset, h);
+			crowns.write(offset, w);
+			groundColors.write(offset, g);
+			canopy.write(offset, c);
+			samples.write(offset, s);
+			rock.write(offset, r);
 		} finally {
 			MemoryUtil.memFree(h);
 			MemoryUtil.memFree(w);
@@ -503,9 +422,8 @@ final class FarRenderer implements AutoCloseable {
 			}
 			g.flip();
 			c.flip();
-			CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-			encoder.writeToBuffer(treeGeometry.slice(first * FarTrees.GEOMETRY_FLOATS * 4, g.remaining()), g);
-			encoder.writeToBuffer(treeColors.slice(first * 2 * 4, c.remaining()), c);
+			treeGeometry.write(first * FarTrees.GEOMETRY_FLOATS * 4, g);
+			treeColors.write(first * 2 * 4, c);
 		} finally {
 			MemoryUtil.memFree(g);
 			MemoryUtil.memFree(c);
@@ -530,18 +448,121 @@ final class FarRenderer implements AutoCloseable {
 				b.putFloat(f);
 			}
 			b.flip();
-			RenderSystem.getDevice().createCommandEncoder().writeToBuffer(sprites.slice(0, (long) count * 16), b);
+			sprites.write(0, b);
 		} finally {
 			MemoryUtil.memFree(b);
 		}
 		spritesUploaded = count;
 	}
 
+	/** The quads' index buffer holding at least quads quads (bound to the vertex array as it is made). */
+	private void quads(int quads) {
+		if (quads <= quadsHeld) {
+			return;
+		}
+		int n = Math.max(quads, quadsHeld * 2);
+		ByteBuffer b = MemoryUtil.memAlloc(n * 6 * 4);
+		try {
+			for (int q = 0; q < n; q++) {
+				int v = 4 * q;
+				b.putInt(v).putInt(v + 1).putInt(v + 2).putInt(v + 2).putInt(v + 3).putInt(v);
+			}
+			b.flip();
+			GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, quadIndices);
+			GL15C.glBufferData(GL15C.GL_ELEMENT_ARRAY_BUFFER, b, GL15C.GL_STATIC_DRAW);
+		} finally {
+			MemoryUtil.memFree(b);
+		}
+		quadsHeld = n;
+	}
+
+	/** n quads from the vertex first (a draw's base vertex: 4 a quad). */
+	private static void drawQuads(int n, int first) {
+		GL32C.glDrawElementsBaseVertex(GL11C.GL_TRIANGLES, 6 * n, GL11C.GL_UNSIGNED_INT, 0L, first);
+	}
+
+	/** The far view's depth at the game's size, and its framebuffer drawing into the game's colour with it. */
+	private void framebuffer(com.mojang.blaze3d.pipeline.RenderTarget main) {
+		if (framebuffer == 0) {
+			framebuffer = GL30C.glGenFramebuffers();
+		}
+		if (depth == 0 || depthWidth != main.width || depthHeight != main.height) {
+			if (depth != 0) {
+				GlStateManager._deleteTexture(depth);
+			}
+			depth = GlStateManager._genTexture();
+			GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+			GlStateManager._bindTexture(depth);
+			GL11C.glTexImage2D(GL11C.GL_TEXTURE_2D, 0, GL30C.GL_DEPTH_COMPONENT32F, main.width, main.height, 0, GL11C.GL_DEPTH_COMPONENT, GL11C.GL_FLOAT, (ByteBuffer) null);
+			GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MIN_FILTER, GL11C.GL_NEAREST);
+			GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL11C.GL_TEXTURE_MAG_FILTER, GL11C.GL_NEAREST);
+			GL11C.glTexParameteri(GL11C.GL_TEXTURE_2D, GL14C.GL_TEXTURE_COMPARE_MODE, GL11C.GL_NONE);
+			depthWidth = main.width;
+			depthHeight = main.height;
+			GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+			GL30C.glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_DEPTH_ATTACHMENT, GL11C.GL_TEXTURE_2D, depth, 0);
+		}
+		if (attachedColor != main.getColorTextureId()) {
+			attachedColor = main.getColorTextureId();
+			GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+			GL30C.glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL11C.GL_TEXTURE_2D, attachedColor, 0);
+		}
+	}
+
+	/** The programs, made the first time they are needed. */
+	private void programs() {
+		if (ground != null) {
+			return;
+		}
+		ground = FarGl.program("farview", units(GROUND_BUFFERS));
+		treeProgram = FarGl.program("farview_trees", units(TREE_BUFFERS));
+		bandProgram = FarGl.program("farview_band", units(BAND_BUFFERS));
+		floor = FarGl.program("farview_floor", units(FLOOR_BUFFERS));
+		depthProgram = FarGl.depthProgram();
+	}
+
+	/** Sampler names and units for a program: its texel buffers', the atlas's and the lightmap's. */
+	private static Object[] units(String[] buffers) {
+		java.util.List<Object> out = new java.util.ArrayList<>();
+		for (int k = 0; k < buffers.length; k++) {
+			out.add(buffers[k]);
+			out.add(BUFFER_UNITS[k]);
+		}
+		out.add("Sampler0");
+		out.add(ATLAS);
+		out.add("Sampler2");
+		out.add(LIGHT);
+		return out.toArray();
+	}
+
+	/** Program p in use with this frame's matrices and fog, and its texel buffers on their units (null: one bound later). */
+	private void use(FarGl.Program p, Matrix4f modelView, Matrix4f projection, float[] fog, FarGl.TexelBuffer... buffers) {
+		GlStateManager._glUseProgram(p.id);
+		try (var stack = org.lwjgl.system.MemoryStack.stackPush()) {
+			var m = stack.mallocFloat(16);
+			GL20C.glUniformMatrix4fv(p.uniform("ProjMat"), false, projection.get(m));
+			GL20C.glUniformMatrix4fv(p.uniform("ModelViewMat"), false, modelView.get(m));
+		}
+		GL20C.glUniform4f(p.uniform("FogColor"), fog[0], fog[1], fog[2], fog[3]);
+		GL20C.glUniform1f(p.uniform("FogEnvironmentalStart"), fog[4]);
+		GL20C.glUniform1f(p.uniform("FogEnvironmentalEnd"), fog[5]);
+		GL20C.glUniform1f(p.uniform("FogRenderDistanceStart"), fog[6]);
+		GL20C.glUniform1f(p.uniform("FogRenderDistanceEnd"), fog[7]);
+		GL20C.glUniform4f(p.uniform("ColorModulator"), 1, 1, 1, 1);
+		for (int k = 0; k < buffers.length; k++) {
+			if (buffers[k] != null) {
+				buffers[k].bind(BUFFER_UNITS[k]);
+			}
+		}
+	}
+
 	/**
-	 * Draws the levels into the game's target, round a camera at cam, but where the game has its
-	 * own chunks: the mask, side by side chunks (1 for each the game draws) from chunk (maskX, maskZ).
+	 * Draws the levels into the game's colour, round a camera at cam, but where the game has its
+	 * own chunks: the mask, side by side chunks (1 for each the game draws) from chunk (maskX,
+	 * maskZ). modelView and projection are the game's for its terrain this frame.
 	 */
-	void draw(RenderTarget target, Vec3 cam, FrustumIntersection frustum, FarSampler sampler, FarTrees trees, FarRings band, float[] sun, ByteBuffer mask, int side, int maskX, int maskZ, float own) {
+	void draw(Matrix4f modelView, Matrix4f projection, Vec3 cam, FrustumIntersection frustum, FarSampler sampler, FarTrees trees, FarRings band, float[] sun, ByteBuffer mask,
+			int side, int maskX, int maskZ, float own) {
 		boolean any = false;
 		for (int l = 0; l < levels; l++) {
 			any |= sampler.ready[l] != 0;
@@ -549,111 +570,171 @@ final class FarRenderer implements AutoCloseable {
 		if (!any) {
 			return;
 		}
+		programs();
+		Minecraft mc = Minecraft.getInstance();
+		var main = mc.getMainRenderTarget();
 		uploadSprites(sampler.colors);
-		RenderSystem.getDevice().createCommandEncoder().writeToBuffer(chunks.slice(0, (long) side * side), mask);
+		chunks.write(0, mask);
 		int bx = (int) Math.floor(cam.x), bz = (int) Math.floor(cam.z);
-		try (GpuBufferSlice.MappedView view = info.currentBuffer().map(false, true)) {
-			Std140Builder b = Std140Builder.intoBuffer(view.data());
+		ByteBuffer b = MemoryUtil.memAlloc(INFO_SIZE);
+		try {
 			for (int l = 0; l < MAX_LEVELS; l++) {
 				if (l < levels) {
 					// The window's first sample, at the middle of its cell.
 					int s = sampler.spacing(l);
-					b.putVec4((float) ((double) sampler.windowX[l] * T * s + s / 2.0 - cam.x), (float) ((double) sampler.windowZ[l] * T * s + s / 2.0 - cam.z), s, 0.0F);
+					vec4(b, (float) ((double) sampler.windowX[l] * T * s + s / 2.0 - cam.x), (float) ((double) sampler.windowZ[l] * T * s + s / 2.0 - cam.z), s, 0.0F);
 				} else {
-					b.putVec4(0.0F, 0.0F, 1.0F, 0.0F);
+					vec4(b, 0.0F, 0.0F, 1.0F, 0.0F);
 				}
 			}
 			for (int l = 0; l < MAX_LEVELS; l++) {
 				if (l < levels) {
 					long r = sampler.ready[l];
-					b.putIVec4((int) r, (int) (r >>> 32), Math.floorMod(sampler.windowX[l], FarSampler.TILES), Math.floorMod(sampler.windowZ[l], FarSampler.TILES));
+					ivec4(b, (int) r, (int) (r >>> 32), Math.floorMod(sampler.windowX[l], FarSampler.TILES), Math.floorMod(sampler.windowZ[l], FarSampler.TILES));
 				} else {
-					b.putIVec4(0, 0, 0, 0);
+					ivec4(b, 0, 0, 0, 0);
 				}
 			}
-			b.putVec4(N, levels, T, (float) cam.y);
-			b.putVec4((float) (maskX * 16.0 - cam.x), (float) (maskZ * 16.0 - cam.z), side, trees == null ? 0.0F : trees.radius);
-			b.putIVec4(bx, bz, 0, 0);
-			b.putVec4((float) (cam.x - bx), (float) (cam.z - bz), 0.0F, 0.0F);
-			b.putVec4(sun[0], sun[1], sun[2], sun[3]);
+			vec4(b, N, levels, T, (float) cam.y);
+			vec4(b, (float) (maskX * 16.0 - cam.x), (float) (maskZ * 16.0 - cam.z), side, trees == null ? 0.0F : trees.radius);
+			ivec4(b, bx, bz, 0, 0);
+			vec4(b, (float) (cam.x - bx), (float) (cam.z - bz), 0.0F, 0.0F);
+			vec4(b, sun[0], sun[1], sun[2], sun[3]);
 			for (int r = 0; r < FarRings.MAX_RINGS; r++) {
 				if (r < rings.length) {
 					FarBand ring = rings[r].band;
-					b.putIVec4(ring.windowX, ring.windowZ, ring.side, rings[r].maskOffset);
+					ivec4(b, ring.windowX, ring.windowZ, ring.side, rings[r].maskOffset);
 				} else {
-					b.putIVec4(0, 0, 0, 0);
+					ivec4(b, 0, 0, 0, 0);
 				}
 			}
 			for (int r = 0; r < FarRings.MAX_RINGS; r++) {
 				if (r < rings.length) {
 					FarBand ring = rings[r].band;
-					b.putVec4(ring.tileBlocks, fadeFrom(ring), ring.outer, 0.0F);
+					vec4(b, ring.tileBlocks, fadeFrom(ring), ring.outer, 0.0F);
 				} else {
-					b.putVec4(1.0F, 0.0F, 0.0F, 0.0F);
+					vec4(b, 1.0F, 0.0F, 0.0F, 0.0F);
 				}
 			}
-			b.putIVec4(rings.length, Boolean.getBoolean("sprezfarview.debugTint") ? 2 : 0, Minecraft.getInstance().level.getSeaLevel(), 0);
+			ivec4(b, rings.length, Boolean.getBoolean("sprezfarview.debugTint") ? 2 : 0, mc.level.getSeaLevel(), 0);
+			b.flip();
+			GL15C.glBindBuffer(GL31C.GL_UNIFORM_BUFFER, info);
+			GL15C.glBufferData(GL31C.GL_UNIFORM_BUFFER, b, GL15C.GL_DYNAMIC_DRAW);
+			GL15C.glBindBuffer(GL31C.GL_UNIFORM_BUFFER, 0);
+		} finally {
+			MemoryUtil.memFree(b);
 		}
-		// Before the pass: nothing is written while one is open.
 		int[] treeQuads = trees == null ? null : placeTrees(cam, frustum, trees);
 		int bandMost = placeBand(cam, frustum);
 		int[] tiles = groundTiles(cam, frustum, sampler, Math.min(own, (0.5F * (side - 1) - 1) * 16));
-		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		// For the terrain, the trees and the band, before the pass (a longer one is written).
-		indices.requestIndexCount(6 * Math.max(Math.max(T * T, FarTrees.CAPACITY * TREE_QUADS), bandMost));
-		Minecraft mc = Minecraft.getInstance();
-		try (RenderPass pass = RenderSystem.getDevice()
-				.createCommandEncoder()
-				.createRenderPass(() -> "Far view", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty())) {
-			RenderSystem.bindDefaultUniforms(pass);
+
+		// The far view's projection: the game's (its field of view, its view bobbing), but from its
+		// near plane out to the far view's reach, mapped in clip space from the game's.
+		float gameFar = mc.gameRenderer.getDepthFar(), far = Math.max(gameFar, FarView.depthFar());
+		float near = Math.min(NEAR, Math.max(1.0F, own * 0.5F));
+		float a0 = -(gameFar + GAME_NEAR) / (gameFar - GAME_NEAR), b0 = -2.0F * gameFar * GAME_NEAR / (gameFar - GAME_NEAR);
+		float a1 = -(far + near) / (far - near), b1 = -2.0F * far * near / (far - near);
+		Matrix4f toFar = new Matrix4f().m22(b1 / b0).m32(b1 * a0 / b0 - a1);
+		Matrix4f farProjection = toFar.mul(projection, new Matrix4f());
+		float[] fog = RenderSystem.getShaderFogColor();
+		// The air's haze as 26.x has it (its environmental fog, from 0 to 1024 blocks, stretched to the far
+		// view's edge as FogRendererFarViewMixin does there): this version's fog has none of its own, so far
+		// land would only fade at the very edge. Only in the air's fog (moved out to the far view's edge by
+		// this version's FogRendererFarViewMixin); thick fog (water, lava, blindness) as it is.
+		float fogEnd = RenderSystem.getShaderFogEnd();
+		boolean air = fogEnd >= FarView.fogEnd() - 1.0F;
+		float[] fogs = { fog[0], fog[1], fog[2], fog[3], air ? 0.0F : 1e30F, air ? Math.max(1024.0F, FarView.fogEnd()) : 1e30F, RenderSystem.getShaderFogStart(), fogEnd };
+		mc.gameRenderer.lightTexture().turnOnLightLayer();
+		int lightmap = RenderSystem.getShaderTexture(2);
+		int atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getId();
+
+		framebuffer(main);
+		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+		GlStateManager._viewport(0, 0, main.width, main.height);
+		GlStateManager._depthMask(true);
+		GlStateManager._clearDepth(1.0);
+		GlStateManager._clear(GL11C.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+		GlStateManager._enableDepthTest();
+		GlStateManager._depthFunc(GL11C.GL_LEQUAL);
+		GlStateManager._disableBlend();
+		GlStateManager._colorMask(true, true, true, true);
+		GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + ATLAS);
+		GlStateManager._bindTexture(atlas);
+		GL33C.glBindSampler(ATLAS, atlasSampler);
+		GlStateManager._activeTexture(GL13C.GL_TEXTURE0 + LIGHT);
+		GlStateManager._bindTexture(lightmap);
+		GL31C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, FarGl.INFO_BINDING, info);
+		GL30C.glBindVertexArray(vertexArray);
+		quads(Math.max(Math.max(T * T, FarTrees.CAPACITY * TREE_QUADS), bandMost));
+		GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, quadIndices);
+		try {
 			// Nearest first, so the depth test turns away what lies behind: the band, the trees, then the ground.
+			GlStateManager._enableCull();
 			for (int r = 0; r < rings.length && (PARTS & 1) != 0; r++) {
 				if ((RINGS >> r & 1) != 0) {
-					drawBand(pass, rings[r]);
+					drawBand(rings[r], modelView, farProjection, fogs);
 				}
 			}
+			GlStateManager._disableCull();
 			if (trees != null && (PARTS & 4) != 0) {
-				drawTrees(pass, trees, treeQuads);
+				use(treeProgram, modelView, farProjection, fogs, treeGeometry, treeColors, treeTiles, chunks, bandMask);
+				for (int k = 0; k < treeSlots; k++) {
+					if (treeQuads[k] > 0) {
+						drawQuads(trees.count(k) * treeQuads[k], k * FarTrees.CAPACITY * TREE_QUADS * 4);
+					}
+				}
 			}
-			pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
-			pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
-			pass.setUniform("FarInfo", info.currentBuffer());
-			pass.setUniform("FarHeight", heights);
-			pass.setUniform("FarCrown", crowns);
-			pass.setUniform("FarGround", ground);
-			pass.setUniform("FarCanopy", canopy);
-			pass.setUniform("FarSample", samples);
-			pass.setUniform("FarRock", rock);
-			pass.setUniform("FarSprites", sprites);
-			pass.setUniform("FarChunks", chunks);
-			pass.setUniform("FarBandMask", bandMask);
-			pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-			pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-			pass.setVertexBuffer(0, null);
-			pass.setIndexBuffer(indices.getBuffer(), indices.type());
-			for (int k = 0; k < tiles[0] && (PARTS & 2) != 0; k++) {
-				pass.drawIndexed(6 * T * T, 1, 0, 4 * T * T * tiles[k + 1], 0);
+			if ((PARTS & 2) != 0) {
+				use(ground, modelView, farProjection, fogs, heights, crowns, groundColors, canopy, samples, rock, sprites, chunks, bandMask);
+				for (int k = 0; k < tiles[0]; k++) {
+					drawQuads(T * T, 4 * T * T * tiles[k + 1]);
+				}
 			}
 			// Last: behind all the rest, only where nothing else is.
 			if ((PARTS & 8) != 0) {
-				pass.setPipeline(RenderSystem.getCompiledPipeline(FLOOR));
-				pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
-				pass.setUniform("FarInfo", info.currentBuffer());
-				pass.setUniform("FarHeight", heights);
-				pass.setUniform("FarCrown", crowns);
-				pass.setUniform("FarGround", ground);
-				pass.setUniform("FarCanopy", canopy);
-				pass.setUniform("FarSample", samples);
-				pass.setUniform("FarSprites", sprites);
-				pass.setUniform("FarChunks", chunks);
-				pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-				pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-				pass.setVertexBuffer(0, null);
-				pass.setIndexBuffer(indices.getBuffer(), indices.type());
-				pass.drawIndexed(6, 1, 0, 0, 0);
+				use(floor, modelView, farProjection, fogs, heights, crowns, groundColors, canopy, samples, sprites, chunks);
+				drawQuads(1, 0);
 			}
+
+			// The far view's depth into the game's, as the game's projection has it, where it drew.
+			main.bindWrite(false);
+			GlStateManager._colorMask(false, false, false, false);
+			GlStateManager._depthFunc(GL11C.GL_ALWAYS);
+			GlStateManager._glUseProgram(depthProgram.id);
+			GL20C.glUniform4f(depthProgram.uniform("Planes"), a1, b1, a0, b0);
+			GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+			GL33C.glBindSampler(0, 0);
+			GlStateManager._bindTexture(depth);
+			GL11C.glDrawArrays(GL11C.GL_TRIANGLES, 0, 3);
+		} finally {
+			GL15C.glBindBuffer(GL15C.GL_ELEMENT_ARRAY_BUFFER, 0);
+			GL30C.glBindVertexArray(0);
+			// The game's note of its immediate buffer's vertex array, bound last, forgotten: it binds it again.
+			com.mojang.blaze3d.vertex.BufferUploader.invalidate();
+			GL31C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, FarGl.INFO_BINDING, 0);
+			GL33C.glBindSampler(ATLAS, 0);
+			for (int unit : BUFFER_UNITS) {
+				GL13C.glActiveTexture(GL13C.GL_TEXTURE0 + unit);
+				GL11C.glBindTexture(GL31C.GL_TEXTURE_BUFFER, 0);
+			}
+			GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
+			GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+			GlStateManager._glUseProgram(0);
+			ShaderInstanceAccessor.sprezfarview$setLastProgramId(-1);
+			GlStateManager._colorMask(true, true, true, true);
+			GlStateManager._depthFunc(GL11C.GL_LEQUAL);
+			GlStateManager._depthMask(true);
+			GlStateManager._enableCull();
+			main.bindWrite(false);
 		}
-		info.rotate();
+	}
+
+	private static void vec4(ByteBuffer b, float x, float y, float z, float w) {
+		b.putFloat(x).putFloat(y).putFloat(z).putFloat(w);
+	}
+
+	private static void ivec4(ByteBuffer b, int x, int y, int z, int w) {
+		b.putInt(x).putInt(y).putInt(z).putInt(w);
 	}
 
 	/**
@@ -771,7 +852,6 @@ final class FarRenderer implements AutoCloseable {
 		long now = System.nanoTime();
 		ByteBuffer mask = MemoryUtil.memAlloc(maskSlots);
 		try {
-			CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 			for (int i = 0; i < rings.length; i++) {
 				Ring ring = rings[i];
 				FarBand band = ring.band;
@@ -791,7 +871,7 @@ final class FarRenderer implements AutoCloseable {
 						}
 					}
 					tiles.flip();
-					encoder.writeToBuffer(ring.tiles.slice(0, (long) ring.slots * 16), tiles);
+					ring.tiles.write(0, tiles);
 				} finally {
 					MemoryUtil.memFree(tiles);
 				}
@@ -815,7 +895,7 @@ final class FarRenderer implements AutoCloseable {
 				}
 			}
 			mask.flip();
-			encoder.writeToBuffer(bandMask.slice(0, maskSlots), mask);
+			bandMask.write(0, mask);
 		} finally {
 			MemoryUtil.memFree(mask);
 		}
@@ -823,33 +903,19 @@ final class FarRenderer implements AutoCloseable {
 	}
 
 	/** A ring of the band, a draw a tile, from its run of the ring's buffer. */
-	private void drawBand(RenderPass pass, Ring ring) {
+	private void drawBand(Ring ring, Matrix4f modelView, Matrix4f projection, float[] fog) {
 		if (ring.order[0] == 0) {
 			return;
 		}
-		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		Minecraft mc = Minecraft.getInstance();
-		pass.setPipeline(RenderSystem.getCompiledPipeline(BAND));
-		RenderSystem.bindDefaultUniforms(pass);
-		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
-		pass.setUniform("FarInfo", info.currentBuffer());
-		pass.setUniform("BandTiles", ring.tiles);
-		pass.setUniform("BandWater", ring.water);
-		pass.setUniform("FarSprites", sprites);
-		pass.setUniform("FarChunks", chunks);
-		pass.setUniform("FarBandMask", bandMask);
-		pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-		pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-		pass.setVertexBuffer(0, null);
-		pass.setIndexBuffer(indices.getBuffer(), indices.type());
+		use(bandProgram, modelView, projection, fog, null, ring.tiles, ring.water, sprites, chunks, bandMask);
 		int bound = -1;
 		for (int i = 0; i < ring.order[0]; i++) {
 			int k = ring.order[i + 1], page = ring.start[k] / PAGE;
 			if (page != bound) {
-				pass.setUniform("BandFaces", ring.faces.get(page));
+				ring.faces.get(page).bind(BUFFER_UNITS[0]);
 				bound = page;
 			}
-			pass.drawIndexed(6 * ring.count[k], 1, 0, ring.start[k] % PAGE * 4, 0);
+			drawQuads(ring.count[k], ring.start[k] % PAGE * 4);
 		}
 	}
 
@@ -872,40 +938,18 @@ final class FarRenderer implements AutoCloseable {
 				tiles.putFloat((float) x0).putFloat((float) z0).putFloat(quads[k]).putFloat(0.0F);
 			}
 			tiles.flip();
-			RenderSystem.getDevice().createCommandEncoder().writeToBuffer(treeTiles.slice(0, (long) treeSlots * 16), tiles);
+			treeTiles.write(0, tiles);
 		} finally {
 			MemoryUtil.memFree(tiles);
 		}
 		return quads;
 	}
 
-	/** The trees, a draw a square, each square's trees as boxes. */
-	private void drawTrees(RenderPass pass, FarTrees trees, int[] quads) {
-		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		pass.setPipeline(RenderSystem.getCompiledPipeline(TREES));
-		RenderSystem.bindDefaultUniforms(pass);
-		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
-		pass.setUniform("FarInfo", info.currentBuffer());
-		pass.setUniform("FarTreeGeometry", treeGeometry);
-		pass.setUniform("FarTreeColors", treeColors);
-		pass.setUniform("FarTreeTiles", treeTiles);
-		pass.setUniform("FarChunks", chunks);
-		pass.setUniform("FarBandMask", bandMask);
-		pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-		pass.setVertexBuffer(0, null);
-		pass.setIndexBuffer(indices.getBuffer(), indices.type());
-		for (int k = 0; k < treeSlots; k++) {
-			if (quads[k] > 0) {
-				pass.drawIndexed(6 * trees.count(k) * quads[k], 1, 0, k * FarTrees.CAPACITY * TREE_QUADS * 4, 0);
-			}
-		}
-	}
-
 	@Override
 	public void close() {
 		heights.close();
 		crowns.close();
-		ground.close();
+		groundColors.close();
 		treeGeometry.close();
 		treeColors.close();
 		treeTiles.close();
@@ -918,7 +962,22 @@ final class FarRenderer implements AutoCloseable {
 		rock.close();
 		sprites.close();
 		chunks.close();
-		info.close();
-		atlasSampler.close();
+		GL15C.glDeleteBuffers(info);
+		GL15C.glDeleteBuffers(quadIndices);
+		GL30C.glDeleteVertexArrays(vertexArray);
+		if (atlasSampler != 0) {
+			GL33C.glDeleteSamplers(atlasSampler);
+		}
+		if (framebuffer != 0) {
+			GL30C.glDeleteFramebuffers(framebuffer);
+		}
+		if (depth != 0) {
+			GlStateManager._deleteTexture(depth);
+		}
+		for (FarGl.Program p : new FarGl.Program[] { ground, treeProgram, bandProgram, floor, depthProgram }) {
+			if (p != null) {
+				p.close();
+			}
+		}
 	}
 }

@@ -56,6 +56,8 @@ final class FabricFarPlatform extends FarPlatform {
 
 	@Override
 	public void toPlayer(ServerPlayer player, CustomPacketPayload payload) {
-		ServerPlayNetworking.send(player, payload);
+		for (CustomPacketPayload p : net.sprezmods.farview.stream.FarParts.split(payload)) {
+			ServerPlayNetworking.send(player, p);
+		}
 	}
 }

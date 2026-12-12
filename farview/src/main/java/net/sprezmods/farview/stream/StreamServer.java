@@ -23,7 +23,7 @@ import java.util.function.LongConsumer;
 import java.util.zip.CRC32;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -117,7 +117,7 @@ public final class StreamServer {
 		this.level = level;
 		this.settings = settings;
 		this.source = found.source();
-		var spawn = level.getRespawnData().pos();
+		var spawn = level.getSharedSpawnPos();
 		FarSource withEdits = EditedChunks.open(level, source, spawn.getX() >> 4, spawn.getZ() >> 4, false);
 		this.edits = withEdits instanceof EditedSource && EditedChunks.current() != null ? EditedChunks.current() : null;
 		this.numbering = edits != null ? edits.source() : source;
@@ -365,7 +365,7 @@ public final class StreamServer {
 			return;
 		}
 		// (Once a connection: a Hi again asks for nothing new.)
-		if (server.isSingleplayerOwner(p.nameAndId()) || !limits.greet(p.getUUID())) {
+		if (server.isSingleplayerOwner(p.getGameProfile()) || !limits.greet(p.getUUID())) {
 			return;
 		}
 		FarPlatform.get().toPlayer(p, new FarPayloads.Hello(FarPayloads.PROTOCOL, world, describe));
@@ -580,7 +580,7 @@ public final class StreamServer {
 	private int biomeNumber(int i) {
 		return biomeNumbers.computeIfAbsent(i, k -> {
 			Biome b = numbering.biome(k);
-			Identifier id = b == null ? null : level.registryAccess().lookupOrThrow(Registries.BIOME).getKey(b);
+			ResourceLocation id = b == null ? null : level.registryAccess().registryOrThrow(Registries.BIOME).getKey(b);
 			return palette.biome(id == null ? "minecraft:plains" : id.toString());
 		});
 	}

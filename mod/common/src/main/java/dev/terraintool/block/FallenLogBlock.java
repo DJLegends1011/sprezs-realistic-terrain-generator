@@ -24,6 +24,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * With nothing under it, it falls, as sand does. The terrain generator lays these in forests.
  */
 public class FallenLogBlock extends FallingBlock {
+
+	/** 26.2 asks every block for its codec (26.3 no longer does). */
+	@Override
+	protected com.mojang.serialization.MapCodec<? extends FallenLogBlock> codec() {
+		return simpleCodec(FallenLogBlock::new);
+	}
+
 	/** The way it lies: along x or along z. */
 	public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
 	/** Half the trunk's width in pixels: thickness 4 is an 8-pixel log. */

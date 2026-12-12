@@ -1,11 +1,11 @@
-// Sprez's Far View for Fabric: ../src's sources and resources (the far view itself), with Fabric's
-// entry points and hooks (net.sprezmods.farview.fabric). build/libs/sprezfarview-<version>+26.3-fabric.jar:
-// `gradlew :farview-fabric:build` in mod/.
+// Sprez's Far View for Fabric on Minecraft 1.21.1: ../src's sources and resources (the far view
+// itself), with Fabric's entry points and hooks (net.sprezmods.farview.fabric).
+// build/libs/sprezfarview-<version>+1.21.1-fabric.jar: `gradlew :farview-fabric:build` in mod/.
 plugins {
-	id 'net.fabricmc.fabric-loom'
+	id 'fabric-loom'
 }
 
-// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.3).
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+1.21.1).
 evaluationDependsOn(':farview')
 version = "${project(':farview').version}+${rootProject.minecraft_version}"
 group = "net.sprezmods"
@@ -27,35 +27,16 @@ sourceSets {
 	}
 }
 
-// The far view's code for Iris 1.12 (../src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, '../src/iris12/java')
-
 loom {
 	runs {
 		// Named apart from SRTG's runs: a task name given alone runs in every project that has it.
 		remove client
 		remove server
-		// The far view's own dev client, without SRTG (game directory farview/run).
+		// The far view's own dev client, without SRTG (game directory farview/fabric/run).
 		farviewClient {
 			client()
 			configName = "Far View Client"
-			runDir "../run"
-			source sourceSets.dev
-		}
-		// A dedicated server streaming the far land to its players (StreamServer): game directory
-		// farview/run-server ("stream" on in its config/sprezfarview-server.json), the far view's own client
-		// joining it (runFarviewClient --args="--quickPlayMultiplayer localhost:<port>").
-		farviewServer {
-			server()
-			configName = "Far View Server"
-			runDir "../run-server"
-		}
-		// The far view alone in the benchmark's client (tools/bench.py alone): its game directory,
-		// its mods picked by the harness (-Dfabric.addMods).
-		farviewBench {
-			client()
-			configName = "Far View Bench Client"
-			runDir "../../mod/run-bench"
+			runDir "run"
 			source sourceSets.dev
 		}
 	}
@@ -74,14 +55,19 @@ repositories {
 		url = 'https://repo.spongepowered.org/repository/maven-public'
 		content { includeGroupAndSubgroups 'org.spongepowered' }
 	}
+	maven {
+		url = 'https://api.modrinth.com/maven'
+		content { includeGroup 'maven.modrinth' }
+	}
 }
 
 dependencies {
-	compileOnly rootProject.compileMods.iris
-	compileOnly rootProject.compileMods.sodium
 	minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+	modCompileOnly 'maven.modrinth:iris:1.8.14-beta.1+1.21.1-fabric'
+	modCompileOnly 'maven.modrinth:sodium:mc1.21.1-0.8.14-beta.3-fabric'
 }
 
 processResources {
@@ -94,7 +80,7 @@ processResources {
 	}
 }
 
-jar {
+remapJar {
 	archiveClassifier = "fabric"
 }
 

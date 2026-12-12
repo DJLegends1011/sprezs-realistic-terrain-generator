@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:mangrove_branch"
+    {
+      "item": "terraintool:mangrove_branch"
+    }
   ],
   "result": {
     "count": 1,

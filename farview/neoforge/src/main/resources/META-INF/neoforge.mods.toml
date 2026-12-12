@@ -8,7 +8,7 @@ version = "${version}"
 displayName = "Sprez's Far View"
 authors = "Sprez"
 displayURL = "https://sprezmods.net"
-description = '''The land past your render distance, out to the horizon, drawn straight from the world's generator: vanilla worlds and those of mods that offer their own. In singleplayer, and on servers that stream it (installed on the server, "stream" in its config/sprezfarview-server.json). Off while Distant Horizons is installed. Works with Sodium and Iris shader packs.'''
+description = '''The land past your render distance, out to the horizon, drawn straight from the world's generator: the worlds of mods that offer their own. In singleplayer, and on servers that stream it (installed on the server, "stream" in its config/sprezfarview-server.json). Off while Distant Horizons is installed. Works with Sodium and Iris shader packs.'''
 
 # Sodium's settings page (its config API).
 [modproperties.sprezfarview]
@@ -24,13 +24,13 @@ config = "sprezfarview.compat.mixins.json"
 [[dependencies.sprezfarview]]
 modId = "neoforge"
 type = "required"
-versionRange = "[26.3,)"
+versionRange = "[21.1,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.sprezfarview]]
 modId = "minecraft"
 type = "required"
-versionRange = "[26.3,26.4)"
+versionRange = "[1.21.1,1.21.2)"
 ordering = "NONE"
 side = "BOTH"

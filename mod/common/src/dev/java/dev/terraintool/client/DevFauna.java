@@ -98,7 +98,7 @@ final class DevFauna {
 				hurtBy.merge(by, 1, Integer::sum);
 				BlockPos at = mob.blockPosition();
 				ServerLevel level = (ServerLevel) mob.level();
-				System.out.println("DEVFAUNA hurt " + mob.getType().builtInRegistryHolder().key().identifier() + " by " + by + " " + taken + " at " + at.getX() + " "
+				System.out.println("DEVFAUNA hurt " + mob.getType().builtInRegistryHolder().key().location() + " by " + by + " " + taken + " at " + at.getX() + " "
 						+ String.format("%.2f", mob.getY()) + " " + at.getZ() + " feet " + level.getBlockState(at) + " below " + level.getBlockState(at.below()) + " fall "
 						+ String.format("%.1f", mob.fallDistance) + " eye in " + level.getBlockState(BlockPos.containing(mob.getEyePosition())));
 			}
@@ -132,7 +132,7 @@ final class DevFauna {
 			UUID id = mob.getUUID();
 			if (seen.putIfAbsent(id, true) == null && !level.noCollision(mob, mob.getBoundingBox().deflate(0.02))) {
 				embedded++;
-				System.out.println("DEVFAUNA embedded " + mob.getType().builtInRegistryHolder().key().identifier() + " at " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
+				System.out.println("DEVFAUNA embedded " + mob.getType().builtInRegistryHolder().key().location() + " at " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
 						+ " in " + level.getBlockState(mob.blockPosition()));
 			}
 			boolean up = !mob.onGround() && mob.getDeltaMovement().y > 0.2;
@@ -150,7 +150,7 @@ final class DevFauna {
 			double left = Math.hypot(mob.getX() - t.goal.x, mob.getZ() - t.goal.z);
 			if (left < 1.6) {
 				arrived++;
-				bySpecies.computeIfAbsent(mob.getType().builtInRegistryHolder().key().identifier().getPath() + " " + mob.getBbWidth(), k -> new int[3])[2]++;
+				bySpecies.computeIfAbsent(mob.getType().builtInRegistryHolder().key().location().getPath() + " " + mob.getBbWidth(), k -> new int[3])[2]++;
 				active.remove(id);
 				continue;
 			}
@@ -167,7 +167,7 @@ final class DevFauna {
 						stuck++;
 						if (stuck <= 40) {
 							BlockPos at = mob.blockPosition();
-							System.out.println("DEVFAUNA stuck " + mob.getType().builtInRegistryHolder().key().identifier() + " at " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
+							System.out.println("DEVFAUNA stuck " + mob.getType().builtInRegistryHolder().key().location() + " at " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
 									+ " feet " + level.getBlockState(at) + " below " + level.getBlockState(at.below()) + " " + String.format("%.1f", left) + " short, path "
 									+ (mob.getNavigation().getPath() == null ? "none" : mob.getNavigation().getPath().getNextNodeIndex() + "/" + mob.getNavigation().getPath().getNodeCount())
 									+ detail(level, mob));
@@ -212,7 +212,7 @@ final class DevFauna {
 	private static void start(ServerLevel level, PathfinderMob mob) {
 		Vec3 to = net.minecraft.world.entity.ai.util.LandRandomPos.getPos(mob, 10, 7);
 		trials++;
-		int[] sp = bySpecies.computeIfAbsent(mob.getType().builtInRegistryHolder().key().identifier().getPath() + " " + mob.getBbWidth(), k -> new int[3]);
+		int[] sp = bySpecies.computeIfAbsent(mob.getType().builtInRegistryHolder().key().location().getPath() + " " + mob.getBbWidth(), k -> new int[3]);
 		sp[0]++;
 		if (to == null) {
 			noTarget++;
@@ -222,9 +222,9 @@ final class DevFauna {
 		if (path == null || !path.canReach()) {
 			noPath++;
 			sp[1]++;
-			if (noPath <= 30 || mob.getType().builtInRegistryHolder().key().identifier().getPath().matches("grouse|wolf") && random.nextInt(8) == 0) {
+			if (noPath <= 30 || mob.getType().builtInRegistryHolder().key().location().getPath().matches("grouse|wolf") && random.nextInt(8) == 0) {
 				BlockPos t = BlockPos.containing(to);
-				System.out.println("DEVFAUNA nopath " + mob.getType().builtInRegistryHolder().key().identifier().getPath() + " from " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
+				System.out.println("DEVFAUNA nopath " + mob.getType().builtInRegistryHolder().key().location().getPath() + " from " + String.format("%.2f %.2f %.2f", mob.getX(), mob.getY(), mob.getZ())
 						+ " to " + String.format("%.1f %.1f %.1f", to.x, to.y, to.z) + " at " + level.getBlockState(t) + " under " + level.getBlockState(t.below())
 						+ (path == null ? " no path" : " ends " + path.getEndNode().asBlockPos() + " " + path.getEndNode().type + " after " + path.getNodeCount() + " nodes, " + String.format("%.1f", Math.sqrt(path.getEndNode().asBlockPos().distSqr(t))) + " short"));
 			}

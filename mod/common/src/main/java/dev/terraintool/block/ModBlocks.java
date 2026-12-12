@@ -7,27 +7,17 @@ import java.util.function.Function;
 
 import dev.terraintool.TerrainTool;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.ColorParticleOption;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.PlaceOnWaterBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BushBlock;
-import net.minecraft.world.level.block.LilyPadBlock;
-import net.minecraft.world.level.block.LeafLitterBlock;
+import net.minecraft.world.level.block.CherryLeavesBlock;
+import net.minecraft.world.level.block.WaterlilyBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
-import net.minecraft.world.level.block.TintedParticleLeavesBlock;
-import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -81,6 +71,8 @@ public final class ModBlocks {
 			"japanese_red_pine", "coast_redwood", "douglas_fir", "bigleaf_maple", "red_alder", "stone_pine", "olive", "italian_cypress",
 			"cork_oak", "red_mangrove", "black_mangrove", "buttonwood", "coconut_palm", "cabbage_palm", "gumbo_limbo", "sea_grape", "slash_pine",
 			"date_palm", "bald_cypress", "european_larch", "dahurian_larch", "monterey_cypress", "coast_live_oak", "aleppo_pine", "deodar", "lodgepole_pine", "subalpine_fir", "eucalyptus", "sweet_chestnut", "sessile_oak", "strawberry_tree", "tamarisk", "polylepis", "cacao" };
+	/** 26.3's poplar leaves on 1.21.1: their colour (ARGB), on birch's leaves texture. */
+	public static final Map<String, Integer> POPLAR_COLOURS = new LinkedHashMap<>(Map.of("orange_poplar", 0xFFE07B28, "red_poplar", 0xFFB83A2A, "yellow_poplar", 0xFFE3C04A));
 	/** Ground plants tinted by the biome's grass colour (a separate texture for seed heads isn't). */
 	public static final Map<String, Block> GRASS_TINTED = new LinkedHashMap<>();
 
@@ -96,42 +88,39 @@ public final class ModBlocks {
 		branch("mangrove", MapColor.COLOR_RED);
 		branch("jungle", MapColor.DIRT);
 
-		// Leaves that take the biome's foliage colour (or a fixed tint) shed particles of that
-		// colour; the others have their own particles, as their vanilla leaves do.
-		// The mod's own foliage: its colours, see-through models, a tone per tree. The particle
-		// colour is the leaves' middle green.
-		toned("oak", 0xFF4D7232, false);
-		toned("birch", 0xFF7EA544, false);
-		toned("dark_oak", 0xFF365524, false);
-		toned("acacia", 0xFF5E6F33, false);
+		// On 26.3 leaves shed falling leaves, the mod's foliage in its tree's colour; 1.21.1's
+		// leaves shed none but cherry's petals, and so the mod's shed none here.
+		// The mod's own foliage: its colours, see-through models, a tone per tree.
+		toned("oak", false);
+		toned("birch", false);
+		toned("dark_oak", false);
+		toned("acacia", false);
 		// Vanilla-textured leaves the generator doesn't use yet.
-		tinted("jungle");
-		untinted("cherry", 0.1F, ParticleTypes.CHERRY_LEAVES, AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.CHERRY_LEAVES);
-		untinted("azalea", 0.01F, ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF706D2D),
-				AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.AZALEA_LEAVES);
-		untinted("pale_oak", 0.02F, ParticleTypes.PALE_OAK_LEAVES, AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.GRASS);
-		AmbientLeavesBlockSoundPlayer poplar = AmbientLeavesBlockSoundPlayer.of(SoundEvents.POPLAR_LEAVES_AMBIENT,
-				BlockTags.REQUIRED_FOR_POPLAR_LEAF_AMBIENCE);
-		untinted("orange_poplar", 0.01F, ParticleTypes.ORANGE_POPLAR_LEAVES, poplar, SoundType.GRASS);
-		untinted("red_poplar", 0.01F, ParticleTypes.RED_POPLAR_LEAVES, poplar, SoundType.GRASS);
-		untinted("yellow_poplar", 0.01F, ParticleTypes.YELLOW_POPLAR_LEAVES, poplar, SoundType.GRASS);
-		toned("mangrove", 0xFF4E7A2A, false);
-		toned("spruce", 0xFF365532, true);
-		toned("pine", 0xFF476947, false);
-		toned("maple", 0xFF5E8A38, false);
-		toned("beech", 0xFF6E9E41, false);
-		toned("aspen", 0xFFC6B048, false);
-		toned("hawthorn", 0xFF3C5C27, false);
-		toned("juniper", 0xFF33553A, false);
-		toned("willow", 0xFF788F3B, false);
-		toned("fir", 0xFF2A4A2E, true);
+		foliage("jungle", LeavesBlock::new, SoundType.GRASS);
+		foliage("cherry", CherryLeavesBlock::new, SoundType.CHERRY_LEAVES);
+		foliage("azalea", LeavesBlock::new, SoundType.AZALEA_LEAVES);
+		// 26.3's pale oak leaves (1.21.1 hasn't them).
+		foliage("pale_oak", LeavesBlock::new, SoundType.GRASS);
+		// 26.3's poplar leaves (1.21.1 hasn't them): birch's leaves texture in a fixed autumn colour
+		// (POPLAR_COLOURS, tinted by the client).
+		POPLAR_COLOURS.keySet().forEach(leaf -> foliage(leaf, LeavesBlock::new, SoundType.GRASS));
+		toned("mangrove", false);
+		toned("spruce", true);
+		toned("pine", false);
+		toned("maple", false);
+		toned("beech", false);
+		toned("aspen", false);
+		toned("hawthorn", false);
+		toned("juniper", false);
+		toned("willow", false);
+		toned("fir", true);
 		// Palm fronds and fan-palm leaves, reaching out from the crown as sprays do.
-		toned("palm", 0xFF4A7D28, true);
-		toned("fan_palm", 0xFF46792F, true);
-		toned("larch", 0xFF748C31, true);
+		toned("palm", true);
+		toned("fan_palm", true);
+		toned("larch", true);
 
-		// Low plants that behave like vanilla's bush: no collision, broken at a touch, spread
-		// by bone meal.
+		// Low plants that behave like 26.3's bush (LowPlantBlock): no collision, broken at a
+		// touch, spread by bone meal.
 		plant("heather", MapColor.COLOR_PURPLE);
 		plant("cotton_grass", MapColor.PLANT);
 		GRASS_TINTED.put("meadow_grass", plant("meadow_grass", MapColor.PLANT));
@@ -144,8 +133,9 @@ public final class ModBlocks {
 		GRASS_TINTED.put("tall_meadow_grass", tall("tall_meadow_grass", LowDoublePlantBlock::new, MapColor.PLANT));
 		tall("tall_golden_grass", LowDoublePlantBlock::new, MapColor.SAND);
 		tall("reeds", ReedsBlock::new, MapColor.PLANT);
-		Block lily = register("water_lily", LilyPadBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak()
-				.sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.POPPED), PlaceOnWaterBlockItem::new);
+		// (A lily pad of a kind of its own: 1.21.1's constructor is protected.)
+		Block lily = register("water_lily", p -> new WaterlilyBlock(p) {}, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak()
+				.sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.DESTROY), PlaceOnWaterBlockItem::new);
 		PLANTS.put("water_lily", lily);
 		// Desert plants, on sand and dry soil; the spiny ones prick what walks into them.
 		desert("prickly_pear", MapColor.PLANT, true, 14, 12);
@@ -167,8 +157,10 @@ public final class ModBlocks {
 				.offsetType(BlockBehaviour.OffsetType.NONE));
 		dev.terraintool.platform.Platform.get().flammable(moss, 60, 100);
 		PLANTS.put("moss", moss);
+		// 26.3's leaf litter, a block of the mod's own here (LeafLitterBlock); 1.21.1 hasn't its
+		// rustle, and azalea leaves' is the nearest.
 		Block litter = register("leaf_litter", LeafLitterBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).replaceable()
-				.noCollision().sound(SoundType.LEAF_LITTER).pushReaction(PushReaction.POPPED));
+				.noCollission().sound(SoundType.AZALEA_LEAVES).pushReaction(PushReaction.DESTROY));
 		dev.terraintool.platform.Platform.get().flammable(litter, 60, 100);
 		PLANTS.put("leaf_litter", litter);
 		Block seedling = register("seedling", SeedlingBlock::new, plantProperties(MapColor.PLANT));
@@ -197,19 +189,19 @@ public final class ModBlocks {
 	/** Registers a species' sapling ("red_oak_sapling"); the saguaro's is the one that grows on dry ground. */
 	private static void sapling(String species) {
 		TreeSaplingBlock block = register(species + "_sapling", p -> new TreeSaplingBlock(p, species, species.equals("saguaro")),
-				BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.GRASS)
-						.pushReaction(PushReaction.POPPED));
+				BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollission().randomTicks().instabreak().sound(SoundType.GRASS)
+						.pushReaction(PushReaction.DESTROY));
 		SAPLINGS.put(species, block);
 	}
 
 	/** Moss on the side of a trunk or a rock, on any faces of its block (like glow lichen). */
-	public static final MultifaceBlock WALL_MOSS = register("wall_moss", MultifaceBlock::new, BlockBehaviour.Properties.of()
-			.mapColor(MapColor.PLANT).replaceable().noCollision().strength(0.2F).sound(SoundType.MOSS_CARPET).ignitedByLava()
-			.pushReaction(PushReaction.POPPED));
+	public static final MultifaceBlock WALL_MOSS = register("wall_moss", WallMossBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.PLANT).replaceable().noCollission().strength(0.2F).sound(SoundType.MOSS_CARPET).ignitedByLava()
+			.pushReaction(PushReaction.DESTROY));
 
 	/** Saguaro cactus, grown by the terrain generator as trunks with arms. */
 	public static final SaguaroBlock SAGUARO = register("saguaro", SaguaroBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
-			.strength(0.4F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.POPPED));
+			.strength(0.4F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY));
 
 	private ModBlocks() {}
 
@@ -231,22 +223,8 @@ public final class ModBlocks {
 	 * {@code particleColour} (ARGB). {@code needles}: sprays that face out from the trunk
 	 * ({@link NeedleFoliageBlock}).
 	 */
-	private static void toned(String leaf, int particleColour, boolean needles) {
-		ParticleOptions particle = ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, particleColour);
-		AmbientLeavesBlockSoundPlayer quiet = AmbientLeavesBlockSoundPlayer.noAmbientSound();
-		foliage(leaf, needles ? p -> new NeedleFoliageBlock(0.01F, particle, quiet, p) : p -> new FoliageBlock(0.01F, particle, quiet, p),
-				SoundType.GRASS);
-	}
-
-	/** Registers foliage that is vanilla's biome-tinted leaves, its particles tinted as it is. */
-	private static void tinted(String leaf) {
-		foliage(leaf, p -> new TintedParticleLeavesBlock(0.01F, p), SoundType.GRASS);
-	}
-
-	/** Registers foliage that is vanilla's leaves with a particle and an ambient sound of their own. */
-	private static void untinted(String leaf, float particleChance, ParticleOptions particle, AmbientLeavesBlockSoundPlayer ambient,
-			SoundType sound) {
-		foliage(leaf, p -> new UntintedParticleLeavesBlock(particleChance, particle, ambient, p), sound);
+	private static void toned(String leaf, boolean needles) {
+		foliage(leaf, needles ? NeedleFoliageBlock::new : FoliageBlock::new, SoundType.GRASS);
 	}
 
 	/** Registers a leaf's foliage ("oak_foliage") with vanilla leaves' properties, burning as leaves do. */
@@ -255,14 +233,14 @@ public final class ModBlocks {
 		LeavesBlock block = register(leaf + "_foliage", factory, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.2F)
 				.randomTicks().sound(sound).noOcclusion().isValidSpawn((state, level, pos, type) -> false)
 				.isSuffocating((state, level, pos) -> false).ignitedByLava()
-				.pushReaction(PushReaction.POPPED).isRedstoneConductor((state, level, pos) -> false));
+				.pushReaction(PushReaction.DESTROY).isRedstoneConductor((state, level, pos) -> false));
 		dev.terraintool.platform.Platform.get().flammable(block, 30, 60);
 		FOLIAGE.put(leaf, block);
 	}
 
 	/** Registers a low plant that behaves as vanilla's bush and burns as short grass does. */
 	private static Block plant(String name, MapColor color) {
-		Block block = register(name, BushBlock::new, plantProperties(color));
+		Block block = register(name, LowPlantBlock::new, plantProperties(color));
 		dev.terraintool.platform.Platform.get().flammable(block, 60, 100);
 		PLANTS.put(name, block);
 		return block;
@@ -291,8 +269,8 @@ public final class ModBlocks {
 	 * little off the middle of its block as vanilla's grass does.
 	 */
 	private static BlockBehaviour.Properties plantProperties(MapColor color) {
-		return BlockBehaviour.Properties.of().mapColor(color).replaceable().noCollision().instabreak().sound(SoundType.GRASS)
-				.offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.POPPED);
+		return BlockBehaviour.Properties.of().mapColor(color).replaceable().noCollission().instabreak().sound(SoundType.GRASS)
+				.offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.DESTROY);
 	}
 
 	/**
@@ -342,13 +320,13 @@ public final class ModBlocks {
 		return register(name, factory, properties, BlockItem::new);
 	}
 
+	/** A block and its item, both of the name (on 1.21.1 a block's item takes the block's name of itself). */
 	/** Registers a block as terraintool:{@code name}, and under the same name the item {@code item} makes. */
 	private static <B extends Block> B register(String name, Function<BlockBehaviour.Properties, B> factory,
 			BlockBehaviour.Properties properties, BiFunction<Block, Item.Properties, ? extends Item> item) {
-		ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, TerrainTool.id(name));
-		B block = Registry.register(BuiltInRegistries.BLOCK, blockKey, factory.apply(properties.setId(blockKey)));
-		ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, TerrainTool.id(name));
-		Registry.register(BuiltInRegistries.ITEM, itemKey, item.apply(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
+		ResourceLocation id = TerrainTool.id(name);
+		B block = Registry.register(BuiltInRegistries.BLOCK, id, factory.apply(properties));
+		Registry.register(BuiltInRegistries.ITEM, id, item.apply(block, new Item.Properties()));
 		return block;
 	}
 

@@ -70,7 +70,7 @@ public final class TreeLibrary {
 				JsonArray palette = o.getAsJsonArray("palette");
 				BlockState[] states = new BlockState[palette.size()];
 				for (int i = 0; i < states.length; i++) {
-					states[i] = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, palette.get(i).getAsString(), false).blockState();
+					states[i] = dev.terraintool.world.Substitutes.parse(palette.get(i).getAsString());
 				}
 				JsonArray b = o.getAsJsonArray("blocks");
 				int[] blocks = new int[b.size()];
@@ -87,7 +87,7 @@ public final class TreeLibrary {
 
 	/** Whether a tree can grow into this block: air, plants and leaves give way, the rest doesn't. */
 	private static boolean room(BlockState s) {
-		return s.isAir() || s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(BlockTags.SAPLINGS);
+		return s.isAir() || s.canBeReplaced() || s.is(BlockTags.LEAVES) || s.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, net.minecraft.resources.ResourceLocation.withDefaultNamespace("saplings")));
 	}
 
 	/**

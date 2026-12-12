@@ -1,11 +1,9 @@
 package dev.terraintool.block;
 
-import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
+import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -15,8 +13,11 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
  * whose models are see-through planes of leaves reaching past the block, so a crown has no
  * block outline. {@link #TONE} shades a whole tree a little differently from its neighbours
  * (the client tints by it), as no two trees in a forest are quite the same colour.
+ *
+ * <p>On 26.3 it sheds falling leaves in its tree's colour; 1.21.1 has no falling-leaf particles
+ * (only cherry's petals), so here, as vanilla's leaves of 1.21.1, it sheds none.
  */
-public class FoliageBlock extends UntintedParticleLeavesBlock {
+public class FoliageBlock extends LeavesBlock {
 	/** Which of four shades its tree is drawn in, 0 to 3. */
 	public static final IntegerProperty TONE = IntegerProperty.create("tone", 0, 3);
 
@@ -24,8 +25,8 @@ public class FoliageBlock extends UntintedParticleLeavesBlock {
 	 * The arguments are vanilla's ({@code UntintedParticleLeavesBlock}): how often a leaf particle
 	 * falls, the particle, and the leaves' ambient sound. Starts at tone 0.
 	 */
-	public FoliageBlock(float particleChance, ParticleOptions particle, AmbientLeavesBlockSoundPlayer ambient, Properties properties) {
-		super(particleChance, particle, ambient, properties);
+	public FoliageBlock(Properties properties) {
+		super(properties);
 		registerDefaultState(defaultBlockState().setValue(TONE, 0));
 	}
 

@@ -2,30 +2,23 @@ package dev.terraintool.world;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.lang.foreign.Arena;
-import java.lang.foreign.FunctionDescriptor;
-import java.lang.foreign.Linker;
-import java.lang.foreign.MemorySegment;
-import java.lang.foreign.SymbolLookup;
-import java.lang.foreign.ValueLayout;
-import java.lang.invoke.MethodHandle;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
+import dev.terraintool.platform.Platform;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import static java.lang.foreign.ValueLayout.ADDRESS;
-import static java.lang.foreign.ValueLayout.JAVA_FLOAT;
-import static java.lang.foreign.ValueLayout.JAVA_INT;
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
-
 /**
- * The terrain generator: terrain-core in Rust ({@code crates/mc-native}), a native library
- * shipped in the jar and called through Java's foreign function API (no JNI). Every function
- * there catches its own failures and reports them through {@link #lastError()}.
+ * The terrain generator: terrain-core in Rust ({@code crates/mc-native}), a native library shipped
+ * in the jar and called through Java's native interface ({@link NativeJni}; main calls the same
+ * library through the foreign function API, which this Java hasn't). Every function there catches
+ * its own failures and reports them through {@link #lastError()}. A world is a {@code long} handle,
+ * 0 for none.
  */
 public final class Native {
 	private static final Logger LOGGER = LoggerFactory.getLogger("terraintool");
@@ -41,44 +34,12 @@ public final class Native {
 	/** Why it couldn't be loaded, in plain words (see {@link #problem()}). */
 	private static volatile String problem;
 
-	/** The library's functions ({@code tt_open}, {@code tt_close} and the rest), found once as it loads. */
-	private final MethodHandle hOpen, hClose, hStateCount, hStateString, hBiomeCount, hBiomeName, hChunk, hBiomes, hGround, hSpawn, hDescribe, hBuiltinWorld, hLastError, hLayout, hPreviewCell, hPreviewRecipe, hPartners, hTravel, hFauna, hMarks, hSites, hStructureKinds, hPrepare, hBiomes3d, hLod, hTrees;
-
 	/** Finds the library's functions; throws if it speaks another API version or hasn't one of them. */
-	private Native(SymbolLookup lib) {
-		Linker l = Linker.nativeLinker();
-		java.util.function.BiFunction<String, FunctionDescriptor, MethodHandle> f = (name, d) ->
-				l.downcallHandle(lib.find(name).orElseThrow(() -> new IllegalStateException("no " + name + " in the terrain library")), d);
-		int version = (int) invoke(f.apply("tt_api_version", FunctionDescriptor.of(JAVA_INT)));
+	private Native() {
+		int version = NativeJni.apiVersion();
 		if (version != API_VERSION) {
 			throw new IllegalStateException("the terrain library speaks API " + version + ", this mod " + API_VERSION);
 		}
-		hOpen = f.apply("tt_open", FunctionDescriptor.of(ADDRESS, ADDRESS, JAVA_LONG, JAVA_LONG, JAVA_INT, JAVA_INT));
-		hClose = f.apply("tt_close", FunctionDescriptor.ofVoid(ADDRESS));
-		hStateCount = f.apply("tt_state_count", FunctionDescriptor.of(JAVA_INT));
-		hStateString = f.apply("tt_state_string", FunctionDescriptor.of(JAVA_LONG, JAVA_INT, ADDRESS, JAVA_LONG));
-		hBiomeCount = f.apply("tt_biome_count", FunctionDescriptor.of(JAVA_INT));
-		hBiomeName = f.apply("tt_biome_name", FunctionDescriptor.of(JAVA_LONG, JAVA_INT, ADDRESS, JAVA_LONG));
-		hChunk = f.apply("tt_chunk", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
-		hBiomes = f.apply("tt_biomes", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS));
-		hGround = f.apply("tt_ground", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS));
-		hSpawn = f.apply("tt_spawn", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
-		hDescribe = f.apply("tt_describe", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
-		hBuiltinWorld = f.apply("tt_builtin_world", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_LONG));
-		hLastError = f.apply("tt_last_error", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_LONG));
-		hLayout = f.apply("tt_layout", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT, JAVA_INT, ADDRESS));
-		hPreviewCell = f.apply("tt_preview_cell", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS));
-		hPreviewRecipe = f.apply("tt_preview_recipe", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS));
-		hPartners = f.apply("tt_partners", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_INT));
-		hTravel = f.apply("tt_travel", FunctionDescriptor.of(JAVA_INT, ADDRESS, ADDRESS));
-		hFauna = f.apply("tt_fauna", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
-		hMarks = f.apply("tt_marks", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
-		hSites = f.apply("tt_sites", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
-		hStructureKinds = f.apply("tt_structure_kinds", FunctionDescriptor.of(JAVA_LONG, ADDRESS, JAVA_LONG));
-		hPrepare = f.apply("tt_prepare", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT));
-		hBiomes3d = f.apply("tt_biomes3d", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
-		hLod = f.apply("tt_lod", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, ADDRESS, JAVA_LONG));
-		hTrees = f.apply("tt_trees", FunctionDescriptor.of(JAVA_INT, ADDRESS, JAVA_INT, JAVA_INT, JAVA_INT, JAVA_INT, ADDRESS, JAVA_LONG));
 	}
 
 	/** The library, loaded on first use; throws (with the reason) if it can't be. */
@@ -93,7 +54,8 @@ public final class Native {
 					throw new IllegalStateException(loadError);
 				}
 				try {
-					instance = new Native(SymbolLookup.libraryLookup(extract(), Arena.global()));
+					System.load(extract().toAbsolutePath().toString());
+					instance = new Native();
 					LOGGER.info("Terrain generator loaded ({}): {} block states, {} biomes", platform(), instance.stateCount(), instance.biomeCount());
 				} catch (Throwable t) {
 					if (t instanceof Missing) {
@@ -164,7 +126,7 @@ public final class Native {
 			byte[] bytes = in.readAllBytes();
 			// Named by its contents: a loaded library is locked, and a new one must not clash.
 			String stamp = Integer.toHexString(java.util.Arrays.hashCode(bytes)) + "-" + bytes.length;
-			Path dir = dev.terraintool.platform.Platform.get().gameDir().resolve(".terraintool").resolve("natives");
+			Path dir = Platform.get().gameDir().resolve(".terraintool").resolve("natives");
 			Files.createDirectories(dir);
 			Path out = dir.resolve(stamp + "-" + file);
 			if (!Files.exists(out) || Files.size(out) != bytes.length) {
@@ -176,35 +138,32 @@ public final class Native {
 		}
 	}
 
-	/**
-	 * Calls one of the library's functions; whatever the call itself throws comes out as an
-	 * {@link IllegalStateException}.
-	 */
-	private static Object invoke(MethodHandle h, Object... args) {
-		try {
-			return h.invokeWithArguments(args);
-		} catch (Throwable t) {
-			throw new IllegalStateException(t);
-		}
+	/** A direct buffer of n bytes in native order, as the library takes them. */
+	public static ByteBuffer buffer(long n) {
+		return ByteBuffer.allocateDirect((int) Math.max(1, n)).order(ByteOrder.nativeOrder());
 	}
 
-	/**
-	 * The text of a function that writes it into a buffer (its last two arguments, after
-	 * {@code argsThenBuf}: the buffer and its room in bytes) and returns its length: called once
-	 * with no buffer to learn the length, then with one that long. Empty if the function failed.
-	 */
-	private String string(MethodHandle h, Object... argsThenBuf) {
-		try (Arena a = Arena.ofConfined()) {
-			Object[] args = java.util.Arrays.copyOf(argsThenBuf, argsThenBuf.length + 2);
-			args[args.length - 2] = MemorySegment.NULL;
-			args[args.length - 1] = 0L;
-			long len = (long) invoke(h, args);
-			MemorySegment buf = a.allocate(Math.max(1, len));
-			args[args.length - 2] = buf;
-			args[args.length - 1] = len;
-			invoke(h, args);
-			return new String(buf.asSlice(0, len).toArray(ValueLayout.JAVA_BYTE), StandardCharsets.UTF_8);
+	/** The first n bytes of a buffer. */
+	public static byte[] bytes(ByteBuffer b, int n) {
+		byte[] out = new byte[n];
+		for (int i = 0; i < n; i++) {
+			out[i] = b.get(i);
 		}
+		return out;
+	}
+
+	/** The first n ints of a buffer. */
+	public static int[] ints(ByteBuffer b, int n) {
+		int[] out = new int[n];
+		java.nio.IntBuffer v = b.asIntBuffer();
+		for (int i = 0; i < n; i++) {
+			out[i] = v.get(i);
+		}
+		return out;
+	}
+
+	private static String text(byte[] b) {
+		return b == null ? "" : new String(b, StandardCharsets.UTF_8);
 	}
 
 	/**
@@ -212,42 +171,37 @@ public final class Native {
 	 * if none has.
 	 */
 	public String lastError() {
-		return string(hLastError);
+		return text(NativeJni.lastError());
 	}
 
 	/** How many block states the generator has: the state indices it writes run below this. */
 	public int stateCount() {
-		return (int) invoke(hStateCount);
+		return NativeJni.stateCount();
 	}
 
 	/** Block state i as a command writes it ({@code name[key=value,...]}); empty for an index it hasn't. */
 	public String stateString(int i) {
-		return string(hStateString, i);
+		return text(NativeJni.stateString(i));
 	}
 
 	/** How many biomes the generator hands out: the biome indices it writes run below this. */
 	public int biomeCount() {
-		return (int) invoke(hBiomeCount);
+		return NativeJni.biomeCount();
 	}
 
 	/** Biome i's id as the game names it ({@code minecraft:plains}, which an index it hasn't gives too). */
 	public String biomeName(int i) {
-		return string(hBiomeName, i);
+		return text(NativeJni.biomeName(i));
 	}
 
 	/** The built-in world's definition as JSON: its rules and every built-in continent. */
 	public String builtinWorld() {
-		return string(hBuiltinWorld);
+		return text(NativeJni.builtinWorld());
 	}
 
-	/** Opens a world (its definition as JSON, the game's seed, its dimension): a handle, or NULL. */
-	public MemorySegment open(String json, long seed, int minY, int height) {
-		try (Arena a = Arena.ofConfined()) {
-			byte[] b = json.getBytes(StandardCharsets.UTF_8);
-			MemorySegment s = a.allocate(Math.max(1, b.length));
-			s.copyFrom(MemorySegment.ofArray(b));
-			return (MemorySegment) invoke(hOpen, s, (long) b.length, seed, minY, height);
-		}
+	/** Opens a world (its definition as JSON, the game's seed, its dimension): a handle, or 0. */
+	public long open(String json, long seed, int minY, int height) {
+		return NativeJni.open(json.getBytes(StandardCharsets.UTF_8), seed, minY, height);
 	}
 
 	/**
@@ -256,8 +210,8 @@ public final class Native {
 	 * opened and closed again; nothing is built.
 	 */
 	public String refusal(String definition) {
-		MemorySegment g = open(definition, 0, 0, 16);
-		if (g.address() == 0) {
+		long g = open(definition, 0, 0, 16);
+		if (g == 0) {
 			return lastError();
 		}
 		close(g);
@@ -265,44 +219,34 @@ public final class Native {
 	}
 
 	/** Closes a world {@link #open} opened and frees it: its handle mustn't be used again. */
-	public void close(MemorySegment g) {
-		invoke(hClose, g);
+	public void close(long g) {
+		NativeJni.close(g);
 	}
 
 	/** Chunk (cx, cz) into {@code states} (height × 256 ints) and {@code biomes} (16 bytes): the y above its highest block, or FAILED. */
-	public int chunk(MemorySegment g, int cx, int cz, MemorySegment states, MemorySegment biomes) {
-		return (int) invoke(hChunk, g, cx, cz, states, biomes);
+	public int chunk(long g, int cx, int cz, ByteBuffer states, ByteBuffer biomes) {
+		return NativeJni.chunk(g, cx, cz, states, biomes);
 	}
 
 	/** Chunk (cx, cz)'s biomes alone into {@code biomes} (16 bytes, as {@link #chunk}'s): 0, or FAILED. */
-	public int biomes(MemorySegment g, int cx, int cz, MemorySegment biomes) {
-		return (int) invoke(hBiomes, g, cx, cz, biomes);
+	public int biomes(long g, int cx, int cz, ByteBuffer biomes) {
+		return NativeJni.biomes(g, cx, cz, biomes);
 	}
 
 	/** Chunk (cx, cz)'s biomes by 4 × 4 × 4 blocks into {@code out} (y, then z, then x): how many, or FAILED. */
-	public int biomes3d(MemorySegment g, int cx, int cz, MemorySegment out) {
-		return (int) invoke(hBiomes3d, g, cx, cz, out, out.byteSize());
+	public int biomes3d(long g, int cx, int cz, ByteBuffer out) {
+		return NativeJni.biomes3d(g, cx, cz, out);
 	}
 
 	/** The y above column (x, z)'s ground, and its water's in {@code water[0]}: or FAILED. */
-	public int ground(MemorySegment g, int x, int z, int[] water) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment w = a.allocate(JAVA_INT);
-			int y = (int) invoke(hGround, g, x, z, w);
-			water[0] = w.get(JAVA_INT, 0);
-			return y;
-		}
+	public int ground(long g, int x, int z, int[] water) {
+		return NativeJni.ground(g, x, z, water);
 	}
 
 	/** Where players first appear, as x, y, z; null if it failed. */
-	public int[] spawn(MemorySegment g) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment out = a.allocate(JAVA_INT, 3);
-			if ((int) invoke(hSpawn, g, out) == FAILED) {
-				return null;
-			}
-			return out.toArray(JAVA_INT);
-		}
+	public int[] spawn(long g) {
+		int[] out = new int[3];
+		return NativeJni.spawn(g, out) == FAILED ? null : out;
 	}
 
 	/** One continent placed in the world: its cell, which recipe, its seed, and its square (x, z, side). */
@@ -310,111 +254,88 @@ public final class Native {
 	}
 
 	/** The continents whose squares reach into a block rectangle, nearest its middle first. */
-	public java.util.List<Placed> layout(MemorySegment g, float x0, float z0, float x1, float z1, int limit) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment out = a.allocate(JAVA_INT, 7L * Math.max(1, limit));
-			int n = (int) invoke(hLayout, g, x0, z0, x1, z1, limit, out);
-			java.util.List<Placed> list = new java.util.ArrayList<>();
-			for (int k = 0; k < Math.max(0, n); k++) {
-				int[] v = out.asSlice(28L * k, 28).toArray(JAVA_INT);
-				list.add(new Placed(v[0], v[1], v[2], v[3], v[4], v[5], v[6]));
-			}
-			return list;
+	public java.util.List<Placed> layout(long g, float x0, float z0, float x1, float z1, int limit) {
+		int[] v = new int[7 * Math.max(1, limit)];
+		int n = NativeJni.layout(g, x0, z0, x1, z1, limit, v);
+		java.util.List<Placed> list = new java.util.ArrayList<>();
+		for (int k = 0; k < Math.max(0, n); k++) {
+			int o = 7 * k;
+			list.add(new Placed(v[o], v[o + 1], v[o + 2], v[o + 3], v[o + 4], v[o + 5], v[o + 6]));
 		}
+		return list;
 	}
 
 	/**
 	 * The continent types mixed into cell (i, j)'s continent in a world of mixed biomes, by their
 	 * recipes' indices (none where no continent stands, or with one biome per continent).
 	 */
-	public int[] partners(MemorySegment g, int i, int j) {
-		try (Arena a = Arena.ofConfined()) {
-			// At most two are mixed in; room for more costs nothing.
-			MemorySegment out = a.allocate(JAVA_INT, 8);
-			int n = (int) invoke(hPartners, g, i, j, out, 8);
-			return n <= 0 ? new int[0] : out.asSlice(0, 4L * Math.min(n, 8)).toArray(JAVA_INT);
-		}
+	public int[] partners(long g, int i, int j) {
+		// At most two are mixed in; room for more costs nothing.
+		int[] out = new int[8];
+		int n = NativeJni.partners(g, i, j, out);
+		return n <= 0 ? new int[0] : java.util.Arrays.copyOf(out, Math.min(n, out.length));
 	}
 
 	/** A thumbnail of cell (i, j)'s continent, w × w RGBA, or null. */
-	public byte[] previewCell(MemorySegment g, int i, int j, int w) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment out = a.allocate(4L * w * w);
-			int peak = (int) invoke(hPreviewCell, g, i, j, w, out);
-			return peak == FAILED ? null : out.toArray(ValueLayout.JAVA_BYTE);
-		}
+	public byte[] previewCell(long g, int i, int j, int w) {
+		ByteBuffer out = buffer(4L * w * w);
+		int peak = NativeJni.previewCell(g, i, j, w, out);
+		return peak == FAILED ? null : bytes(out, 4 * w * w);
 	}
 
 	/** A thumbnail of a continent of recipe k rolled with seed, w × w RGBA, and its side in blocks (in size[0]), or null. */
-	public byte[] previewRecipe(MemorySegment g, int k, int seed, int w, int[] size) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment out = a.allocate(4L * w * w);
-			MemorySegment s = a.allocate(JAVA_INT);
-			int peak = (int) invoke(hPreviewRecipe, g, k, seed, w, out, s);
-			size[0] = s.get(JAVA_INT, 0);
-			return peak == FAILED ? null : out.toArray(ValueLayout.JAVA_BYTE);
-		}
+	public byte[] previewRecipe(long g, int k, int seed, int w, int[] size) {
+		ByteBuffer out = buffer(4L * w * w);
+		int peak = NativeJni.previewRecipe(g, k, seed, w, out, size);
+		return peak == FAILED ? null : bytes(out, 4 * w * w);
 	}
 
 	/** The typical continent's side and sea to its neighbour (blocks), the grid's pitch, continents sampled; or null. */
-	public float[] travel(MemorySegment g) {
-		try (Arena a = Arena.ofConfined()) {
-			MemorySegment out = a.allocate(JAVA_FLOAT, 4);
-			return (int) invoke(hTravel, g, out) == FAILED ? null : out.toArray(JAVA_FLOAT);
-		}
+	public float[] travel(long g) {
+		float[] out = new float[4];
+		return NativeJni.travel(g, out) == FAILED ? null : out;
 	}
 
 	/** What is at block (x, z), for the debug screen: the continent's name, cell and seed, or "open sea". */
-	public String describe(MemorySegment g, int x, int z) {
-		return string(hDescribe, g, x, z);
+	public String describe(long g, int x, int z) {
+		return text(NativeJni.describe(g, x, z));
 	}
 
 	/** Block column (x, z)'s animals, as JSON (see {@code tt_fauna}). */
-	public String fauna(MemorySegment g, int x, int z) {
-		return string(hFauna, g, x, z);
+	public String fauna(long g, int x, int z) {
+		return text(NativeJni.fauna(g, x, z));
 	}
 
 	/** Chunk (cx, cz)'s structures' block entity data and entities, as JSON (see {@code tt_marks}). */
-	public String marks(MemorySegment g, int cx, int cz) {
-		return string(hMarks, g, cx, cz);
+	public String marks(long g, int cx, int cz) {
+		return text(NativeJni.marks(g, cx, cz));
 	}
 
 	/** The structures within r blocks of (x, z), nearest first, as JSON (see {@code tt_sites}). */
-	public String sites(MemorySegment g, int x, int z, int r) {
-		return string(hSites, g, x, z, r);
+	public String sites(long g, int x, int z, int r) {
+		return text(NativeJni.sites(g, x, z, r));
 	}
 
 	/** Builds the continents within r blocks of (x, z), most at most: how many were built, or FAILED. */
-	public int prepare(MemorySegment g, int x, int z, int r, int most) {
-		return (int) invoke(hPrepare, g, x, z, r, most);
+	public int prepare(long g, int x, int z, int r, int most) {
+		return NativeJni.prepare(g, x, z, r, most);
 	}
 
 	/**
-	* The ground seen from afar: n x n columns at a stride, 16 ints each into out, and their runs
-	* into runs (room for cap ints). Returns how many ints the runs take (see {@code tt_lod}).
-	*/
-	public int lod(MemorySegment g, int x0, int z0, int n, int stride, MemorySegment out, MemorySegment runs, long cap) {
-		try {
-			return (int) hLod.invokeExact(g, x0, z0, n, stride, out, runs, cap);
-		} catch (Throwable t) {
-			throw new IllegalStateException(t);
-		}
+	 * The ground seen from afar: n x n columns at a stride, 16 ints each into out, and their runs
+	 * into runs (its capacity / 4 ints). Returns how many ints the runs take (see {@code tt_lod}).
+	 */
+	public int lod(long g, int x0, int z0, int n, int stride, ByteBuffer out, ByteBuffer runs) {
+		return NativeJni.lod(g, x0, z0, n, stride, out, runs);
 	}
 
-	/**
-	* The trees the far view draws in n x n samples at a stride, 10 ints each into out (room for
-	* cap ints). Returns how many ints they take (see {@code tt_trees}).
-	*/
-	public int trees(MemorySegment g, int x0, int z0, int n, int stride, MemorySegment out, long cap) {
-		try {
-			return (int) hTrees.invokeExact(g, x0, z0, n, stride, out, cap);
-		} catch (Throwable t) {
-			throw new IllegalStateException(t);
-		}
+	/** The far view's trees (see {@code tt_trees}): ints written, or what they would take if more than out holds. */
+	public int trees(long g, int x0, int z0, int n, int stride, ByteBuffer out) {
+		return NativeJni.trees(g, x0, z0, n, stride, out);
 	}
 
 	/** Every kind of structure, as JSON (see {@code tt_structure_kinds}). */
 	public String structureKinds() {
-		return string(hStructureKinds);
+		return text(NativeJni.structureKinds());
 	}
 }

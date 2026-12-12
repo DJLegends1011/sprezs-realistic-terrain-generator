@@ -10,7 +10,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.sprezmods.farview.FarPlatform;
 import net.sprezmods.farview.api.FarSourceProvider;
@@ -75,7 +74,7 @@ final class NeoForgeFarPlatform extends FarPlatform {
 
 	@Override
 	public void toServer(CustomPacketPayload payload) {
-		ClientPacketDistributor.sendToServer(payload);
+		PacketDistributor.sendToServer(payload);
 	}
 
 	@Override

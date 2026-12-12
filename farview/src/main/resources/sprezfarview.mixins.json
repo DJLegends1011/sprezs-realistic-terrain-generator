@@ -1,16 +1,14 @@
 {
   "required": true,
   "package": "net.sprezmods.farview.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "plugin": "net.sprezmods.farview.DevMixins",
-  "mixins": [
-    "MaterialRuleContextAccessor"
-  ],
   "client": [
     "CameraFarViewMixin",
     "FogRendererFarViewMixin",
     "LevelRendererFarViewMixin",
     "OptionsSubScreenAccessor",
+    "ShaderInstanceAccessor",
     "SpriteContentsAccessor",
     "VideoSettingsFarViewMixin"
   ],

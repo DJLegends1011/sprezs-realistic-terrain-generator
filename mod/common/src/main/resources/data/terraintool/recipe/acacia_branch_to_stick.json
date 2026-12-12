@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:acacia_branch"
+    {
+      "item": "terraintool:acacia_branch"
+    }
   ],
   "result": {
     "count": 1,

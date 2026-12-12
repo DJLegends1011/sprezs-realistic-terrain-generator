@@ -13,7 +13,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.model.EntityModel;
+import dev.terraintool.fauna.PlanAnimal;
+import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -21,8 +22,7 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
@@ -32,7 +32,7 @@ import net.minecraft.util.Mth;
  * trunks and ears stir, fins and wings beat, a snake's segments slither in a wave. Optional
  * parts show on the species that name them.
  */
-public class BodyPlanModel extends EntityModel<LivingEntityRenderState> {
+public class BodyPlanModel extends HierarchicalModel<PlanAnimal> {
 	/** The body plans by name, null until {@link #plans()} first reads them. */
 	private static Map<String, JsonObject> plans;
 
@@ -44,6 +44,7 @@ public class BodyPlanModel extends EntityModel<LivingEntityRenderState> {
 	private record Moving(ModelPart part, String role, int phase) {
 	}
 
+	private final ModelPart root;
 	/** The parts that move: every part of the plan whose role isn't {@code body}. */
 	private final List<Moving> moving = new ArrayList<>();
 	/** A bird's wingbeat: how fast and how far. */
@@ -54,7 +55,7 @@ public class BodyPlanModel extends EntityModel<LivingEntityRenderState> {
 	 * {@code show}: the optional parts this species has (the plan's other optional parts are hidden).
 	 */
 	public BodyPlanModel(ModelPart root, String plan, Set<String> show) {
-		super(root);
+		this.root = root;
 		Map<String, ModelPart> byName = new HashMap<>();
 		collect(root, plans().get(plan), byName);
 		JsonArray flap = plans().get(plan).getAsJsonArray("flap");
@@ -98,7 +99,7 @@ public class BodyPlanModel extends EntityModel<LivingEntityRenderState> {
 
 	/** Where a plan's model is registered: {@code terraintool:body_} and the plan's name. */
 	public static ModelLayerLocation layer(String plan) {
-		return new ModelLayerLocation(Identifier.fromNamespaceAndPath("terraintool", "body_" + plan), "main");
+		return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath("terraintool", "body_" + plan), "main");
 	}
 
 	/**
@@ -151,17 +152,22 @@ public class BodyPlanModel extends EntityModel<LivingEntityRenderState> {
 		return LayerDefinition.create(mesh, tex.get(0).getAsInt(), tex.get(1).getAsInt());
 	}
 
+	@Override
+	public ModelPart root() {
+		return root;
+	}
+
 	/** Each moving part turned as its role moves, from the model's rest pose, in step with its phase. */
 	@Override
-	public void setupAnim(LivingEntityRenderState state) {
-		resetPose();
-		float walk = state.walkAnimationPos, speed = state.walkAnimationSpeed, age = state.ageInTicks;
-		boolean flying = state instanceof WildlifeRenderers.PlanRenderState p && p.flying;
+	public void setupAnim(PlanAnimal animal, float walk, float speed, float age, float yaw, float pitch) {
+		root.getAllParts().forEach(ModelPart::resetPose);
+		// In the air: a bird's wings beat, else they fold.
+		boolean flying = !animal.onGround() && !animal.isInWater() && !animal.isPassenger();
 		for (Moving m : moving) {
 			switch (m.role()) {
 				case "head" -> {
-					m.part().xRot += state.xRot * Mth.DEG_TO_RAD;
-					m.part().yRot += state.yRot * Mth.DEG_TO_RAD;
+					m.part().xRot += pitch * Mth.DEG_TO_RAD;
+					m.part().yRot += yaw * Mth.DEG_TO_RAD;
 				}
 				case "leg" -> m.part().xRot += flying ? 0.9F : Mth.cos(walk * 0.6662F + m.phase() * Mth.PI) * 1.2F * speed;
 				case "tail" -> m.part().yRot += Mth.sin(walk * 0.5F) * 0.35F * speed + Mth.sin(age * 0.08F) * 0.05F;

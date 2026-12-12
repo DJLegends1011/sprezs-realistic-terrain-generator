@@ -1,9 +1,7 @@
 package dev.terraintool.block;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -20,12 +18,12 @@ public class DesertDoublePlantBlock extends DoublePlantBlock {
 	/** On ground that holds dry vegetation (vanilla's tag) as well as where other plants grow. */
 	@Override
 	protected boolean mayPlaceOn(BlockState state, BlockGetter level, BlockPos pos) {
-		return state.is(BlockTags.SUPPORTS_DRY_VEGETATION) || state.is(BlockTags.SUPPORTS_VEGETATION);
+		return PlantGround.dry(state) || PlantGround.vegetation(state);
 	}
 
 	/** Pricks living things inside it, with a cactus's damage; dropped items are left alone. */
 	@Override
-	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean past) {
+	protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
 		if (entity instanceof LivingEntity) {
 			entity.hurt(level.damageSources().cactus(), 1.0F);
 		}

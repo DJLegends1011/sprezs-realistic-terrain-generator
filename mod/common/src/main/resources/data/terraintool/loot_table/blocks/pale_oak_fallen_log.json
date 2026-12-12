@@ -2,55 +2,73 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:survives_explosion"
-      },
       "entries": [
         {
           "type": "minecraft:alternatives",
           "children": [
             {
               "type": "minecraft:item",
-              "condition": "minecraft:tool/can_silk_touch",
-              "name": "terraintool:pale_oak_fallen_log"
+              "name": "terraintool:pale_oak_fallen_log",
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "predicates": {
+                      "minecraft:enchantments": [
+                        {
+                          "enchantments": "minecraft:silk_touch",
+                          "levels": {
+                            "min": 1
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "2"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:stick",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "2"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
                     "p": 0.5
                   }
                 }
-              ],
-              "name": "minecraft:stick"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "3"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:stick",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "3"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": 1
                 },
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
@@ -58,36 +76,40 @@
                   },
                   "add": true
                 }
-              ],
-              "name": "minecraft:stick"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "4"
-                }
-              },
-              "name": "minecraft:pale_oak_planks"
-            },
-            {
-              "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "5"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:birch_planks",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "4"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "minecraft:birch_planks",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "5"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": 1
                 },
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
@@ -95,25 +117,27 @@
                   },
                   "add": true
                 }
-              ],
-              "name": "minecraft:pale_oak_planks"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "6"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:birch_planks",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "6"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": 2
                 },
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
@@ -121,25 +145,27 @@
                   },
                   "add": true
                 }
-              ],
-              "name": "minecraft:pale_oak_planks"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "7"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:birch_planks",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "7"
+                  }
+                }
+              ],
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
                   "count": 3
                 },
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:binomial",
                     "n": 1,
@@ -147,30 +173,36 @@
                   },
                   "add": true
                 }
-              ],
-              "name": "minecraft:pale_oak_planks"
+              ]
             },
             {
               "type": "minecraft:item",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:pale_oak_fallen_log",
-                "state": {
-                  "thickness": "8"
-                }
-              },
-              "modifier": [
+              "name": "minecraft:birch_planks",
+              "conditions": [
                 {
-                  "type": "minecraft:set_count",
-                  "count": 4
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:pale_oak_fallen_log",
+                  "properties": {
+                    "thickness": "8"
+                  }
                 }
               ],
-              "name": "minecraft:pale_oak_planks"
+              "functions": [
+                {
+                  "function": "minecraft:set_count",
+                  "count": 4
+                }
+              ]
             }
           ]
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
     }
   ],
   "random_sequence": "terraintool:blocks/pale_oak_fallen_log"

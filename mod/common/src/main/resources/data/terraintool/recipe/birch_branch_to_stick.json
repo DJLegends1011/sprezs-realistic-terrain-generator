@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:birch_branch"
+    {
+      "item": "terraintool:birch_branch"
+    }
   ],
   "result": {
     "count": 1,

@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:mangrove_fallen_log"
+    {
+      "item": "terraintool:mangrove_fallen_log"
+    }
   ],
   "result": {
     "count": 2,

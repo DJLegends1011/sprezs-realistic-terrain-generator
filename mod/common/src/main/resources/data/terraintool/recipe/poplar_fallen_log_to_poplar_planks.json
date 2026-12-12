@@ -2,10 +2,12 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:poplar_fallen_log"
+    {
+      "item": "terraintool:poplar_fallen_log"
+    }
   ],
   "result": {
     "count": 2,
-    "id": "minecraft:poplar_planks"
+    "id": "minecraft:birch_planks"
   }
 }

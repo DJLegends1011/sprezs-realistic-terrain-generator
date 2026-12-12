@@ -37,10 +37,10 @@ final class DevIds {
 		}
 		written = true;
 		TreeSet<String> ids = new TreeSet<>();
-		server.registryAccess().registries().filter(entry -> !NOT_KEPT.contains(entry.key().identifier().toString())).forEach(entry -> {
+		server.registryAccess().registries().filter(entry -> !NOT_KEPT.contains(entry.key().location().toString())).forEach(entry -> {
 			for (var id : entry.value().keySet()) {
 				if (id.getNamespace().equals("terraintool")) {
-					ids.add(entry.key().identifier() + " " + id);
+					ids.add(entry.key().location() + " " + id);
 				}
 			}
 		});

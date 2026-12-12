@@ -10,7 +10,7 @@ import dev.terraintool.world.Lookahead;
 import dev.terraintool.world.TerrainWorld;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /**
  * The mod's start, the same for every loader: its loader's entry point (dev.terraintool.fabric or
@@ -22,8 +22,8 @@ public class TerrainTool {
 	public static final String MOD_ID = "terraintool";
 
 	/** An identifier in the mod's namespace: {@code terraintool:path}. */
-	public static Identifier id(String path) {
-		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	public static ResourceLocation id(String path) {
+		return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
 	}
 
 	/**
@@ -37,6 +37,7 @@ public class TerrainTool {
 		// "Sprez's Realistic Terrain Generator") whose overworld the generator makes
 		// (dev.terraintool.world).
 		Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("continents"), ContinentsChunkGenerator.CODEC);
+		Registry.register(BuiltInRegistries.BIOME_SOURCE, id("continents"), ContinentsBiomeSource.CODEC);
 		// The continents' own animals (fauna/fauna.json).
 		Wildlife.register();
 		// Distant Horizons, if installed, fed straight from the continents.
@@ -45,12 +46,11 @@ public class TerrainTool {
 		}
 		// The animals' spawn eggs in the creative menu's spawn eggs.
 		Events.SPAWN_EGGS_TAB.add(output -> Wildlife.EGGS.forEach(output));
-		Registry.register(BuiltInRegistries.BIOME_SOURCE, id("continents"), ContinentsBiomeSource.CODEC);
 		Events.SERVER_STARTING.add(TerrainWorld::serverStarting);
 		Events.SERVER_STOPPED.add(TerrainWorld::serverStopped);
 		Events.END_SERVER_TICK.add(Lookahead::tick);
 		Events.ENTITY_LOAD.add(Wildlife::outOfTheGround);
-		// Players told whether the world's terrain is blocky (no smooth ground), so they walk as the server does.
+		// Players told whether the world is of vanilla blocks (no smooth ground), so they walk as the server does.
 		dev.terraintool.world.BlockyTerrain.register();
 		Events.NATURAL_BLOCKS_TAB.add(output -> {
 			ModBlocks.LAYERS.values().forEach(output);

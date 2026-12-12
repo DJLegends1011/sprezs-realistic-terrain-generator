@@ -2,7 +2,9 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    "terraintool:jungle_branch"
+    {
+      "item": "terraintool:jungle_branch"
+    }
   ],
   "result": {
     "count": 1,
