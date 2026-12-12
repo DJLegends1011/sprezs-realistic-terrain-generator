@@ -25,6 +25,10 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 MOD = os.path.join(ROOT, 'mod')
 GRADLE = os.path.join(MOD, 'gradlew.bat' if os.name == 'nt' else 'gradlew')
 PY = [sys.executable, '-I']
+# The structures' thumbnails are drawn with 26.3's textures on every branch, from the jar a 26.3 build
+# downloads (structures/render.py). The older versions' branches never download it, so there they
+# aren't drawn again: they're the same files as main's, and main's checks draw them.
+THUMBNAIL_JAR = os.path.expanduser('~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar')
 # Each generator: what it is, the folder it runs in, its command.
 GENERATORS = [
     ('blocks\' resources', MOD, ['node', 'tools/gen-resources.mjs']),
@@ -33,7 +37,7 @@ GENERATORS = [
     ('plant and tree textures', MOD, ['node', 'tools/gen-textures.mjs']),
     ('body shapes', MOD, [GRADLE, '--console=plain', '-q', ':common:bodyShapes']),
     ('animals\' coats', MOD, PY + ['tools/fauna_textures.py']),
-    ('structure thumbnails', os.path.join(ROOT, 'structures'), PY + ['thumbs.py']),
+    *([('structure thumbnails', os.path.join(ROOT, 'structures'), PY + ['thumbs.py'])] if os.path.exists(THUMBNAIL_JAR) else []),
     ('sapling trees', ROOT, ['cargo', 'run', '-q', '--release', '-p', 'mc-export', '--example', 'tree_library']),
     ('third-party notices', ROOT, PY + ['mod/tools/notices.py']),
 ]
@@ -60,6 +64,8 @@ def same(path, old, new):
 
 
 def main():
+    if not os.path.exists(THUMBNAIL_JAR):
+        print(f'== structure thumbnails: not drawn, no {THUMBNAIL_JAR} (a 26.3 build downloads it)', flush=True)
     for what, where, command in GENERATORS:
         print(f'== {what}: {" ".join(os.path.basename(c) if i == 0 else c for i, c in enumerate(command))}', flush=True)
         r = subprocess.run(command, cwd=where)
