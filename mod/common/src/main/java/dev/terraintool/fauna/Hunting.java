@@ -3,7 +3,6 @@ package dev.terraintool.fauna;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.function.Predicate;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -61,17 +60,29 @@ public final class Hunting {
 
 	/** A hunter's search for prey, once it has rested from its last hunt. */
 	public static NearestAttackableTargetGoal<Animal> hunt(Mob hunter) {
-		// Made before the goal, not in its constructor's arguments: some builds of Java 17's compiler
-		// reject an instanceof pattern in a lambda passed straight to an anonymous class's constructor.
-		Predicate<LivingEntity> ready = t -> hunter.level() instanceof ServerLevel level
-				&& level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level);
-		return new NearestAttackableTargetGoal<>(hunter, Animal.class, 200, true, false, ready) {
-			@Override
-			public void start() {
-				super.start();
-				LAST_HUNT.put(hunter, hunter.level().getGameTime());
-			}
-		};
+		return new Hunt(hunter);
+	}
+
+	/**
+	 * The goal hunt() makes. A named class rather than an anonymous one: javac names an anonymous
+	 * class's constructor parameters after its superclass's, and in Forge 1.20.1's renamed Minecraft
+	 * two of NearestAttackableTargetGoal's can share a name, which it refuses ("variable o is already
+	 * defined").
+	 */
+	private static final class Hunt extends NearestAttackableTargetGoal<Animal> {
+		private final Mob hunter;
+
+		Hunt(Mob hunter) {
+			super(hunter, Animal.class, 200, true, false, t -> hunter.level() instanceof ServerLevel level
+					&& level.getGameTime() - LAST_HUNT.getOrDefault(hunter, -REST * 2L) > REST && prey(hunter, t, level));
+			this.hunter = hunter;
+		}
+
+		@Override
+		public void start() {
+			super.start();
+			LAST_HUNT.put(hunter, hunter.level().getGameTime());
+		}
 	}
 
 	/** Prey running from any hunter within ten blocks. */
