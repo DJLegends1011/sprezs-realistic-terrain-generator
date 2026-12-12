@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.join(HERE, 'pieces'))
 
 from kit import parse, short  # noqa: E402
 
-JAR = os.path.expanduser('~/.gradle/caches/fabric-loom/26.3/minecraft-client.jar')
+# Where Loom keeps 26.3's client jar: in Gradle's home, which GRADLE_USER_HOME moves (as the automated checks do).
+JAR = os.path.join(os.environ.get('GRADLE_USER_HOME') or os.path.expanduser('~/.gradle'), 'caches', 'fabric-loom', '26.3', 'minecraft-client.jar')
 _jar = None
 _tex = {}
 _col = {}
