@@ -1,0 +1,41 @@
+# Dependabot keeps the Actions the checks use current. The workflow names each Action by the commit
+# it runs, so nobody can change what runs by moving a tag; once a month Dependabot opens one pull
+# request per branch with every Action that has a newer release, and the checks run on it.
+#
+# The code's own libraries are left to a maintainer, who reads Dependabot's alerts about them: a
+# newer library in the generator could change how worlds generate, which the golden tests would
+# catch but which needs a person to decide.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: mc/26.2
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: mc/1.21.1
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: mc/1.20.1
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
