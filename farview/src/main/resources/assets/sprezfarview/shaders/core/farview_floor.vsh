@@ -1,10 +1,10 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-#include <minecraft:projection.glsl>
-#include <sprezfarview:farinfo.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <sprezfarview:farinfo.glsl>
 
 // The floor under the far view's water (net.sprezmods.farview.FarRenderer): one flat quad, the
 // innermost level's window wide, FLOOR_DEPTH under the sea. The far view draws no ground under its
@@ -20,7 +20,7 @@ layout(location = 2) out vec2 horizontal;
 
 void main() {
     // Its corners.
-    int corner = gl_VertexIndex % 4;
+    int corner = gl_VertexID % 4;
     vec2 c = vec2(corner == 2 || corner == 3 ? 1.0 : -1.0, corner == 1 || corner == 2 ? 1.0 : -1.0);
     vec2 p = Window[0].xy + vec2(0.5 * Grid.x * Window[0].z) + c * (0.5 * Grid.x * Window[0].z);
     vec3 pos = vec3(p.x, float(RingCount.z) - FLOOR_DEPTH - Grid.w, p.y);

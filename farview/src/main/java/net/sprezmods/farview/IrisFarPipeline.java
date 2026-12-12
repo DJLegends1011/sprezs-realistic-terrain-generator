@@ -3,7 +3,7 @@ package net.sprezmods.farview;
 import java.lang.reflect.Field;
 import java.nio.FloatBuffer;
 
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.compat.dh.IrisLodRenderProgram;
 import net.irisshaders.iris.gl.framebuffer.GlFramebuffer;
@@ -83,6 +83,11 @@ final class IrisFarPipeline {
 		}
 		solidId = idOf(solid);
 		waterId = water == null ? 0 : idOf(water);
+	}
+
+	/** Whether a shader pack is in use (Iris's own word). */
+	static boolean packInUse() {
+		return IrisApi.getInstance().isShaderPackInUse();
 	}
 
 	/** A pack's pipeline made (Iris's DHCompat, as it is): its far-terrain programs, if it has them. */

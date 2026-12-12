@@ -264,7 +264,7 @@ public final class TerrainWorld {
 		if (s == null) {
 			String text = lib.stateString(i);
 			try {
-				s = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, text, false).blockState();
+				s = Substitutes.parse(text);
 			} catch (CommandSyntaxException | RuntimeException e) {
 				LOGGER.warn("Unknown block state from the generator: {} ({})", text, e.getMessage());
 				s = Blocks.STONE.defaultBlockState();

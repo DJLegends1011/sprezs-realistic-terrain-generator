@@ -8,7 +8,6 @@ import net.sprezmods.farview.api.FarSource;
 import net.sprezmods.farview.source.EditedChunks;
 import net.sprezmods.farview.source.EditedSource;
 import net.sprezmods.farview.source.FarSources;
-import net.sprezmods.farview.source.VanillaSource;
 import net.sprezmods.farview.stream.StreamClient;
 import net.sprezmods.farview.ui.OtherFarViews;
 import org.slf4j.Logger;
@@ -374,10 +373,6 @@ public final class FarView {
 		if (found == null) {
 			return null;
 		}
-		if (found.source() instanceof VanillaSource v && Boolean.getBoolean("sprezfarview.vanillaCheck")) {
-			var at = Minecraft.getInstance().player.blockPosition();
-			v.check(w, (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) w.getChunkSource().getGenerator(), at.getX(), at.getZ());
-		}
 		return found.source();
 	}
 
@@ -635,17 +630,14 @@ public final class FarView {
 
 	/**
 	 * With a shader pack, in the frame's far view pass: takes what has been made into its meshes,
-	 * and with Iris before 1.12 draws the solid ground through the pack (its water later,
-	 * drawWater). Iris 1.12 asks for both itself, later in the frame (IrisFarPipeline12.lodPass).
+	 * and draws the solid ground through the pack (its water later, drawWater).
 	 */
 	private static void drawThroughPack() {
 		Minecraft mc = Minecraft.getInstance();
 		if (meshes == null) {
 			// Room for up to 32 million quads (2 GB; the buffer grows to it as it needs): the band
 			// and trees may be made wider as the far view runs.
-			// (Kept as the Iris installed draws them: in OpenGL's buffers before Iris 1.12, the game's from 1.12 on.)
-			int most = Integer.getInteger("sprezfarview.shaderQuads", 32 << 20);
-			meshes = new DhMeshes(sampler.colors, sampler.levels, band, trees, IrisFar.version() >= 12 ? new DhPages(most) : new DhBuffer(most));
+			meshes = new DhMeshes(sampler.colors, sampler.levels, band, trees, Integer.getInteger("sprezfarview.shaderQuads", 32 << 20));
 		}
 		var camera = mc.gameRenderer.mainCamera();
 		Vec3 cam = camera.position();
@@ -677,11 +669,9 @@ public final class FarView {
 		meshes.remesh(sampler, 4);
 		noteProgress();
 		frame = new Frame(cam, new org.joml.FrustumIntersection(camera.getViewRotationProjectionMatrix(new org.joml.Matrix4f()), false), own, sampler, band, trees, mask, at[0], at[1], at[2]);
-		if (IrisFar.version() == 11) {
-			IrisFarPipeline p = IrisFarPipeline.current;
-			if (p != null) {
-				p.drawSolid(meshes, frame);
-			}
+		IrisFarPipeline p = IrisFarPipeline.current;
+		if (p != null) {
+			p.drawSolid(meshes, frame);
 		}
 	}
 
@@ -700,24 +690,11 @@ public final class FarView {
 		return shaderMode && sampler != null && frame != null;
 	}
 
-	/**
-	 * With a shader pack and Iris before 1.12, as the world's see-through things are drawn (Iris's
-	 * beginTranslucents): the far view's water.
-	 */
+	/** With a shader pack, as the world's see-through things are drawn (Iris's beginTranslucents): the far view's water. */
 	public static void drawWater() {
-		if (shaderMode && meshes != null && frame != null && IrisFar.version() == 11 && IrisFarPipeline.current != null) {
+		if (shaderMode && meshes != null && frame != null && IrisFarPipeline.current != null) {
 			IrisFarPipeline.current.drawWater(meshes, frame);
 		}
-	}
-
-	/** With a shader pack: the far view's meshes, as its pass left them this frame (null if it isn't drawn through the pack). */
-	static DhMeshes packMeshes() {
-		return shaderMode ? meshes : null;
-	}
-
-	/** With a shader pack: what the far view's pass this frame drew with (null before it). */
-	static Frame packFrame() {
-		return shaderMode ? frame : null;
 	}
 
 	/**
@@ -747,7 +724,7 @@ public final class FarView {
 				LOGGER.info("Far view: level {} ({} blocks apart) whole {} s in", l, sampler.spacing(l), String.format("%.1f", s));
 				if (readyLevels == (1 << sampler.levels) - 1) {
 					levelsSeconds = s;
-					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), (source instanceof EditedSource e ? e.inner : source) instanceof VanillaSource ? "; " + VanillaSource.timing() : "");
+					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), "");
 				}
 			}
 		}

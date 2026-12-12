@@ -1,7 +1,7 @@
 #ifndef TERRAINTOOL_FARBAND_GLSL
 #define TERRAINTOOL_FARBAND_GLSL
 
-#include <sprezfarview:farinfo.glsl>
+#moj_import <sprezfarview:farinfo.glsl>
 
 // For each ring's slots (one ring's after another), how far the tile it holds has faded in: 0 none
 // held, 255 wholly (FarRings, FarRenderer).

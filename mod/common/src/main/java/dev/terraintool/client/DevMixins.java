@@ -19,9 +19,10 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class DevMixins implements IMixinConfigPlugin {
 	/**
 	 * The harnesses' mixins, by name under the client's mixin package: the camera and the clock as
-	 * a filming script has them, and each frame bracketed for the measures and the films.
+	 * a filming script has them, each frame bracketed for the measures and the films, and the
+	 * mouse moved by a script.
 	 */
-	private static final List<String> MIXINS = List.of("dev.CineCameraMixin", "dev.DeltaTrackerMixin", "dev.GameRendererMixin");
+	private static final List<String> MIXINS = List.of("dev.CineCameraMixin", "dev.DeltaTrackerMixin", "dev.GameRendererMixin", "dev.MouseHandlerInvoker");
 
 	@Override
 	public List<String> getMixins() {

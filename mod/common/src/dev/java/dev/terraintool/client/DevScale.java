@@ -19,7 +19,6 @@ import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.levelgen.Beardifier;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -58,23 +57,16 @@ final class DevScale {
 		}
 		long t0 = System.nanoTime();
 		IntStream.range(0, n).parallel().forEach(j -> {
-			// A row's own sampling context (the far view's VanillaSource reads biomes the same way).
-			var pool = random.acquireDensityBufferPool();
-			try {
-				var context = SamplerContext.builder().setUserFields(ContextMap.builder().set(Beardifier.CONTEXT_KEY, Beardifier.EMPTY).build()).useBufferArena(pool)
-						.enableCaches().build();
-				BiomeResolver resolver = biomes.createResolver(random.createClimateSampler(context));
-				int z = cz - half + j * step;
-				for (int i = 0; i < n; i++) {
-					int x = cx - half + i * step;
-					int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
-					int y = Math.max(floor, sea);
-					Holder<Biome> b = resolver.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z));
-					height[j * n + i] = (short) floor;
-					biome[j * n + i] = (short) (int) index.getOrDefault(b, -1);
-				}
-			} finally {
-				random.releaseDensityBufferPool(pool);
+			// (Biomes are read the same way from any thread.)
+			var sampler = random.sampler();
+			int z = cz - half + j * step;
+			for (int i = 0; i < n; i++) {
+				int x = cx - half + i * step;
+				int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+				int y = Math.max(floor, sea);
+				Holder<Biome> b = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), sampler);
+				height[j * n + i] = (short) floor;
+				biome[j * n + i] = (short) (int) index.getOrDefault(b, -1);
 			}
 		});
 		Path dir = server.getServerDirectory();

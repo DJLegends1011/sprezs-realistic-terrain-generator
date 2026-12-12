@@ -38,9 +38,6 @@ sourceSets {
 	}
 }
 
-// The far view's code for Iris 1.12 (src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, 'src/iris12/java')
-
 neoForge {
 	neoFormVersion = rootProject.neo_form_version
 	accessTransformers.from('accesstransformer.cfg')

@@ -78,6 +78,8 @@ public class TerrainToolClient {
 		// vanilla-textured jungle leaves take the biome's foliage colour.
 		r.blockTint(List.of(BlockTintSources.foliage()), ModBlocks.FOLIAGE.get("jungle"));
 		ModBlocks.FOLIAGE.values().stream().filter(b -> b instanceof FoliageBlock).forEach(b -> r.blockTint(List.of(TONES), b));
+		// 26.3's poplar leaves, on 26.2 birch's leaves texture in their own colour.
+		ModBlocks.POPLAR_COLOURS.forEach((leaf, colour) -> r.blockTint(List.of(BlockTintSources.constant(colour)), ModBlocks.FOLIAGE.get(leaf)));
 		// Grass plants follow the biome's grass, as vanilla's do.
 		r.blockTint(List.of(BlockTintSources.grass()), ModBlocks.GRASS_TINTED.get("meadow_grass"));
 		r.blockTint(List.of(BlockTintSources.doubleTallGrass()), ModBlocks.GRASS_TINTED.get("tall_meadow_grass"));

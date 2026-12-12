@@ -111,15 +111,13 @@ public class ContinentsBiomeSource extends BiomeSource {
 	 * plains before one is. Chunks get theirs from {@link ContinentsChunkGenerator#createBiomes}.
 	 */
 	@Override
-	public BiomeResolver createResolver(Climate.Sampler sampler) {
-		return (qx, qy, qz) -> {
-			TerrainWorld w = TerrainWorld.current();
-			if (w == null) {
-				return fallback;
-			}
-			byte[] b = LAST.get().biomes(w, qx >> 2, qz >> 2);
-			int layers = b.length / 16;
-			return holder(b[Math.clamp(qy - (w.minY >> 2), 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]);
-		};
+	public Holder<Biome> getNoiseBiome(int qx, int qy, int qz, Climate.Sampler sampler) {
+		TerrainWorld w = TerrainWorld.current();
+		if (w == null) {
+			return fallback;
+		}
+		byte[] b = LAST.get().biomes(w, qx >> 2, qz >> 2);
+		int layers = b.length / 16;
+		return holder(b[Math.clamp(qy - (w.minY >> 2), 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]);
 	}
 }

@@ -5,7 +5,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -22,10 +21,10 @@ public class FoliageBlock extends UntintedParticleLeavesBlock {
 
 	/**
 	 * The arguments are vanilla's ({@code UntintedParticleLeavesBlock}): how often a leaf particle
-	 * falls, the particle, and the leaves' ambient sound. Starts at tone 0.
+	 * falls, and the particle. Starts at tone 0.
 	 */
-	public FoliageBlock(float particleChance, ParticleOptions particle, AmbientLeavesBlockSoundPlayer ambient, Properties properties) {
-		super(particleChance, particle, ambient, properties);
+	public FoliageBlock(float particleChance, ParticleOptions particle, Properties properties) {
+		super(particleChance, particle, properties);
 		registerDefaultState(defaultBlockState().setValue(TONE, 0));
 	}
 

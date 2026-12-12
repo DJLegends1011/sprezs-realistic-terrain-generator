@@ -27,7 +27,6 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.MultifaceBlock;
 import net.minecraft.world.level.block.TintedParticleLeavesBlock;
 import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
-import net.minecraft.world.level.block.sounds.AmbientLeavesBlockSoundPlayer;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -81,6 +80,8 @@ public final class ModBlocks {
 			"japanese_red_pine", "coast_redwood", "douglas_fir", "bigleaf_maple", "red_alder", "stone_pine", "olive", "italian_cypress",
 			"cork_oak", "red_mangrove", "black_mangrove", "buttonwood", "coconut_palm", "cabbage_palm", "gumbo_limbo", "sea_grape", "slash_pine",
 			"date_palm", "bald_cypress", "european_larch", "dahurian_larch", "monterey_cypress", "coast_live_oak", "aleppo_pine", "deodar", "lodgepole_pine", "subalpine_fir", "eucalyptus", "sweet_chestnut", "sessile_oak", "strawberry_tree", "tamarisk", "polylepis", "cacao" };
+	/** 26.3's poplar leaves on 26.2: their colour (ARGB), on birch's leaves texture. */
+	public static final Map<String, Integer> POPLAR_COLOURS = new LinkedHashMap<>(Map.of("orange_poplar", 0xFFE07B28, "red_poplar", 0xFFB83A2A, "yellow_poplar", 0xFFE3C04A));
 	/** Ground plants tinted by the biome's grass colour (a separate texture for seed heads isn't). */
 	public static final Map<String, Block> GRASS_TINTED = new LinkedHashMap<>();
 
@@ -106,15 +107,12 @@ public final class ModBlocks {
 		toned("acacia", 0xFF5E6F33, false);
 		// Vanilla-textured leaves the generator doesn't use yet.
 		tinted("jungle");
-		untinted("cherry", 0.1F, ParticleTypes.CHERRY_LEAVES, AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.CHERRY_LEAVES);
-		untinted("azalea", 0.01F, ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF706D2D),
-				AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.AZALEA_LEAVES);
-		untinted("pale_oak", 0.02F, ParticleTypes.PALE_OAK_LEAVES, AmbientLeavesBlockSoundPlayer.noAmbientSound(), SoundType.GRASS);
-		AmbientLeavesBlockSoundPlayer poplar = AmbientLeavesBlockSoundPlayer.of(SoundEvents.POPLAR_LEAVES_AMBIENT,
-				BlockTags.REQUIRED_FOR_POPLAR_LEAF_AMBIENCE);
-		untinted("orange_poplar", 0.01F, ParticleTypes.ORANGE_POPLAR_LEAVES, poplar, SoundType.GRASS);
-		untinted("red_poplar", 0.01F, ParticleTypes.RED_POPLAR_LEAVES, poplar, SoundType.GRASS);
-		untinted("yellow_poplar", 0.01F, ParticleTypes.YELLOW_POPLAR_LEAVES, poplar, SoundType.GRASS);
+		untinted("cherry", 0.1F, ParticleTypes.CHERRY_LEAVES, SoundType.CHERRY_LEAVES);
+		untinted("azalea", 0.01F, ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, 0xFF706D2D), SoundType.AZALEA_LEAVES);
+		untinted("pale_oak", 0.02F, ParticleTypes.PALE_OAK_LEAVES, SoundType.GRASS);
+		// 26.3's poplar leaves (26.2 hasn't them): birch's leaves texture in a fixed autumn colour
+		// (POPLAR_COLOURS, tinted by the client), shedding particles of it.
+		POPLAR_COLOURS.forEach((leaf, colour) -> untinted(leaf, 0.01F, ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, colour), SoundType.GRASS));
 		toned("mangrove", 0xFF4E7A2A, false);
 		toned("spruce", 0xFF365532, true);
 		toned("pine", 0xFF476947, false);
@@ -145,7 +143,7 @@ public final class ModBlocks {
 		tall("tall_golden_grass", LowDoublePlantBlock::new, MapColor.SAND);
 		tall("reeds", ReedsBlock::new, MapColor.PLANT);
 		Block lily = register("water_lily", LilyPadBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).instabreak()
-				.sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.POPPED), PlaceOnWaterBlockItem::new);
+				.sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.DESTROY), PlaceOnWaterBlockItem::new);
 		PLANTS.put("water_lily", lily);
 		// Desert plants, on sand and dry soil; the spiny ones prick what walks into them.
 		desert("prickly_pear", MapColor.PLANT, true, 14, 12);
@@ -168,7 +166,7 @@ public final class ModBlocks {
 		dev.terraintool.platform.Platform.get().flammable(moss, 60, 100);
 		PLANTS.put("moss", moss);
 		Block litter = register("leaf_litter", LeafLitterBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BROWN).replaceable()
-				.noCollision().sound(SoundType.LEAF_LITTER).pushReaction(PushReaction.POPPED));
+				.noCollision().sound(SoundType.LEAF_LITTER).pushReaction(PushReaction.DESTROY));
 		dev.terraintool.platform.Platform.get().flammable(litter, 60, 100);
 		PLANTS.put("leaf_litter", litter);
 		Block seedling = register("seedling", SeedlingBlock::new, plantProperties(MapColor.PLANT));
@@ -198,18 +196,18 @@ public final class ModBlocks {
 	private static void sapling(String species) {
 		TreeSaplingBlock block = register(species + "_sapling", p -> new TreeSaplingBlock(p, species, species.equals("saguaro")),
 				BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).noCollision().randomTicks().instabreak().sound(SoundType.GRASS)
-						.pushReaction(PushReaction.POPPED));
+						.pushReaction(PushReaction.DESTROY));
 		SAPLINGS.put(species, block);
 	}
 
 	/** Moss on the side of a trunk or a rock, on any faces of its block (like glow lichen). */
 	public static final MultifaceBlock WALL_MOSS = register("wall_moss", MultifaceBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.PLANT).replaceable().noCollision().strength(0.2F).sound(SoundType.MOSS_CARPET).ignitedByLava()
-			.pushReaction(PushReaction.POPPED));
+			.pushReaction(PushReaction.DESTROY));
 
 	/** Saguaro cactus, grown by the terrain generator as trunks with arms. */
 	public static final SaguaroBlock SAGUARO = register("saguaro", SaguaroBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT)
-			.strength(0.4F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.POPPED));
+			.strength(0.4F).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY));
 
 	private ModBlocks() {}
 
@@ -233,8 +231,7 @@ public final class ModBlocks {
 	 */
 	private static void toned(String leaf, int particleColour, boolean needles) {
 		ParticleOptions particle = ColorParticleOption.create(ParticleTypes.TINTED_LEAVES, particleColour);
-		AmbientLeavesBlockSoundPlayer quiet = AmbientLeavesBlockSoundPlayer.noAmbientSound();
-		foliage(leaf, needles ? p -> new NeedleFoliageBlock(0.01F, particle, quiet, p) : p -> new FoliageBlock(0.01F, particle, quiet, p),
+		foliage(leaf, needles ? p -> new NeedleFoliageBlock(0.01F, particle, p) : p -> new FoliageBlock(0.01F, particle, p),
 				SoundType.GRASS);
 	}
 
@@ -243,10 +240,9 @@ public final class ModBlocks {
 		foliage(leaf, p -> new TintedParticleLeavesBlock(0.01F, p), SoundType.GRASS);
 	}
 
-	/** Registers foliage that is vanilla's leaves with a particle and an ambient sound of their own. */
-	private static void untinted(String leaf, float particleChance, ParticleOptions particle, AmbientLeavesBlockSoundPlayer ambient,
-			SoundType sound) {
-		foliage(leaf, p -> new UntintedParticleLeavesBlock(particleChance, particle, ambient, p), sound);
+	/** Registers foliage that is vanilla's leaves with a particle of their own. */
+	private static void untinted(String leaf, float particleChance, ParticleOptions particle, SoundType sound) {
+		foliage(leaf, p -> new UntintedParticleLeavesBlock(particleChance, particle, p), sound);
 	}
 
 	/** Registers a leaf's foliage ("oak_foliage") with vanilla leaves' properties, burning as leaves do. */
@@ -255,7 +251,7 @@ public final class ModBlocks {
 		LeavesBlock block = register(leaf + "_foliage", factory, BlockBehaviour.Properties.of().mapColor(MapColor.PLANT).strength(0.2F)
 				.randomTicks().sound(sound).noOcclusion().isValidSpawn((state, level, pos, type) -> false)
 				.isSuffocating((state, level, pos) -> false).ignitedByLava()
-				.pushReaction(PushReaction.POPPED).isRedstoneConductor((state, level, pos) -> false));
+				.pushReaction(PushReaction.DESTROY).isRedstoneConductor((state, level, pos) -> false));
 		dev.terraintool.platform.Platform.get().flammable(block, 30, 60);
 		FOLIAGE.put(leaf, block);
 	}
@@ -292,7 +288,7 @@ public final class ModBlocks {
 	 */
 	private static BlockBehaviour.Properties plantProperties(MapColor color) {
 		return BlockBehaviour.Properties.of().mapColor(color).replaceable().noCollision().instabreak().sound(SoundType.GRASS)
-				.offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.POPPED);
+				.offsetType(BlockBehaviour.OffsetType.XZ).ignitedByLava().pushReaction(PushReaction.DESTROY);
 	}
 
 	/**

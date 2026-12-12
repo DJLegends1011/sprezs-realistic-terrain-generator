@@ -8,7 +8,7 @@
 // slot its tile coordinates name modulo 8 (so as the window moves only the tiles it gains are
 // sampled anew), and a bit that says whether the slot holds that tile yet.
 
-#include <sprezfarview:farinfo.glsl>
+#moj_import <sprezfarview:farinfo.glsl>
 
 // Each sample: its ground's height; the crowns' height over it; its ground's tint (or colour); the
 // crowns over it (colour, and how much of it they cover) or for water the water's colour; and its

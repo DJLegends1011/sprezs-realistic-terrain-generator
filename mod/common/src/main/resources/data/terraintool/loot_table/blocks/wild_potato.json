@@ -9,14 +9,21 @@
             {
               "type": "minecraft:item",
               "name": "terraintool:wild_potato",
-              "condition": "minecraft:tool/can_shear"
+              "conditions": [
+                {
+                  "condition": "minecraft:match_tool",
+                  "predicate": {
+                    "items": "minecraft:shears"
+                  }
+                }
+              ]
             },
             {
               "type": "minecraft:item",
               "name": "minecraft:potato",
-              "modifier": [
+              "functions": [
                 {
-                  "type": "minecraft:set_count",
+                  "function": "minecraft:set_count",
                   "count": {
                     "type": "minecraft:uniform",
                     "min": 1,
@@ -24,7 +31,7 @@
                   }
                 },
                 {
-                  "type": "minecraft:explosion_decay"
+                  "function": "minecraft:explosion_decay"
                 }
               ]
             }
@@ -34,31 +41,38 @@
       "rolls": 1
     },
     {
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:inverted",
-            "term": "minecraft:tool/can_shear"
-          },
-          {
-            "type": "minecraft:random_chance",
-            "chance": 0.02
-          }
-        ]
-      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "minecraft:poisonous_potato",
-          "modifier": [
+          "functions": [
             {
-              "type": "minecraft:explosion_decay"
+              "function": "minecraft:explosion_decay"
             }
           ]
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:all_of",
+          "terms": [
+            {
+              "condition": "minecraft:inverted",
+              "term": {
+                "condition": "minecraft:match_tool",
+                "predicate": {
+                  "items": "minecraft:shears"
+                }
+              }
+            },
+            {
+              "condition": "minecraft:random_chance",
+              "chance": 0.02
+            }
+          ]
+        }
+      ]
     }
   ],
   "random_sequence": "terraintool:blocks/wild_potato"

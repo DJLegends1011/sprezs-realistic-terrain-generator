@@ -1,11 +1,11 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-#include <minecraft:projection.glsl>
-#include <minecraft:sample_lightmap.glsl>
-#include <sprezfarview:farview.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <minecraft:sample_lightmap.glsl>
+#moj_import <sprezfarview:farview.glsl>
 
 // The far view (net.sprezmods.farview.FarRenderer): one mesh of every level's window,
 // each vertex a sample read from the texel buffers by its index. Quads, four vertices each, level
@@ -43,8 +43,8 @@ void hide() {
 
 void main() {
     int n = samplesAcross(), t = tileSize(), tiles = n / t;
-    int quad = gl_VertexIndex / 4;
-    int corner = gl_VertexIndex % 4;
+    int quad = gl_VertexID / 4;
+    int corner = gl_VertexID % 4;
     int tile = quad / (t * t), cell = quad % (t * t);
     level = tile / (tiles * tiles);
     int qi = (tile % tiles) * t + cell % t, qj = (tile / tiles % tiles) * t + cell / t;

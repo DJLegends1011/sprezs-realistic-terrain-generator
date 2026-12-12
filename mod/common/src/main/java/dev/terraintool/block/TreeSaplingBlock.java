@@ -8,7 +8,6 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.VegetationBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +23,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * if there's room for its wood.
  */
 public class TreeSaplingBlock extends VegetationBlock implements BonemealableBlock {
+
+	/** 26.2 asks every block for its codec (26.3 no longer does). */
+	@Override
+	protected com.mojang.serialization.MapCodec<? extends TreeSaplingBlock> codec() {
+		return simpleCodec(p -> new TreeSaplingBlock(p, species, dry));
+	}
+
 	/** 0 as planted, 1 once it has taken: its next growth is the tree (vanilla's property). */
 	public static final IntegerProperty STAGE = BlockStateProperties.STAGE;
 	/** Its outline: 12 pixels across and high. */
@@ -84,17 +90,17 @@ public class TreeSaplingBlock extends VegetationBlock implements BonemealableBlo
 	}
 
 	@Override
-	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
 		return true;
 	}
 
 	@Override
-	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
 		return random.nextFloat() < 0.45F;
 	}
 
 	@Override
-	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
 		advance(level, pos, state, random);
 	}
 }

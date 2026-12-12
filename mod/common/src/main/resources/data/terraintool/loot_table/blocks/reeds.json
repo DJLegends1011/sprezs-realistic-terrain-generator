@@ -2,28 +2,30 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "condition": {
-        "type": "minecraft:all_of",
-        "terms": [
-          {
-            "type": "minecraft:survives_explosion"
-          },
-          {
-            "type": "minecraft:match_block",
-            "blocks": "terraintool:reeds",
-            "state": {
-              "half": "lower"
-            }
-          }
-        ]
-      },
       "entries": [
         {
           "type": "minecraft:item",
           "name": "terraintool:reeds"
         }
       ],
-      "rolls": 1
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:all_of",
+          "terms": [
+            {
+              "condition": "minecraft:survives_explosion"
+            },
+            {
+              "condition": "minecraft:block_state_property",
+              "block": "terraintool:reeds",
+              "properties": {
+                "half": "lower"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "random_sequence": "terraintool:blocks/reeds"

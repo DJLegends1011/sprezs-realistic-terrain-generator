@@ -24,7 +24,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.entity.ai.goal.BreedGoal;
-import net.minecraft.world.entity.ai.goal.TryFindLiquidGoal;
+import net.minecraft.world.entity.ai.goal.TryFindWaterGoal;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
@@ -186,7 +186,7 @@ public class PlanAnimal extends Animal {
 	protected void registerGoals() {
 		String plan = plan();
 		if (aquatic()) {
-			goalSelector.addGoal(0, new TryFindLiquidGoal(this, FluidTags.WATER));
+			goalSelector.addGoal(0, new TryFindWaterGoal(this));
 			if (plan.equals("shark")) {
 				goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
 				targetSelector.addGoal(1, new HurtByTargetGoal(this));

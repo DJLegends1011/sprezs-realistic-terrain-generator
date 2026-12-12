@@ -5,89 +5,105 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "condition": {
-            "type": "minecraft:survives_explosion"
-          },
-          "modifier": [
+          "name": "terraintool:moss_layer",
+          "conditions": [
             {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "2"
-                }
-              },
-              "count": 2
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "3"
-                }
-              },
-              "count": 3
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "4"
-                }
-              },
-              "count": 4
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "5"
-                }
-              },
-              "count": 5
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "6"
-                }
-              },
-              "count": 6
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "7"
-                }
-              },
-              "count": 7
-            },
-            {
-              "type": "minecraft:set_count",
-              "condition": {
-                "type": "minecraft:match_block",
-                "blocks": "terraintool:moss_layer",
-                "state": {
-                  "layers": "8"
-                }
-              },
-              "count": 8
+              "condition": "minecraft:survives_explosion"
             }
           ],
-          "name": "terraintool:moss_layer"
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 2,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 3,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 4,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "4"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 5,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "5"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 6,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "6"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 7,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "7"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 8,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "terraintool:moss_layer",
+                  "properties": {
+                    "layers": "8"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ],
       "rolls": 1

@@ -1,5 +1,5 @@
 // SRTG for Fabric: common/'s sources and resources, with Fabric's entry points and hooks
-// (dev.terraintool.fabric). build/libs/srtg-<version>+26.3-fabric.jar.
+// (dev.terraintool.fabric). build/libs/srtg-<version>+26.2-fabric.jar.
 plugins {
 	id 'net.fabricmc.fabric-loom'
 }

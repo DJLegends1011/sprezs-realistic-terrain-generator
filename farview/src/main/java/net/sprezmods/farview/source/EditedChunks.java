@@ -312,7 +312,7 @@ public final class EditedChunks implements EditedSource.Edits {
 		try {
 			FarColumns gen = s.inner.lod(cx * 16, cz * 16, 16, 1);
 			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id);
-			boolean exactTrees = !(s.inner instanceof VanillaSource);
+			boolean exactTrees = true;
 			boolean differs = exactTrees ? EditedColumns.differs(e, gen, true, s::tree, s::solid) : EditedColumns.built(e, gen, s::tree, s::solid, s::natural);
 			lookedAt.incrementAndGet();
 			if (DEBUG && differs) {

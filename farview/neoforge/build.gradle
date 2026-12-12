@@ -1,12 +1,12 @@
 // Sprez's Far View for NeoForge: ../src's sources and resources (the far view itself), with
-// NeoForge's entry point and hooks (net.sprezmods.farview.neoforge). build/libs/sprezfarview-<version>+26.3-neoforge.jar:
+// NeoForge's entry point and hooks (net.sprezmods.farview.neoforge). build/libs/sprezfarview-<version>+26.2-neoforge.jar:
 // `gradlew :farview-neoforge:build` in mod/.
 plugins {
 	id 'java'
 	id 'net.neoforged.moddev'
 }
 
-// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.3).
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.2).
 evaluationDependsOn(':farview')
 version = "${project(':farview').version}+${rootProject.minecraft_version}"
 group = "net.sprezmods"
@@ -39,9 +39,6 @@ sourceSets {
 		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
 	}
 }
-
-// The far view's code for Iris 1.12 (../src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, '../src/iris12/java')
 
 neoForge {
 	version = rootProject.neoforge_version

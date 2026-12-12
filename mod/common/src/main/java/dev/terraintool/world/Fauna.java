@@ -106,8 +106,7 @@ public final class Fauna {
 					continue;
 				}
 				int min = s.get("min").getAsInt(), max = s.get("max").getAsInt();
-				IntProvider count = min >= max ? ConstantInt.of(min) : UniformInt.of(min, max);
-				builders.computeIfAbsent(category, c -> WeightedList.builder()).add(new MobSpawnSettings.SpawnerData(type.get(), count), s.get("weight").getAsInt());
+				builders.computeIfAbsent(category, c -> WeightedList.builder()).add(new MobSpawnSettings.SpawnerData(type.get(), min, Math.max(min, max)), s.get("weight").getAsInt());
 				if (s.get("anywhere") != null && s.get("anywhere").getAsBoolean()) {
 					added.add(type.get());
 				}

@@ -175,7 +175,7 @@ public class BranchBlock extends Block {
 		}
 		int t = state.getValue(THICKNESS);
 		level.setBlock(pos, state.setValue(THICKNESS, t == 1 ? 7 : t - 1), Block.UPDATE_ALL_IMMEDIATE);
-		level.playSound(player, pos, SoundEvents.AXE_STRIP.value(), SoundSource.BLOCKS, 1.0F, 1.0F);
+		level.playSound(player, pos, SoundEvents.AXE_STRIP, SoundSource.BLOCKS, 1.0F, 1.0F);
 		return InteractionResult.SUCCESS;
 	}
 

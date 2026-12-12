@@ -3,9 +3,6 @@
   "package": "net.sprezmods.farview.mixin",
   "compatibilityLevel": "JAVA_25",
   "plugin": "net.sprezmods.farview.DevMixins",
-  "mixins": [
-    "MaterialRuleContextAccessor"
-  ],
   "client": [
     "CameraFarViewMixin",
     "FogRendererFarViewMixin",

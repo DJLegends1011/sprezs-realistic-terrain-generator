@@ -1,6 +1,12 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "terraintool:block/yellow_poplar_foliage_a"
+    "model": "terraintool:block/yellow_poplar_foliage_a",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -1851318
+      }
+    ]
   }
 }

@@ -1,11 +1,11 @@
 // Sprez's Far View for Fabric: ../src's sources and resources (the far view itself), with Fabric's
-// entry points and hooks (net.sprezmods.farview.fabric). build/libs/sprezfarview-<version>+26.3-fabric.jar:
+// entry points and hooks (net.sprezmods.farview.fabric). build/libs/sprezfarview-<version>+26.2-fabric.jar:
 // `gradlew :farview-fabric:build` in mod/.
 plugins {
 	id 'net.fabricmc.fabric-loom'
 }
 
-// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.3).
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.2).
 evaluationDependsOn(':farview')
 version = "${project(':farview').version}+${rootProject.minecraft_version}"
 group = "net.sprezmods"
@@ -26,9 +26,6 @@ sourceSets {
 		runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
 	}
 }
-
-// The far view's code for Iris 1.12 (../src/iris12; mod/build.gradle says why it is apart).
-rootProject.addIris12(project, '../src/iris12/java')
 
 loom {
 	runs {

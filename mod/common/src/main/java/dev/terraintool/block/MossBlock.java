@@ -14,6 +14,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * on layers (like a carpet, on anything with a top to lie on), drawn on a layer's surface.
  */
 public class MossBlock extends VegetationBlock {
+
+	/** 26.2 asks every block for its codec (26.3 no longer does). */
+	@Override
+	protected com.mojang.serialization.MapCodec<? extends MossBlock> codec() {
+		return simpleCodec(MossBlock::new);
+	}
+
 	/** Its outline: a sheet a pixel thick over the floor of its block. */
 	private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 1, 16);
 

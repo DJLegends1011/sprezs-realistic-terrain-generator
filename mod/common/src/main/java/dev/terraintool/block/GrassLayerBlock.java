@@ -15,7 +15,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.block.BonemealSource;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
@@ -95,12 +94,12 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 	}
 
 	@Override
-	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state) {
 		return level.getBlockState(pos.above()).isAir() && level.isInsideBuildHeight(pos.above());
 	}
 
 	@Override
-	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state) {
 		return true;
 	}
 
@@ -110,7 +109,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 
 	/** Vanilla's grass bonemeal walk, spreading across grass blocks and grass layers alike. */
 	@Override
-	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state, BonemealSource source) {
+	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
 		BlockPos above = pos.above();
 		attempts:
 		for (int i = 0; i < 128; i++) {
@@ -123,7 +122,7 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 					continue attempts;
 				}
 			}
-			grow(level, random, p, source);
+			grow(level, random, p);
 		}
 	}
 
@@ -131,17 +130,17 @@ public class GrassLayerBlock extends LayerBlock implements BonemealableBlock {
 	 * What bone meal grows at one place of its walk, as on a grass block: short grass there now and
 	 * then grows on; in air, a flower of the biome one time in eight, else grass.
 	 */
-	private static void grow(ServerLevel level, RandomSource random, BlockPos pos, BonemealSource source) {
+	private static void grow(ServerLevel level, RandomSource random, BlockPos pos) {
 		BlockState current = level.getBlockState(pos);
 		if (current.is(Blocks.SHORT_GRASS) && random.nextFloat() < 0.1F
-				&& current.getBlock() instanceof BonemealableBlock grass && grass.isValidBonemealTarget(level, pos, current, source)) {
-			grass.performBonemeal(level, random, pos, current, source);
+				&& current.getBlock() instanceof BonemealableBlock grass && grass.isValidBonemealTarget(level, pos, current)) {
+			grass.performBonemeal(level, random, pos, current);
 		}
 		if (!current.isAir() || level.isOutsideBuildHeight(pos)) {
 			return;
 		}
 		if (random.nextFloat() < 0.125F) {
-			List<Feature> flowers = level.getBiome(pos).value().getGenerationSettings().getBoneMealFeatures();
+			List<net.minecraft.world.level.levelgen.feature.ConfiguredFeature<?, ?>> flowers = level.getBiome(pos).value().getGenerationSettings().getBoneMealFeatures();
 			if (!flowers.isEmpty()) {
 				Util.getRandom(flowers, random).place(level, level.getChunkSource().getGenerator(), random, pos);
 			}

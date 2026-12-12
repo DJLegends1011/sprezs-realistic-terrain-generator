@@ -1,5 +1,5 @@
 // SRTG for NeoForge: common/'s sources and resources, with NeoForge's entry point and hooks
-// (dev.terraintool.neoforge). build/libs/srtg-<version>+26.3-neoforge.jar.
+// (dev.terraintool.neoforge). build/libs/srtg-<version>+26.2-neoforge.jar.
 plugins {
 	id 'net.neoforged.moddev'
 }

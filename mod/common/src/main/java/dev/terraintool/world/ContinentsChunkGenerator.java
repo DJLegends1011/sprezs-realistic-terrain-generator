@@ -69,8 +69,6 @@ import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
-import net.minecraft.world.level.levelgen.placement.FeaturePlacer;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -153,7 +151,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 
 	/** The world for the game's seed and this level's height, opened if it isn't yet. */
 	private TerrainWorld world(RandomState random, LevelHeightAccessor level) {
-		return TerrainWorld.get(random.seed(), level.getMinY(), level.getHeight(), settings);
+		return TerrainWorld.get(SeededRandomState.of(random), level.getMinY(), level.getHeight(), settings);
 	}
 
 	/** The biome source, which the world preset makes one of ours. */
@@ -164,8 +162,8 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	/** The world's own definition's choice of vanilla's structures (opened from the seed if need be). */
 	private VanillaStructures vanilla(RandomState random) {
 		TerrainWorld w = TerrainWorld.current();
-		if (w == null || w.seed != random.seed()) {
-			w = TerrainWorld.get(random.seed(), -64, 1088, settings);
+		if (w == null || w.seed != SeededRandomState.of(random)) {
+			w = TerrainWorld.get(SeededRandomState.of(random), -64, 1088, settings);
 		}
 		return w.vanilla;
 	}
@@ -178,17 +176,26 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> sets, RandomState random, long seed) {
 		VanillaStructures v = vanilla(random);
 		if (!v.any()) {
-			return ChunkGeneratorStructureState.createForFlat(random, seed, ChunkPos.ZERO, biomeSource, Stream.empty());
+			return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, Stream.empty());
 		}
-		return ChunkGeneratorStructureState.createForFlat(random, seed, getOrigin(random), biomeSource, v.sets(sets));
+		return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, v.sets(sets));
 	}
 
-	/** Where players first appear: dry land on the spawn continent. */
+	/** The caves come with the chunk's blocks (26.2 still asks for carvers on their own). */
 	@Override
+	public void applyCarvers(WorldGenRegion region, long seed, RandomState random, BiomeManager biomes, StructureManager structures, ChunkAccess chunk) {
+	}
+
+	/** The surface comes with the chunk's blocks (26.2 still asks for it on its own). */
+	@Override
+	public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {
+	}
+
+	/** Where players first appear: dry land on the spawn continent (26.2 asks through mixin/MinecraftServerMixin). */
 	public ChunkPos getOrigin(RandomState random) {
 		TerrainWorld w = TerrainWorld.current();
-		if (w == null || w.seed != random.seed()) {
-			w = TerrainWorld.get(random.seed(), -64, 1088, settings);
+		if (w == null || w.seed != SeededRandomState.of(random)) {
+			w = TerrainWorld.get(SeededRandomState.of(random), -64, 1088, settings);
 		}
 		int[] s = w.spawn();
 		return s == null ? ChunkPos.ZERO : new ChunkPos(s[0] >> 4, s[2] >> 4);
@@ -206,7 +213,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		byte[] b = w.biomes3d(pos.x(), pos.z());
 		ContinentsBiomeSource src = source();
 		int qy0 = w.minY >> 2, layers = b.length / 16;
-		chunk.fillBiomesFromNoise((qx, qy, qz) -> src.holder(b[Math.clamp(qy - qy0, 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]));
+		chunk.fillBiomesFromNoise((qx, qy, qz, sampler) -> src.holder(b[Math.clamp(qy - qy0, 0, layers - 1) * 16 + (qz & 3) * 4 + (qx & 3)]), random.sampler());
 		Profile.add(Profile.BIOMES, t0);
 		return CompletableFuture.completedFuture(chunk);
 	}
@@ -217,8 +224,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * entities are made, and the ground is fitted to vanilla's structures in worlds that fit it.
 	 */
 	@Override
-	public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
-			BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> used) {
+	public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState random, StructureManager structures, ChunkAccess chunk) {
 		TerrainWorld w = world(random, chunk);
 		ChunkPos pos = chunk.getPos();
 		long t0 = Profile.start();
@@ -299,7 +305,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			return;
 		}
 		List<BoundingBox> boxes = new ArrayList<>(), floors = new ArrayList<>();
-		for (StructureStart start : structures.startsForStructure(chunk.getPos().x(), chunk.getPos().z(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE)) {
+		for (StructureStart start : structures.startsForStructure(chunk.getPos(), s -> s.terrainAdaptation() != TerrainAdjustment.NONE)) {
 			TerrainAdjustment adapt = start.getStructure().terrainAdaptation();
 			boolean founded = adapt == TerrainAdjustment.BEARD_THIN || adapt == TerrainAdjustment.BEARD_BOX;
 			for (var piece : start.getPieces()) {
@@ -354,7 +360,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				boolean[] solidAt = new boolean[hi - lo + 1];
 				float[] dens = new float[hi - lo + 1];
 				for (int y = lo; y <= hi; y++) {
-					float v = y <= ground + 24 ? beard.sampleValue(null, x, y, z) : 0f;
+					float v = y <= ground + 24 ? (float) beard.compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, y, z)) : 0f;
 					dens[y - lo] = (ground - y - 0.5f) / 12f + v;
 					solidAt[y - lo] = dens[y - lo] > 0 || y < floor;
 				}
@@ -565,13 +571,13 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		var heights = chunk.getHeightAccessorForGeneration();
 		BoundingBox box = new BoundingBox(x0, heights.getMinY() + 1, z0, x0 + 15, heights.getMaxY(), z0 + 15);
 		Set<Holder<Biome>> biomes = mods.length == 0 ? Set.of() : biomesAround(level, section);
-		FeaturePlacer placer = new FeaturePlacer(level, this);
+		ChunkGenerator placer = this;
 		for (int step = 0; step < GenerationStep.Decoration.values().length; step++) {
 			int index = 0;
 			for (Structure structure : byStep.getOrDefault(step, List.of())) {
 				random.setFeatureSeed(seed, index, step);
 				level.setCurrentlyGenerating(() -> registry.getResourceKey(structure).map(Object::toString).orElseGet(structure::toString));
-				for (StructureStart start : structures.startsForStructure(section.x(), section.z(), structure)) {
+				for (StructureStart start : structures.startsForStructure(section, structure)) {
 					start.placeInChunk(level, structures, this, random, box, pos);
 				}
 				index++;
@@ -590,7 +596,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 	 * each then checks the biome where it lands), in the game's order, each seeded by its place.
 	 * One that fails is reported and skipped from then on, rather than stopping the world.
 	 */
-	private void placeModFeatures(WorldGenLevel level, int step, BitSet mods, Set<Holder<Biome>> biomes, FeaturePlacer placer, WorldgenRandom random,
+	private void placeModFeatures(WorldGenLevel level, int step, BitSet mods, Set<Holder<Biome>> biomes, ChunkGenerator placer, WorldgenRandom random,
 			long seed, BlockPos origin) {
 		FeatureSorter.StepFeatureData data = ((ChunkGeneratorAccess) this).terraintool$featuresPerStep().get().get(step);
 		BitSet here = new BitSet();
@@ -614,7 +620,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			random.setFeatureSeed(seed, i, step);
 			level.setCurrentlyGenerating(() -> registry.getResourceKey(feature).map(Object::toString).orElseGet(feature::toString));
 			try {
-				placer.placeWithBiomeCheck(feature, random, origin);
+				feature.placeWithBiomeCheck(level, placer, random, origin);
 			} catch (RuntimeException e) {
 				if (failed.add(feature)) {
 					LOGGER.warn("Another mod's feature {} failed in a world of continents and won't be placed again", registry.getKey(feature), e);
@@ -719,7 +725,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 
 	/** The continent's own animals where it has them, else vanilla's by biome. */
 	@Override
-	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Level level, StructureManager structures, MobCategory category, BlockPos pos) {
+	public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
 		TerrainWorld w = TerrainWorld.current();
 		if (w != null) {
 			var ours = w.fauna().at(category, pos);
@@ -727,7 +733,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 				return ours.get();
 			}
 		}
-		return super.getMobsAt(level, structures, category, pos);
+		return super.getMobsAt(biome, structures, category, pos);
 	}
 
 	/** Animals at generation, as vanilla's own generator spawns them, from the continent's own. */
@@ -744,7 +750,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		TerrainWorld w = TerrainWorld.current();
 		var ours = w == null ? java.util.Optional.<WeightedList<MobSpawnSettings.SpawnerData>>empty() : w.fauna().at(MobCategory.CREATURE, at);
 		if (ours.isEmpty()) {
-			NaturalSpawner.spawnMobsForChunkGeneration(region, at, pos, random);
+			NaturalSpawner.spawnMobsForChunkGeneration(region, region.getBiome(at), pos, random);
 		} else if (!ours.get().isEmpty()) {
 			spawnCreatures(region, ours.get(), at, pos, random);
 		}
@@ -759,7 +765,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 		if (!level.getLevel().getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MOBS)) {
 			return;
 		}
-		float chance = level.environmentAttributes().getValue(EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY, at);
+		float chance = level.getBiome(at).value().getMobSettings().getCreatureProbability();
 		int x0 = chunk.getMinBlockX(), z0 = chunk.getMinBlockZ();
 		TerrainWorld tw = TerrainWorld.current();
 		while (random.nextFloat() < chance) {
@@ -769,7 +775,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 			}
 			MobSpawnSettings.SpawnerData data = picked.get();
 			EntityType<?> type = data.type();
-			int count = data.count().sample(random);
+			int count = data.minCount() + random.nextInt(1 + data.maxCount() - data.minCount());
 			SpawnGroupData group = null;
 			int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16);
 			int ox = x, oz = z;
@@ -877,7 +883,7 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 
 	/** The debug screen's line: the continent at the block (its name, cell and seed), or open sea. */
 	@Override
-	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos, SamplerContext context) {
+	public void addDebugScreenInfo(List<String> info, RandomState random, BlockPos pos) {
 		TerrainWorld w = TerrainWorld.current();
 		if (w != null) {
 			info.add("SRTG: " + w.describe(pos.getX(), pos.getZ()));

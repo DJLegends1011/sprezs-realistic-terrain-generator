@@ -1,8 +1,8 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
-#include <sprezfarview:farband.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <sprezfarview:farband.glsl>
 
 layout(location = 0) in float sphericalDistance;
 layout(location = 1) in float cylindricalDistance;

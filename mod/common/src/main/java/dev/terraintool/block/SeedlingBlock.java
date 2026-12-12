@@ -14,6 +14,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * the forest floor and, as young spruces do on a nurse log, on fallen trunks, mossy or bare.
  */
 public class SeedlingBlock extends VegetationBlock {
+
+	/** 26.2 asks every block for its codec (26.3 no longer does). */
+	@Override
+	protected com.mojang.serialization.MapCodec<? extends SeedlingBlock> codec() {
+		return simpleCodec(SeedlingBlock::new);
+	}
+
 	/** Its outline: 8 pixels across, 10 high. */
 	private static final VoxelShape SHAPE = Block.column(8, 0, 10);
 

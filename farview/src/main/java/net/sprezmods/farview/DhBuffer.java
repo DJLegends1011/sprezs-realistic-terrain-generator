@@ -18,11 +18,15 @@ import org.lwjgl.system.MemoryUtil;
  * copied everything over each time, and at a gigabyte or two (a wide band, trees far out) the
  * copy and the two at once held the frame for most of a second. A run's place is its page's
  * number times the page's quads plus its place in the page. Raw GL, on the render thread, as
- * Iris's own far-terrain support draws before Iris 1.12 (DhPages is for 1.12 on).
+ * Iris's own far-terrain support draws.
  */
-final class DhBuffer implements DhStore {
+final class DhBuffer implements AutoCloseable {
 	/** Bytes a quad takes (four vertices of 16). */
 	private static final int QUAD_BYTES = DhMesh.QUAD_INTS * 4;
+	/** The most quads a draw takes (the shared index buffer's): longer runs are drawn in parts. */
+	private static final int DRAW_QUADS = 1 << 16;
+	/** Quads a page holds. */
+	static final int PAGE = 1 << 21;
 
 	/** The most pages it may have. */
 	private final int pages;
@@ -38,10 +42,8 @@ final class DhBuffer implements DhStore {
 	private boolean full;
 	/** The page whose vertex array is bound for draws, or -1. */
 	private int bound = -1;
-	/** The program's model offset uniform's location for the draws (-1 for none). */
-	private int offsetUniform = -1;
 	/** Quads held, all pages. */
-	private long held;
+	long held;
 
 	/** Room for {@code most} quads at most. */
 	DhBuffer(int most) {
@@ -98,8 +100,8 @@ final class DhBuffer implements DhStore {
 		bound = -1;
 	}
 
-	@Override
-	public int put(int[] data, int from, int quads) {
+	/** Puts {@code quads} quads of {@code data} (from quad {@code from}) in room of their own: the first quad's place, or -1 if there is none. */
+	int put(int[] data, int from, int quads) {
 		if (quads <= 0 || quads > PAGE) {
 			return -1;
 		}
@@ -138,8 +140,11 @@ final class DhBuffer implements DhStore {
 		return p * PAGE + start;
 	}
 
-	@Override
-	public void free(int start, int quads) {
+	/**
+	 * Lets go the run of quads at place start, as put gave it (nothing for a place under 0, or no
+	 * quads): its page too, once that holds nothing, unless it is the first.
+	 */
+	void free(int start, int quads) {
 		if (start >= 0 && quads > 0) {
 			int p = start / PAGE;
 			room[p].give(start % PAGE, quads);
@@ -151,35 +156,19 @@ final class DhBuffer implements DhStore {
 		}
 	}
 
-	@Override
-	public long held() {
-		return held;
-	}
-
 	/** Ready for draws (each binds its page's vertex array as it needs). */
-	@Override
-	public void begin(int offsetUniform) {
-		this.offsetUniform = offsetUniform;
+	void bind() {
 		bound = -1;
 	}
 
-	/** The offset to the program's uniform, at once. */
-	@Override
-	public void offset(float x, float y, float z) {
-		if (offsetUniform >= 0) {
-			GL20C.glUniform3f(offsetUniform, x, y, z);
-		}
-	}
-
 	/** After the draws: no vertex array left bound. */
-	@Override
-	public void end() {
+	void unbind() {
 		GL30C.glBindVertexArray(0);
 		bound = -1;
 	}
 
-	@Override
-	public void draw(int start, int quads) {
+	/** Draws the quads from place start, quads of them (all in one page). */
+	void draw(int start, int quads) {
 		int p = start / PAGE, first = start % PAGE;
 		if (p != bound) {
 			GL30C.glBindVertexArray(vao[p]);
@@ -191,8 +180,8 @@ final class DhBuffer implements DhStore {
 		}
 	}
 
-	@Override
-	public long bytes() {
+	/** Bytes the pages in use take. */
+	long bytes() {
 		long n = 0;
 		for (Spans r : room) {
 			n += r == null ? 0 : (long) PAGE * QUAD_BYTES;

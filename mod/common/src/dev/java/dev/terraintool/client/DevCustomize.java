@@ -187,6 +187,13 @@ final class DevCustomize {
 		});
 	}
 
+	/** Where the nearest of some structures is, or null (26.2 finds none by a set of them, only its generator does). */
+	private static net.minecraft.core.BlockPos nearest(net.minecraft.server.level.ServerLevel level,
+			net.minecraft.core.HolderSet<net.minecraft.world.level.levelgen.structure.Structure> set, net.minecraft.core.BlockPos from, int radius, boolean skip) {
+		var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, set, from, radius, skip);
+		return found == null ? null : found.getFirst();
+	}
+
 	/** Takes the player above the nearest vanilla village or igloo, looking down on it. */
 	private static void visit(Minecraft mc, String what) {
 		var server = mc.getSingleplayerServer();
@@ -196,7 +203,7 @@ final class DevCustomize {
 			var structures = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.STRUCTURE);
 			net.minecraft.core.BlockPos at = what.equals("village")
 					? level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, from, 100, false)
-					: level.findNearestMapStructure(net.minecraft.core.HolderSet.direct(what.equals("igloo")
+					: nearest(level, net.minecraft.core.HolderSet.direct(what.equals("igloo")
 							? structures.getOrThrow(net.minecraft.world.level.levelgen.structure.BuiltinStructures.IGLOO)
 							: structures.getOrThrow(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
 									net.minecraft.resources.Identifier.parse(what)))), from, 100, false);
@@ -252,7 +259,7 @@ final class DevCustomize {
 	private static void tick(Minecraft mc) {
 		if (!Double.isNaN(mouseX)) {
 			// Held there each tick, whatever the real mouse does.
-			mc.mouseHandler.onMove(mc.getWindow().handle(), mouseX, mouseY, 0, 0);
+			((dev.terraintool.client.mixin.dev.MouseHandlerInvoker) mc.mouseHandler).terraintool$onMove(mc.getWindow().handle(), mouseX, mouseY);
 		}
 		if (wait > 0) {
 			wait--;

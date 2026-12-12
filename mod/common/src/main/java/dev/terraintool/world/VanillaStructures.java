@@ -120,13 +120,13 @@ public record VanillaStructures(String mode, Map<String, Double> rates, boolean 
 				spacing = Math.max(2, (int) Math.round(spacing / k));
 				separation = Math.max(0, Math.min(spacing - 1, (int) Math.round(separation / k)));
 			}
-			return new RandomSpreadStructurePlacement(rs.locateOffset(), a.terraintool$reduction(), frequency, a.terraintool$salt(), a.terraintool$exclusion(),
+			return new RandomSpreadStructurePlacement(a.terraintool$locateOffset(), a.terraintool$reduction(), frequency, a.terraintool$salt(), a.terraintool$exclusion(),
 					spacing, separation, rs.spreadType());
 		}
 		if (p instanceof ConcentricRingsStructurePlacement cr) {
 			SpreadingPlacementAccess a = (SpreadingPlacementAccess) cr;
 			int count = Math.max(1, (int) Math.round(cr.count() * r));
-			return new ConcentricRingsStructurePlacement(cr.locateOffset(), a.terraintool$reduction(), a.terraintool$frequency(), a.terraintool$salt(),
+			return new ConcentricRingsStructurePlacement(a.terraintool$locateOffset(), a.terraintool$reduction(), a.terraintool$frequency(), a.terraintool$salt(),
 					a.terraintool$exclusion(), cr.distance(), cr.spread(), count, cr.preferredBiomes());
 		}
 		return p;

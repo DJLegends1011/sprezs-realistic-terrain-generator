@@ -1,12 +1,12 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-#include <minecraft:projection.glsl>
-#include <minecraft:sample_lightmap.glsl>
-#include <sprezfarview:farinfo.glsl>
-#include <sprezfarview:farband.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <minecraft:sample_lightmap.glsl>
+#moj_import <sprezfarview:farinfo.glsl>
+#moj_import <sprezfarview:farband.glsl>
 
 // The far view's trees (net.sprezmods.farview.FarTrees): each tree a few boxes, as a
 // tree is made of blocks: a trunk, and its crown in one to three boxes by its form (a conifer
@@ -129,8 +129,8 @@ bool treeBox(int form, bool simple, int b, float h, float base, float radius, ou
 
 void main() {
     int perSlot = CAPACITY * QUADS_FULL * 4;
-    int slot = gl_VertexIndex / perSlot;
-    int local = gl_VertexIndex - slot * perSlot;
+    int slot = gl_VertexID / perSlot;
+    int local = gl_VertexID - slot * perSlot;
     // The slot's square: its corner less the camera (x, z), and quads a tree (0 if not drawn).
     vec4 tile = texelFetch(FarTreeTiles, slot);
     int quads = int(tile.z);

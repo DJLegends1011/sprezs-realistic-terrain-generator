@@ -7,20 +7,20 @@ import java.util.OptionalDouble;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.buffers.GpuBuffer;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.CommandEncoder;
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.textures.AddressMode;
-import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.textures.AddressMode;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -77,8 +77,8 @@ final class FarRenderer implements AutoCloseable {
 					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
 					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
 					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+					.withSampler("Sampler0")
+					.withSampler("Sampler2")
 					.build())
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
 			.withColorTargetState(ColorTargetState.DEFAULT)
@@ -97,7 +97,7 @@ final class FarRenderer implements AutoCloseable {
 					.withUniform("FarTreeTiles", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
 					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
 					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+					.withSampler("Sampler2")
 					.build())
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
 			.withColorTargetState(ColorTargetState.DEFAULT)
@@ -118,8 +118,8 @@ final class FarRenderer implements AutoCloseable {
 					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
 					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
 					.withUniform("FarBandMask", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+					.withSampler("Sampler0")
+					.withSampler("Sampler2")
 					.build())
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
 			.withColorTargetState(ColorTargetState.DEFAULT)
@@ -145,8 +145,8 @@ final class FarRenderer implements AutoCloseable {
 					.withUniform("FarSample", UniformType.TEXEL_BUFFER, GpuFormat.R32_UINT)
 					.withUniform("FarSprites", UniformType.TEXEL_BUFFER, GpuFormat.RGBA32_FLOAT)
 					.withUniform("FarChunks", UniformType.TEXEL_BUFFER, GpuFormat.R8_UINT)
-					.withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
-					.withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+					.withSampler("Sampler0")
+					.withSampler("Sampler2")
 					.build())
 			.withPrimitiveTopology(PrimitiveTopology.QUADS)
 			.withColorTargetState(ColorTargetState.DEFAULT)
@@ -179,6 +179,8 @@ final class FarRenderer implements AutoCloseable {
 	 */
 	private Ring[] rings = new Ring[0];
 	private GpuBuffer bandMask;
+	/** The quads' index buffer for this frame's draws (long enough for the longest, fetched before the pass). */
+	private GpuBuffer quadIndices;
 	/** The FarInfo uniform block all the far view's shaders share (farinfo.glsl), written anew each frame. */
 	private final MappableRingBuffer info = new MappableRingBuffer(() -> "Far view", GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_MAP_WRITE, INFO_SIZE);
 	/** The block atlas's texels: crisp up close (nearest), mipmapped from afar. */
@@ -600,7 +602,7 @@ final class FarRenderer implements AutoCloseable {
 		int[] tiles = groundTiles(cam, frustum, sampler, Math.min(own, (0.5F * (side - 1) - 1) * 16));
 		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 		// For the terrain, the trees and the band, before the pass (a longer one is written).
-		indices.requestIndexCount(6 * Math.max(Math.max(T * T, FarTrees.CAPACITY * TREE_QUADS), bandMost));
+		quadIndices = indices.getBuffer(6 * Math.max(Math.max(T * T, FarTrees.CAPACITY * TREE_QUADS), bandMost));
 		Minecraft mc = Minecraft.getInstance();
 		try (RenderPass pass = RenderSystem.getDevice()
 				.createCommandEncoder()
@@ -615,7 +617,7 @@ final class FarRenderer implements AutoCloseable {
 			if (trees != null && (PARTS & 4) != 0) {
 				drawTrees(pass, trees, treeQuads);
 			}
-			pass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE));
+			pass.setPipeline(PIPELINE);
 			pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
 			pass.setUniform("FarInfo", info.currentBuffer());
 			pass.setUniform("FarHeight", heights);
@@ -627,16 +629,16 @@ final class FarRenderer implements AutoCloseable {
 			pass.setUniform("FarSprites", sprites);
 			pass.setUniform("FarChunks", chunks);
 			pass.setUniform("FarBandMask", bandMask);
-			pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-			pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+			pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
+			pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 			pass.setVertexBuffer(0, null);
-			pass.setIndexBuffer(indices.getBuffer(), indices.type());
+			pass.setIndexBuffer(quadIndices, indices.type());
 			for (int k = 0; k < tiles[0] && (PARTS & 2) != 0; k++) {
 				pass.drawIndexed(6 * T * T, 1, 0, 4 * T * T * tiles[k + 1], 0);
 			}
 			// Last: behind all the rest, only where nothing else is.
 			if ((PARTS & 8) != 0) {
-				pass.setPipeline(RenderSystem.getCompiledPipeline(FLOOR));
+				pass.setPipeline(FLOOR);
 				pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
 				pass.setUniform("FarInfo", info.currentBuffer());
 				pass.setUniform("FarHeight", heights);
@@ -646,10 +648,10 @@ final class FarRenderer implements AutoCloseable {
 				pass.setUniform("FarSample", samples);
 				pass.setUniform("FarSprites", sprites);
 				pass.setUniform("FarChunks", chunks);
-				pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-				pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+				pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
+				pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 				pass.setVertexBuffer(0, null);
-				pass.setIndexBuffer(indices.getBuffer(), indices.type());
+				pass.setIndexBuffer(quadIndices, indices.type());
 				pass.drawIndexed(6, 1, 0, 0, 0);
 			}
 		}
@@ -829,7 +831,7 @@ final class FarRenderer implements AutoCloseable {
 		}
 		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
 		Minecraft mc = Minecraft.getInstance();
-		pass.setPipeline(RenderSystem.getCompiledPipeline(BAND));
+		pass.setPipeline(BAND);
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
 		pass.setUniform("FarInfo", info.currentBuffer());
@@ -838,10 +840,10 @@ final class FarRenderer implements AutoCloseable {
 		pass.setUniform("FarSprites", sprites);
 		pass.setUniform("FarChunks", chunks);
 		pass.setUniform("FarBandMask", bandMask);
-		pass.setUniform("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
-		pass.setUniform("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+		pass.bindTexture("Sampler0", mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView(), atlasSampler);
+		pass.bindTexture("Sampler2", mc.gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 		pass.setVertexBuffer(0, null);
-		pass.setIndexBuffer(indices.getBuffer(), indices.type());
+		pass.setIndexBuffer(quadIndices, indices.type());
 		int bound = -1;
 		for (int i = 0; i < ring.order[0]; i++) {
 			int k = ring.order[i + 1], page = ring.start[k] / PAGE;
@@ -882,7 +884,7 @@ final class FarRenderer implements AutoCloseable {
 	/** The trees, a draw a square, each square's trees as boxes. */
 	private void drawTrees(RenderPass pass, FarTrees trees, int[] quads) {
 		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		pass.setPipeline(RenderSystem.getCompiledPipeline(TREES));
+		pass.setPipeline(TREES);
 		RenderSystem.bindDefaultUniforms(pass);
 		pass.setUniform("DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy()));
 		pass.setUniform("FarInfo", info.currentBuffer());
@@ -891,9 +893,9 @@ final class FarRenderer implements AutoCloseable {
 		pass.setUniform("FarTreeTiles", treeTiles);
 		pass.setUniform("FarChunks", chunks);
 		pass.setUniform("FarBandMask", bandMask);
-		pass.setUniform("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+		pass.bindTexture("Sampler2", Minecraft.getInstance().gameRenderer.lightmap(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
 		pass.setVertexBuffer(0, null);
-		pass.setIndexBuffer(indices.getBuffer(), indices.type());
+		pass.setIndexBuffer(quadIndices, indices.type());
 		for (int k = 0; k < treeSlots; k++) {
 			if (quads[k] > 0) {
 				pass.drawIndexed(6 * trees.count(k) * quads[k], 1, 0, k * FarTrees.CAPACITY * TREE_QUADS * 4, 0);

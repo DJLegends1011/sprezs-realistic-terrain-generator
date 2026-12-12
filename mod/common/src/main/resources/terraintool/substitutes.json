@@ -1,0 +1,34 @@
+{
+  "comment": "Minecraft 26.2 has no poplar wood or leaves (26.3 added them), and reads loot tables as before 26.3. Blocks: what the generator's and tree library's blocks become (26.3's poplar leaves come only in worlds of vanilla blocks alone, so they become vanilla leaves, not the mod's poplar leaves). Textures, ids and formats: what tools/older_content.py rewrote in the mod's models, loot tables and recipes.",
+  "blocks": {
+    "minecraft:poplar_log": "minecraft:pale_oak_log",
+    "minecraft:poplar_planks": "minecraft:pale_oak_planks",
+    "minecraft:poplar_wood": "minecraft:pale_oak_wood",
+    "minecraft:poplar_fence": "minecraft:dark_oak_fence",
+    "minecraft:orange_poplar_leaves": "minecraft:oak_leaves",
+    "minecraft:red_poplar_leaves": "minecraft:oak_leaves",
+    "minecraft:yellow_poplar_leaves": "minecraft:birch_leaves"
+  },
+  "textures": {
+    "minecraft:block/poplar_log": "minecraft:block/pale_oak_log",
+    "minecraft:block/poplar_log_top": "minecraft:block/pale_oak_log_top",
+    "minecraft:block/orange_poplar_leaves": "minecraft:block/birch_leaves",
+    "minecraft:block/red_poplar_leaves": "minecraft:block/birch_leaves",
+    "minecraft:block/yellow_poplar_leaves": "minecraft:block/birch_leaves"
+  },
+  "ids": {
+    "minecraft:poplar_log": "minecraft:pale_oak_log",
+    "minecraft:poplar_planks": "minecraft:pale_oak_planks"
+  },
+  "item_tints": {
+    "orange_poplar_foliage": -2065624,
+    "red_poplar_foliage": -4703702,
+    "yellow_poplar_foliage": -1851318
+  },
+  "dimension_attributes_removed": [
+    "minecraft:gameplay/straw_bed_rule"
+  ],
+  "formats": [
+    "loot_conditions"
+  ]
+}

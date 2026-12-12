@@ -8,18 +8,16 @@ Before you start, open a **Feature** issue and say which build you want to redo.
 
 ## The builders' world
 
-The builders' world has every structure on a plot of its own, ready to rebuild. [Download it](https://github.com/sprezmods/sprezs-realistic-terrain-generator/releases/download/builders%2F1%2B26.3/SRTG-Builders-World-26.3.zip), unzip it into your `saves` folder, and open it in Minecraft 26.3. You start on the first road in creative, facing the first row. Each plot has a sign on the road in front of it with the structure's name.
-
-Nothing grows, melts or spawns in this world, so what you save is what you built.
-
-To make it yourself instead, from the repository:
+The preview world has every structure on a plot of its own, ready to rebuild:
 
 ```bash
 cargo run -p mc-native --release --example flat_world -- <your saves folder> Builds
 python -I structures/preview.py "<your saves folder>/Builds" --builders
 ```
 
-Open that world in the dev client (`./gradlew :fabric:runClient` in `mod/`) or in your own Minecraft 26.3 with SRTG, and run `/function showroom:start` once. It builds the plots a row at a time, which takes a minute or two. Running it again builds every plot again, over what you've built.
+Open the world in the dev client (`./gradlew :fabric:runClient` in `mod/`) or in your own Minecraft 26.3 with SRTG, and run `/function showroom:start`. It builds the plots a row at a time, which takes a minute or two. Each plot has a sign on the road in front of it with the structure's name.
+
+Run the function once. Running it again builds every plot again, over what you've built. Nothing grows, melts or spawns in this world, so what you save is what you built.
 
 ## Rebuilding a structure
 

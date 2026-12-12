@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.FlowerPotBlock;
 import net.minecraft.world.level.block.LanternBlock;
-import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.RedstoneWallTorchBlock;
 import net.minecraft.world.level.block.SkullBlock;
 import net.minecraft.world.level.block.StandingSignBlock;
@@ -48,7 +48,7 @@ public final class Grounding {
 				|| (b instanceof BaseTorchBlock && !(b instanceof WallTorchBlock) && !(b instanceof RedstoneWallTorchBlock))
 				|| (b instanceof LanternBlock && !state.getValue(LanternBlock.HANGING))
 				|| b instanceof AbstractCandleBlock || b instanceof StandingSignBlock || b instanceof BannerBlock
-				|| b instanceof SkullBlock || b instanceof RedstoneWireBlock || b instanceof BasePressurePlateBlock
+				|| b instanceof SkullBlock || b instanceof RedStoneWireBlock || b instanceof BasePressurePlateBlock
 				|| b instanceof FlowerPotBlock;
 	}
 

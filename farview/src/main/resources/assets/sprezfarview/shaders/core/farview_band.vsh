@@ -1,11 +1,11 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#include <minecraft:fog.glsl>
-#include <minecraft:dynamictransforms.glsl>
-#include <minecraft:projection.glsl>
-#include <minecraft:sample_lightmap.glsl>
-#include <sprezfarview:farinfo.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
+#moj_import <minecraft:sample_lightmap.glsl>
+#moj_import <sprezfarview:farinfo.glsl>
 
 // The full-detail band (net.sprezmods.farview.FarBand): the ground past the game's own
 // chunks block by block, its faces four ints each in BandFaces, a draw a tile, four vertices a
@@ -37,8 +37,8 @@ vec3 rgb(uint c) {
 }
 
 void main() {
-    int face = gl_VertexIndex / 4;
-    int corner = gl_VertexIndex % 4;
+    int face = gl_VertexID / 4;
+    int corner = gl_VertexID % 4;
     uvec4 q = texelFetch(BandFaces, face);
     int x = int(q.x & 63u), z = int((q.x >> 6) & 63u), dir = int((q.x >> 12) & 7u), flags = int((q.x >> 15) & 7u), slot = int(q.x >> 18);
     int y = int(q.y & 4095u) - 64, w = int((q.y >> 12) & 511u), h = int(q.y >> 21);
