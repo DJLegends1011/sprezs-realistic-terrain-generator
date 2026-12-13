@@ -77,7 +77,7 @@ The jars come out in:
 | Far View for Fabric | `farview/fabric/build/libs/` |
 | Far View for NeoForge | `farview/neoforge/build/libs/` |
 
-A jar holds the generator for each platform whose library was built when Gradle ran (the build says which it didn't find). Releases always include Windows and Linux. The Apple Silicon library can be included using the [release build instructions](docs/BRANCHING.md#releasing). The Linux release library is built by `mod/tools/build-linux-native.sh` so it runs on older systems too.
+A jar holds the generator for each platform whose library was built when Gradle ran (the build says which it didn't find). Released jars hold Windows', Linux's and Apple Silicon's, built by the Release workflow on GitHub ([docs/BRANCHING.md](docs/BRANCHING.md#releasing)). It builds Linux's with `mod/tools/build-linux-native.sh`, so it runs on older systems too.
 
 To play what you built without installing it, run a dev client from `mod/`:
 
