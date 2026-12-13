@@ -10,9 +10,12 @@ branch's own, not taken from main.
 What changes, and why:
 - 26.3 renamed the GPU layer to com.mojang.renderpearl; 26.2 has the same classes, mostly with the
   same shape, under com.mojang.blaze3d.
-- The far view of vanilla worlds (VanillaSource) reads 26.3's material system, which 26.2 hasn't:
-  it is left out, so only worlds whose mod offers a far source (SRTG's continents, through the
-  sprezfarview entrypoint) are drawn, in singleplayer and streamed from a server.
+- The far view of vanilla worlds (VanillaSource) reads 26.3's material system and samples its noise
+  a volume at a time; 26.2 has neither. This branch's VanillaSource asks 26.2's density a point at
+  a time and its surface rules through SurfaceRulesContextAccessor (in place of
+  MaterialRuleContextAccessor): both are this branch's own files, whole. (The surface rules'
+  classes it names are opened for javac by ../accesstransformer.cfg and the Fabric project's
+  sprezfarview.classtweaker, also this branch's own.)
 The rest (26.2's draw calls, the frame's pass) is in the edits below."""
 import os, re, subprocess, sys
 
@@ -77,44 +80,16 @@ for bad in ('renderpearl', 'COMBINED_IMAGE_SAMPLER', 'getCompiledPipeline', 'req
         raise SystemExit('FarRenderer still has ' + bad)
 open(fr, 'w', encoding='utf-8', newline='\n').write(s)
 
-# ---- No far view of vanilla worlds (VanillaSource) in this build.
-edit(os.path.join(J, 'source', 'FarSources.java'), [
-    ('''		if (w.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator noise) {
-			return new Found(new VanillaSource(w, noise), "minecraft");
-		}
-		return null;''', '''		// (Vanilla worlds aren't drawn in this build: its far view of them reads 26.3's material system.)
-		return null;'''),
-    ('''		return offered(w) != null || w.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator;''', '''		return offered(w) != null;'''),
-    ('''import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-''', ''),
-    ('''	public static final boolean VANILLA = true;''', '''	public static final boolean VANILLA = false;'''),
-])
-edit(os.path.join(J, 'FarView.java'), [
-    ('''import net.sprezmods.farview.source.VanillaSource;
-''', ''),
-    ('''		if (found.source() instanceof VanillaSource v && Boolean.getBoolean("sprezfarview.vanillaCheck")) {
-			var at = Minecraft.getInstance().player.blockPosition();
-			v.check(w, (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) w.getChunkSource().getGenerator(), at.getX(), at.getZ());
-		}
-''', ''),
-    ('''(source instanceof EditedSource e ? e.inner : source) instanceof VanillaSource ? "; " + VanillaSource.timing() : "");''', '''"");'''),
-])
-edit(os.path.join(J, 'source', 'EditedChunks.java'), [('boolean exactTrees = !(s.inner instanceof VanillaSource);', 'boolean exactTrees = true;')])
-for f in (os.path.join('source', 'VanillaSource.java'), os.path.join('source', 'VanillaTrees.java'), os.path.join('mixin', 'MaterialRuleContextAccessor.java')):
-    os.remove(os.path.join(J, f))
-# Its accessor goes from the mixins both sides load: the list with it, if it was the only one.
+# ---- The far view of vanilla worlds: this branch's VanillaSource and its accessor into 26.2's
+# surface rules, whole, in place of 26.3's (VanillaTrees is the same on both).
+os.remove(os.path.join(J, 'mixin', 'MaterialRuleContextAccessor.java'))
+for f in (os.path.join('source', 'VanillaSource.java'), os.path.join('mixin', 'SurfaceRulesContextAccessor.java')):
+    ours = subprocess.run(['git', 'show', 'HEAD:farview/src/main/java/net/sprezmods/farview/' + f.replace(os.sep, '/')], capture_output=True, check=True).stdout
+    with open(os.path.join(J, f), 'wb') as out:
+        out.write(ours)
 mx = os.path.join(root, 'main', 'resources', 'sprezfarview.mixins.json')
-alone = '''  "mixins": [
-    "MaterialRuleContextAccessor"
-  ],
-'''
-if alone in open(mx, encoding='utf-8').read():
-    edit(mx, [(alone, '')])
-else:
-    edit(mx, [(''',
-    "MaterialRuleContextAccessor"
-''', '''
-''')])
+edit(mx, [('"MaterialRuleContextAccessor"', '"SurfaceRulesContextAccessor"')])
+edit(os.path.join(J, 'source', 'FarSources.java'), [("(VanillaSource reads 26.3's material system)", '(VanillaSource)')])
 
 # ---- Shaders: 26.2's compiler is plain OpenGL GLSL (26.3 compiles Vulkan GLSL to SPIR-V): imports
 # are #moj_import, the vertex and instance are gl_VertexID and gl_InstanceID.
