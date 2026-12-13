@@ -54,6 +54,11 @@ public final class FarDev {
 	 * from a newer game's.
 	 */
 	private static final String NEW_WORLD = System.getProperty("sprezfarview.devNewWorld");
+	/**
+	 * {@code -Dsprezfarview.devResize=width,height}: the window made that size once the player is set
+	 * up, as going fullscreen or maximising it does (the game's buffers made again at the new size).
+	 */
+	private static final String RESIZE = System.getProperty("sprezfarview.devResize");
 	/** Where making the new world is (0 the title screen, 1 Create World open, 2 asked to create). */
 	private static int making;
 	/** {@code -Dsprezfarview.devIdle}: seconds of nothing fed to Distant Horizons for it to count as filled. */
@@ -353,6 +358,10 @@ public final class FarDev {
 			mc.player.connection.sendCommand("time set noon");
 			mc.player.connection.sendCommand("weather clear");
 			mc.player.connection.sendCommand(AT != null ? String.format("tp @s %s -90 %d", AT.replace(',', ' '), PITCH) : String.format("tp @s ~ ~%d ~ -90 %d", UP, PITCH));
+		}
+		if (RESIZE != null && tick == setup + 10) {
+			String[] size = RESIZE.split(",");
+			org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), Integer.parseInt(size[0].trim()), Integer.parseInt(size[1].trim()));
 		}
 		// Flying as soon as the game mode allows it (on a busy server that takes a few ticks more).
 		if (tick >= setup + 2 && tick < setup + 200 && !mc.player.getAbilities().flying && mc.player.getAbilities().mayfly) {
