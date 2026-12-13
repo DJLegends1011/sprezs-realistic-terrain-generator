@@ -103,7 +103,7 @@ final class FarRenderer implements AutoCloseable {
 	/** The block atlas's texels: crisp up close (nearest), mipmapped from afar (0: the atlas's own, where samplers aren't to be had). */
 	private final int atlasSampler;
 	/** The far view's own framebuffer (the game's colour, its own depth) and that depth, at the game's size. */
-	private int framebuffer, depth, depthWidth = -1, depthHeight = -1, attachedColor = -1;
+	private int framebuffer, depth, depthWidth = -1, depthHeight = -1;
 	/** How many sprites the sprite table holds so far. */
 	private int spritesUploaded;
 
@@ -502,11 +502,12 @@ final class FarRenderer implements AutoCloseable {
 			GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
 			GL30C.glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_DEPTH_ATTACHMENT, GL11C.GL_TEXTURE_2D, depth, 0);
 		}
-		if (attachedColor != main.getColorTextureId()) {
-			attachedColor = main.getColorTextureId();
-			GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
-			GL30C.glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL11C.GL_TEXTURE_2D, attachedColor, 0);
-		}
+		// The game's colour attached every frame. As the window changes size (going fullscreen, say) the
+		// game makes its buffers again, and OpenGL often gives the new colour texture the old one's name:
+		// kept by its name alone, the framebuffer went on drawing into the deleted texture, so the far
+		// land never showed while its depth still went into the game's.
+		GlStateManager._glBindFramebuffer(GL30C.GL_FRAMEBUFFER, framebuffer);
+		GL30C.glFramebufferTexture2D(GL30C.GL_FRAMEBUFFER, GL30C.GL_COLOR_ATTACHMENT0, GL11C.GL_TEXTURE_2D, main.getColorTextureId(), 0);
 	}
 
 	/** The programs, made the first time they are needed. */
