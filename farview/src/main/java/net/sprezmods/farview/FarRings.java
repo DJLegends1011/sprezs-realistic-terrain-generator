@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.concurrent.Executor;
 
 import net.sprezmods.farview.api.FarSource;
-import net.sprezmods.farview.source.EditedSource;
 
 /**
  * The full-detail band, graded: rings of block-built ground (FarBand), a block a column from the
@@ -187,12 +186,10 @@ final class FarRings {
 		return b.toString();
 	}
 
-	/** The tiles over blocks x0 to x1, z0 to z1 (a changed chunk) made again in the rings that show it (EditedSource.WIDEST blocks a column and less). */
+	/** The tiles over blocks x0 to x1, z0 to z1 (a changed chunk: EditedSource draws it at every scale) made again in every ring. */
 	void stale(int x0, int z0, int x1, int z1) {
 		for (FarBand r : rings) {
-			if (r.scale <= EditedSource.WIDEST) {
-				r.stale(x0, z0, x1, z1);
-			}
+			r.stale(x0, z0, x1, z1);
 		}
 	}
 

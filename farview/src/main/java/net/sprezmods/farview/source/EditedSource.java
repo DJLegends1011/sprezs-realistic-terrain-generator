@@ -14,12 +14,13 @@ import net.sprezmods.farview.api.FarSource;
  * server the server's, StreamClient): their
  * columns in place of the generator's, a block a column as they are; a few blocks a column (to
  * 16), a sample's ground raised to the highest of what stands over it there and its trees' crowns
- * as they are; wider, the generator's alone (a building is a pixel or less that far). Their trees
- * as things of their own are kept only where a trunk still stands. The game's states are numbered
- * after the generator's (its own number plus the generator's count).
+ * as they are; wider, where a column stands for whole chunks, raised by what was built in them as
+ * their summaries have it (a tower 60 blocks tall is still a bump on the skyline 10 km off, a few
+ * pixels high). Their trees as things of their own are kept only where a trunk still stands. The
+ * game's states are numbered after the generator's (its own number plus the generator's count).
  */
 public final class EditedSource implements FarSource {
-	/** The widest columns edits are drawn in. */
+	/** The widest columns edits are drawn in column by column: wider, by their chunks' summaries. */
 	public static final int WIDEST = 16;
 
 	/** The changed chunks, as their columns (numbered as the source over them numbers states). */
@@ -29,6 +30,9 @@ public final class EditedSource implements FarSource {
 
 		/** Chunk (cx, cz) as it stands, if changed, else null. */
 		EditedColumns.Edit get(int cx, int cz);
+
+		/** The changed chunks' summaries, by where they are (each changed chunk has one). */
+		EditedIndex index();
 
 		/** A chunk changed since last asked (its key, ChunkPos.pack), or null: the far view makes its tiles again. */
 		Long changed();
@@ -58,8 +62,7 @@ public final class EditedSource implements FarSource {
 
 	/** Whether state i is a tree's (its leaves or its wood). */
 	boolean tree(int i) {
-		BlockState s = state(i);
-		return s != null && (s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS));
+		return EditedColumns.tree(state(i));
 	}
 
 	/** What {@link #solid(int)} has answered so far, by the state's number. */
@@ -67,10 +70,7 @@ public final class EditedSource implements FarSource {
 
 	/** Whether state i has something to stand on (not a plant, a torch: air to walk through). */
 	boolean solid(int i) {
-		return solid.computeIfAbsent(i, k -> {
-			BlockState s = state(k);
-			return s != null && !s.getCollisionShape(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO).isEmpty();
-		});
+		return solid.computeIfAbsent(i, k -> EditedColumns.solid(state(k)));
 	}
 
 	/** What {@link #natural(int)} has answered so far, by the state's number. */
@@ -91,26 +91,16 @@ public final class EditedSource implements FarSource {
 	}
 
 	/**
-	 * The generator's columns, with the changed chunks under them as they stand: at a stride over
-	 * {@link #WIDEST}, or with no chunk changed under them, the generator's own.
+	 * The generator's columns, with the changed chunks under them as they stand (with no chunk
+	 * changed under them, the generator's own).
 	 */
 	@Override
 	public FarColumns lod(int x0, int z0, int n, int stride) {
 		FarColumns base = inner.lod(x0, z0, n, stride);
-		if (stride > WIDEST || edits.isEmpty()) {
+		if (edits.isEmpty() || !edits.index().any(x0, z0, x0 + n * stride, z0 + n * stride)) {
 			return base;
 		}
-		int span = n * stride;
-		boolean any = false;
-		for (int cz = z0 >> 4; cz <= (z0 + span - 1) >> 4 && !any; cz++) {
-			for (int cx = x0 >> 4; cx <= (x0 + span - 1) >> 4 && !any; cx++) {
-				any = edits.get(cx, cz) != null;
-			}
-		}
-		if (!any) {
-			return base;
-		}
-		return stride == 1 ? blocks(base, x0, z0, n) : wide(base, x0, z0, n, stride);
+		return stride == 1 ? blocks(base, x0, z0, n) : stride <= WIDEST ? wide(base, x0, z0, n, stride) : coarse(base, x0, z0, n, stride);
 	}
 
 	/** A block a column: the edited chunks' columns in place, their runs after the generator's. */
@@ -121,11 +111,18 @@ public final class EditedSource implements FarSource {
 		int count = runs.length / 3;
 		int[] extra = new int[0];
 		int extraCount = 0;
+		EditedIndex index = edits.index();
 		for (int j = 0; j < n; j++) {
 			int z = z0 + j;
+			// (A chunk's columns asked for once along the row.)
+			int at = Integer.MIN_VALUE;
+			EditedColumns.Edit e = null;
 			for (int i = 0; i < n; i++) {
 				int x = x0 + i;
-				EditedColumns.Edit e = edits.get(x >> 4, z >> 4);
+				if (x >> 4 != at) {
+					at = x >> 4;
+					e = index.get(at, z >> 4) == null ? null : edits.get(at, z >> 4);
+				}
 				if (e == null) {
 					continue;
 				}
@@ -152,27 +149,28 @@ public final class EditedSource implements FarSource {
 	private FarColumns wide(FarColumns base, int x0, int z0, int n, int stride) {
 		int w = FarColumns.INTS;
 		int[] c = base.columns().clone();
+		EditedIndex index = edits.index();
 		for (int j = 0; j < n; j++) {
 			int fz = z0 + j * stride;
 			for (int i = 0; i < n; i++) {
 				int fx = x0 + i * stride, o = (j * n + i) * w;
 				int mx = fx + stride / 2, mz = fz + stride / 2;
-				boolean near = false;
-				for (int cz = fz >> 4; cz <= (fz + stride - 1) >> 4 && !near; cz++) {
-					for (int cx = fx >> 4; cx <= (fx + stride - 1) >> 4 && !near; cx++) {
-						near = edits.get(cx, cz) != null;
-					}
-				}
-				if (!near) {
+				if (!index.any(fx, fz, fx + stride, fz + stride)) {
 					continue;
 				}
-				EditedColumns.Edit middle = edits.get(mx >> 4, mz >> 4);
+				EditedColumns.Edit middle = index.get(mx >> 4, mz >> 4) == null ? null : edits.get(mx >> 4, mz >> 4);
 				boolean seen = false;
 				int buildTop = Integer.MIN_VALUE, topState = -1, underState = -1, depth = 0, rockState = -1;
 				int leafBottom = Integer.MAX_VALUE, leafTop = Integer.MIN_VALUE, foliage = -1;
 				for (int z = fz; z < fz + stride; z++) {
+					// (A chunk's columns asked for once along the row.)
+					int at = Integer.MIN_VALUE;
+					EditedColumns.Edit e = null;
 					for (int x = fx; x < fx + stride; x++) {
-						EditedColumns.Edit e = edits.get(x >> 4, z >> 4);
+						if (x >> 4 != at) {
+							at = x >> 4;
+							e = index.get(at, z >> 4) == null ? null : edits.get(at, z >> 4);
+						}
 						if (e == null) {
 							continue;
 						}
@@ -250,6 +248,82 @@ public final class EditedSource implements FarSource {
 		return new FarColumns(c, base.runs());
 	}
 
+	/** Builds less tall than this (blocks) leave a column wider than {@link #WIDEST} as generated. */
+	private static final int LEAST_HEIGHT = 2;
+
+	/**
+	 * Wider than {@link #WIDEST}, a column standing for whole chunks: raised by what was built in
+	 * them (their summaries), as tall over its own top (its ground or the water over it) as the
+	 * tallest build stands over its ground (a column that wide is read at its middle: its ground may
+	 * be the valley beside the hill a house stands on, and the hill would make the house a spike),
+	 * topped and sided as the build that stands most there (its cover times its height), with no
+	 * water or crowns. Left as generated if no build is {@link #LEAST_HEIGHT} tall, or none stands
+	 * over the crowns there (the trees hide it).
+	 */
+	private FarColumns coarse(FarColumns base, int x0, int z0, int n, int stride) {
+		int w = FarColumns.INTS, cell = EditedIndex.CELL;
+		int[] c = null;
+		EditedIndex index = edits.index();
+		for (int j = 0; j < n; j++) {
+			int fz = z0 + j * stride, cz0 = fz >> 4, cz1 = (fz + stride - 1) >> 4;
+			for (int i = 0; i < n; i++) {
+				int fx = x0 + i * stride, cx0 = fx >> 4, cx1 = (fx + stride - 1) >> 4;
+				EditedColumns.Summary tallest = null, most = null;
+				long mostWeight = 0;
+				for (int qz = cz0 >> 3; qz <= cz1 >> 3; qz++) {
+					for (int qx = cx0 >> 3; qx <= cx1 >> 3; qx++) {
+						EditedColumns.Summary[] q = index.cell(qx, qz);
+						if (q == null) {
+							continue;
+						}
+						for (int cz = Math.max(cz0, qz * cell); cz <= Math.min(cz1, qz * cell + cell - 1); cz++) {
+							for (int cx = Math.max(cx0, qx * cell); cx <= Math.min(cx1, qx * cell + cell - 1); cx++) {
+								EditedColumns.Summary s = q[(cz & 7) * cell + (cx & 7)];
+								if (s == null || s.height() < LEAST_HEIGHT) {
+									continue;
+								}
+								if (tallest == null || s.height() > tallest.height()) {
+									tallest = s;
+								}
+								long weight = (long) s.cover() * s.height();
+								if (weight > mostWeight) {
+									mostWeight = weight;
+									most = s;
+								}
+							}
+						}
+					}
+				}
+				if (tallest == null) {
+					continue;
+				}
+				int[] from = c == null ? base.columns() : c;
+				int o = (j * n + i) * w;
+				int top = Math.max(from[o + FarColumns.GROUND], from[o + FarColumns.WATER]) + tallest.height();
+				if (from[o + FarColumns.CROWN_TOP] != Integer.MIN_VALUE && from[o + FarColumns.CROWN_TOP] >= top) {
+					continue;
+				}
+				if (c == null) {
+					c = base.columns().clone();
+				}
+				c[o + FarColumns.GROUND] = top;
+				c[o + FarColumns.CAP] = -1;
+				c[o + FarColumns.WATER] = Integer.MIN_VALUE;
+				c[o + FarColumns.ICE] = 0;
+				c[o + FarColumns.SURFACE] = most.topState();
+				c[o + FarColumns.SOIL] = most.sideState();
+				c[o + FarColumns.ROCK] = most.sideState();
+				c[o + FarColumns.SOIL_DEPTH] = 0;
+				c[o + FarColumns.CROWN_BOTTOM] = Integer.MIN_VALUE;
+				c[o + FarColumns.CROWN_TOP] = Integer.MIN_VALUE;
+				c[o + FarColumns.FOLIAGE] = -1;
+				c[o + FarColumns.TRUNK] = -1;
+				c[o + FarColumns.TRUNK_FOOT] = Integer.MIN_VALUE;
+			}
+		}
+		return c == null ? base : new FarColumns(c, base.runs());
+	}
+
 	/** The generator's trees, less those in changed chunks whose trunk no longer stands (trunkAt). */
 	@Override
 	public int[] trees(int x0, int z0, int n, int stride) {
@@ -259,9 +333,10 @@ public final class EditedSource implements FarSource {
 		}
 		int k = TREE_INTS, kept = 0;
 		int[] out = new int[t.length];
+		EditedIndex index = edits.index();
 		for (int a = 0; a + k <= t.length; a += k) {
 			int x = t[a], y = t[a + 1], z = t[a + 2];
-			EditedColumns.Edit e = edits.get(x >> 4, z >> 4);
+			EditedColumns.Edit e = index.get(x >> 4, z >> 4) == null ? null : edits.get(x >> 4, z >> 4);
 			if (e != null && !trunkAt(e, x, y, z)) {
 				continue;
 			}
