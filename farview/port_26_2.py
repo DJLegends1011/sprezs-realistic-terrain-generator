@@ -102,11 +102,19 @@ edit(os.path.join(J, 'FarView.java'), [
 edit(os.path.join(J, 'source', 'EditedChunks.java'), [('boolean exactTrees = !(s.inner instanceof VanillaSource);', 'boolean exactTrees = true;')])
 for f in (os.path.join('source', 'VanillaSource.java'), os.path.join('source', 'VanillaTrees.java'), os.path.join('mixin', 'MaterialRuleContextAccessor.java')):
     os.remove(os.path.join(J, f))
+# Its accessor goes from the mixins both sides load: the list with it, if it was the only one.
 mx = os.path.join(root, 'main', 'resources', 'sprezfarview.mixins.json')
-edit(mx, [('''  "mixins": [
+alone = '''  "mixins": [
     "MaterialRuleContextAccessor"
   ],
-''', '')])
+'''
+if alone in open(mx, encoding='utf-8').read():
+    edit(mx, [(alone, '')])
+else:
+    edit(mx, [(''',
+    "MaterialRuleContextAccessor"
+''', '''
+''')])
 
 # ---- Shaders: 26.2's compiler is plain OpenGL GLSL (26.3 compiles Vulkan GLSL to SPIR-V): imports
 # are #moj_import, the vertex and instance are gl_VertexID and gl_InstanceID.
