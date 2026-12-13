@@ -18,7 +18,9 @@ import net.sprezmods.farview.FarAsks;
 final class StreamLimits {
 	/**
 	 * The most changed chunks one player may have waiting to be sent: all a far view asks for as it
-	 * joins (the server keeps at most 8,192, EditedChunks), with room for chunks changing meanwhile.
+	 * joins a server of up to some ten thousand (EditedChunks), with room for chunks changing
+	 * meanwhile. On a server of more, the asks past it are dropped: those chunks come as they change,
+	 * or as the player joins again.
 	 */
 	static final int MOST_EDITS_WAITING = 12_000;
 	/**

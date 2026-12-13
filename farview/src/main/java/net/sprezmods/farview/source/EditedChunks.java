@@ -55,16 +55,28 @@ import org.slf4j.LoggerFactory;
  * opens, those saved since the last look (the region files' times), nearest first, on a thread of
  * their own. What was found is kept with the world's save (EditedCache: each changed chunk's
  * columns packed and its summary), read before the far view makes its first tile, so opening the
- * world again reads from its region files only the chunks saved since they were looked at. On a
- * server that streams the far land (StreamServer), the same, its players told of each chunk as it
- * changes.
+ * world again reads from its region files only the chunks saved since they were looked at. In
+ * memory each changed chunk is held packed (a kilobyte or so) with its summary, and the columns of
+ * only those the far view asked for last unpacked; past a limit of memory, a chunk changed is held
+ * by its summary alone, and that logged. On a server that streams the far land (StreamServer), the
+ * same, its players told of each chunk as it changes.
  */
 public final class EditedChunks implements EditedSource.Edits {
 	private static final Logger LOGGER = LoggerFactory.getLogger("sprezfarview");
 	/** Ticks a player must have been near a chunk (within the simulation distance) for it to be looked at (3 minutes). */
 	private static final long INHABITED = Long.getLong("sprezfarview.editedTicks", 3600);
-	/** The most chunks held (16 kB or so each). */
-	private static final int MOST = 8192;
+	/**
+	 * The most bytes of changed chunks' packed columns held (-Dsprezfarview.editsMemory, in MB; a
+	 * sixteenth of the heap): some 250,000 chunks in a 4 GB heap. Past it, a chunk changed is held
+	 * by its summary alone (drawn wider than EditedSource.WIDEST only), and that logged.
+	 */
+	private static final long MOST_BYTES = Long.getLong("sprezfarview.editsMemory", Runtime.getRuntime().maxMemory() / 16 >> 20) << 20;
+	/**
+	 * How many chunks' columns are held unpacked at most (-Dsprezfarview.editsUnpacked), some 18 kB
+	 * each: those the far view's threads asked for last. The rest are unpacked as they are asked
+	 * for (a few hundredths of a millisecond each).
+	 */
+	private static final int UNPACKED = Integer.getInteger("sprezfarview.editsUnpacked", 2048);
 	/**
 	 * How far apart (seconds) the time a chunk is kept from and its save's time may be for what is
 	 * kept to stand: a chunk looked at as it unloads is saved a moment after. Any further apart,
@@ -94,13 +106,20 @@ public final class EditedChunks implements EditedSource.Edits {
 	final ServerLevel level;
 	/** Where what was found is kept (EditedCache), the old file of which chunks were (edited.dat), and the folder of the world's region files. */
 	private final Path file, oldFile, regions;
-	/** The changed chunks as they stand, by key (ChunkPos.pack). */
-	private final ConcurrentHashMap<Long, EditedColumns.Edit> edits = new ConcurrentHashMap<>();
+	/** Of the changed chunks, those unpacked last (at most UNPACKED), by key (ChunkPos.pack). */
+	private final ConcurrentHashMap<Long, Unpacked> unpacked = new ConcurrentHashMap<>();
+	/** Counts the far view's asks for unpacked columns: which were asked for last. */
+	private final java.util.concurrent.atomic.AtomicLong asks = new java.util.concurrent.atomic.AtomicLong();
+	/** Bytes of packed columns held, and how many changed chunks are held by their summary alone (past MOST_BYTES). */
+	private final java.util.concurrent.atomic.AtomicLong packedBytes = new java.util.concurrent.atomic.AtomicLong();
+	private final java.util.concurrent.atomic.AtomicInteger summaryOnly = new java.util.concurrent.atomic.AtomicInteger();
+	/** Whether a chunk held by its summary alone has been logged (the first is; the count is in each look over the world's line, and as it closes). */
+	private boolean warned;
 	/** Their summaries, by where they are (for the far view's widest columns). */
 	private final EditedIndex index = new EditedIndex();
 	/**
-	 * Of each changed chunk, by key, when it stood so (seconds since 1970: its save's time, or
-	 * when it unloaded) and its columns packed (TileCodec, states by {@link #names}), as kept.
+	 * The changed chunks, by key: when each stood so (seconds since 1970: its save's time, or when
+	 * it unloaded) and its columns packed (TileCodec, states by {@link #names}).
 	 */
 	private final ConcurrentHashMap<Long, Kept> kept = new ConcurrentHashMap<>();
 	/** The block states named in the packed columns, numbered as they were first met. */
@@ -141,9 +160,25 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/**
 	 * A changed chunk as kept: when it stood so (seconds since 1970), its columns packed (states by
-	 * {@link #names}), and the CRC-32 of those (alike, the chunk changed in no way the far view shows).
+	 * {@link #names}; null where held by its summary alone), and the CRC-32 of those (alike, the
+	 * chunk changed in no way the far view shows).
 	 */
 	private record Kept(long time, byte[] packed, int stamp) {
+	}
+
+	/** A changed chunk's columns unpacked: from what as kept, numbered for which source, and when last asked for (asks). */
+	private static final class Unpacked {
+		final Kept from;
+		final EditedSource source;
+		final EditedColumns.Edit edit;
+		volatile long used;
+
+		Unpacked(Kept from, EditedSource source, EditedColumns.Edit edit, long used) {
+			this.from = from;
+			this.source = source;
+			this.edit = edit;
+			this.used = used;
+		}
 	}
 
 	/** One thread named name (a daemon, at the lowest priority) for the edits' work, a task at a time. */
@@ -245,7 +280,7 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** The changed chunks' keys (ChunkPos.pack), as now. */
 	public java.util.Set<Long> keys() {
-		return new HashSet<>(edits.keySet());
+		return new HashSet<>(kept.keySet());
 	}
 
 	/** The source the chunks are compared with: the generator's, with these edits over it. */
@@ -264,10 +299,14 @@ public final class EditedChunks implements EditedSource.Edits {
 			e.closed = true;
 			e.worker.shutdownNow();
 			e.scanner.shutdownNow();
-			if (stopping) {
+			Runnable keep = () -> {
 				e.save();
+				LOGGER.info("Far view: {} changed chunks kept in {} ({} kB); held: {}", e.kept.size(), e.file.getFileName(), sizeOf(e.file) >> 10, e.held());
+			};
+			if (stopping) {
+				keep.run();
 			} else {
-				Thread t = new Thread(e::save, "Far view edits kept");
+				Thread t = new Thread(keep, "Far view edits kept");
 				t.setDaemon(true);
 				t.start();
 			}
@@ -281,12 +320,12 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	@Override
 	public boolean isEmpty() {
-		return edits.isEmpty();
+		return kept.isEmpty();
 	}
 
 	@Override
 	public EditedColumns.Edit get(int cx, int cz) {
-		return edits.get(ChunkPos.pack(cx, cz));
+		return get(ChunkPos.pack(cx, cz));
 	}
 
 	@Override
@@ -325,15 +364,54 @@ public final class EditedChunks implements EditedSource.Edits {
 			wasLate = late;
 		}
 		if (wasLate) {
-			for (long k : edits.keySet()) {
+			for (long k : kept.keySet()) {
 				tell(k);
 			}
 		}
 	}
 
-	/** Chunk key as it stands, if changed, else null. */
+	/**
+	 * Chunk key as it stands, if changed (and held with its columns), else null: unpacked now if it
+	 * isn't among those unpacked last. Any thread.
+	 */
 	public EditedColumns.Edit get(long key) {
-		return edits.get(key);
+		Kept k = kept.get(key);
+		EditedSource s = source;
+		if (k == null || k.packed() == null || s == null) {
+			return null;
+		}
+		Unpacked u = unpacked.get(key);
+		if (u != null && u.from == k && u.source == s) {
+			u.used = asks.incrementAndGet();
+			return u.edit;
+		}
+		EditedColumns.Edit e;
+		try {
+			e = unpack(k.packed(), s);
+		} catch (IllegalArgumentException x) {
+			// (Packed here, or checked as read: not to happen.)
+			LOGGER.warn("Far view: a changed chunk's columns couldn't be unpacked", x);
+			return null;
+		}
+		unpacked.put(key, new Unpacked(k, s, e, asks.incrementAndGet()));
+		if (unpacked.size() > UNPACKED) {
+			trim();
+		}
+		return e;
+	}
+
+	/** The chunks unpacked longest ago let go, down to three quarters of UNPACKED. */
+	private void trim() {
+		synchronized (unpacked) {
+			if (unpacked.size() <= UNPACKED) {
+				return;
+			}
+			List<Map.Entry<Long, Unpacked>> all = new ArrayList<>(unpacked.entrySet());
+			all.sort(java.util.Comparator.comparingLong(e -> e.getValue().used));
+			for (int i = 0; i < all.size() - UNPACKED * 3 / 4; i++) {
+				unpacked.remove(all.get(i).getKey(), all.get(i).getValue());
+			}
+		}
 	}
 
 	/** Chunk key changed, or no longer: the far view here and the server's players told. */
@@ -442,7 +520,7 @@ public final class EditedChunks implements EditedSource.Edits {
 						: EditedColumns.unnatural(e, s::tree, s::solid, s::natural, s::state));
 			}
 			if (differs) {
-				keep(key, e, EditedColumns.summary(e, gen, s::tree, s::solid, exactTrees ? null : s::natural), pack(e, s), time, fromSave);
+				keep(key, EditedColumns.summary(e, gen, s::tree, s::solid, exactTrees ? null : s::natural), pack(e, s), time, fromSave);
 			} else {
 				let(key, fromSave);
 			}
@@ -451,18 +529,32 @@ public final class EditedChunks implements EditedSource.Edits {
 		}
 	}
 
-	/** Chunk key changed: e as it stood at time, its summary and its columns packed (fromSave as look says). */
-	private synchronized void keep(long key, EditedColumns.Edit e, EditedColumns.Summary summary, byte[] packed, long time, boolean fromSave) {
+	/** Chunk key changed: as it stood at time, its summary and its columns packed (fromSave as look says). */
+	private synchronized void keep(long key, EditedColumns.Summary summary, byte[] packed, long time, boolean fromSave) {
 		if (!fresh(key, fromSave)) {
 			return;
 		}
 		Kept was = kept.get(key);
-		if (was == null && edits.size() >= MOST) {
-			return;
-		}
 		int stamp = stamp(packed);
-		edits.put(key, e);
+		long had = was == null || was.packed() == null ? 0 : was.packed().length;
+		boolean wasSummaryOnly = was != null && was.packed() == null;
+		if (packedBytes.get() - had + packed.length > MOST_BYTES) {
+			// (Past the memory allowed: held by its summary alone, drawn only where a column stands for whole chunks.)
+			if (!wasSummaryOnly) {
+				summaryOnly.incrementAndGet();
+			}
+			if (!warned || DEBUG) {
+				warned = true;
+				LOGGER.warn("Far view: {} MB of changed chunks' columns held, the most allowed (-Dsprezfarview.editsMemory): chunk {}, {} held by its summary alone, and those changed after it"
+						+ " till some are let go", MOST_BYTES >> 20, ChunkPos.getX(key), ChunkPos.getZ(key));
+			}
+			packed = null;
+		} else if (wasSummaryOnly) {
+			summaryOnly.decrementAndGet();
+		}
+		packedBytes.addAndGet((packed == null ? 0 : packed.length) - had);
 		kept.put(key, new Kept(time, packed, stamp));
+		unpacked.remove(key);
 		index.put(ChunkPos.getX(key), ChunkPos.getZ(key), summary);
 		dirty = true;
 		if (was == null || was.stamp() != stamp) {
@@ -472,11 +564,16 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** Chunk key no longer changed (fromSave as look says). */
 	private synchronized void let(long key, boolean fromSave) {
-		if (!fresh(key, fromSave) || !kept.containsKey(key)) {
+		Kept was;
+		if (!fresh(key, fromSave) || (was = kept.remove(key)) == null) {
 			return;
 		}
-		edits.remove(key);
-		kept.remove(key);
+		if (was.packed() == null) {
+			summaryOnly.decrementAndGet();
+		} else {
+			packedBytes.addAndGet(-was.packed().length);
+		}
+		unpacked.remove(key);
 		index.put(ChunkPos.getX(key), ChunkPos.getZ(key), null);
 		dirty = true;
 		tell(key);
@@ -644,8 +741,8 @@ public final class EditedChunks implements EditedSource.Edits {
 		}
 		pending.clear();
 		save(started);
-		LOGGER.info("Far view: {} chunks players changed ({} as kept, {} looked at of {} read again or saved since last, in {} s)", edits.size(), fromCache, looked,
-				wanted.size(), String.format("%.1f", (System.nanoTime() - t0) / 1e9));
+		LOGGER.info("Far view: {} chunks players changed ({} as kept, {} looked at of {} read again or saved since last, in {} s); held: {}", kept.size(), fromCache, looked,
+				wanted.size(), String.format("%.1f", (System.nanoTime() - t0) / 1e9), held());
 	}
 
 	/** A saved chunk's blocks, from its sections' block states. */
@@ -697,21 +794,25 @@ public final class EditedChunks implements EditedSource.Edits {
 			ids[i] = s.id(names.state(i));
 		}
 		for (EditedCache.Chunk c : k.chunks()) {
-			if (c.kind() != EditedCache.CHANGED || c.packed().length == 0) {
+			if (c.kind() != EditedCache.CHANGED) {
 				pending.add(c.key());
 				continue;
 			}
 			EditedColumns.Summary m = c.summary();
 			EditedColumns.Summary summary = new EditedColumns.Summary(m.top(), m.ground(), m.cover(), m.topState() < 0 ? -1 : ids[m.topState()], m.sideState() < 0 ? -1 : ids[m.sideState()]);
-			try {
-				edits.put(c.key(), unpack(c.packed(), s));
-			} catch (IllegalArgumentException x) {
-				// (Checked as read: not to happen.)
-				pending.add(c.key());
-				continue;
+			byte[] packed = c.packed().length == 0 || packedBytes.get() + c.packed().length > MOST_BYTES ? null : c.packed();
+			if (packed == null) {
+				summaryOnly.incrementAndGet();
+			} else {
+				packedBytes.addAndGet(packed.length);
 			}
-			kept.put(c.key(), new Kept(same ? c.time() : 0, c.packed(), stamp(c.packed())));
+			// (One held by its summary alone is looked at again, for its columns if they may be held now.)
+			kept.put(c.key(), new Kept(same && packed != null ? c.time() : 0, packed, packed == null ? 0 : stamp(packed)));
 			index.put(ChunkPos.getX(c.key()), ChunkPos.getZ(c.key()), summary);
+		}
+		if (summaryOnly.get() > 0) {
+			LOGGER.warn("Far view: {} changed chunks held by their summaries alone, past the {} MB of their columns allowed (-Dsprezfarview.editsMemory)", summaryOnly.get(),
+					MOST_BYTES >> 20);
 		}
 		for (long p : k.pending()) {
 			pending.add(p);
@@ -719,6 +820,21 @@ public final class EditedChunks implements EditedSource.Edits {
 		LOGGER.info("Far view: {} changed chunks read from {} ({} kB) in {} ms", kept.size(), file.getFileName(), String.format("%.0f", sizeOf(file) / 1024.0),
 				String.format("%.0f", (System.nanoTime() - t0) / 1e6));
 		return k.looked();
+	}
+
+	/**
+	 * What the changed chunks hold in memory, for the log: their packed columns, those unpacked,
+	 * the summaries and their cells (those two reckoned from the objects' usual sizes).
+	 */
+	String held() {
+		long unpackedBytes = 0;
+		for (Unpacked u : unpacked.values()) {
+			unpackedBytes += 4L * (u.edit.columns().length + u.edit.runs().length) + 64;
+		}
+		// (A map entry, its key, the Kept and its array's header, the summary; a cell of 64.)
+		long summaries = kept.size() * 152L + index.cells() * 300L;
+		return String.format("%d kB of columns packed, %d unpacked (%d kB), %d kB of summaries and the like%s", packedBytes.get() >> 10, unpacked.size(), unpackedBytes >> 10,
+				summaries >> 10, summaryOnly.get() > 0 ? "; " + summaryOnly.get() + " by their summaries alone" : "");
 	}
 
 	/** A file's size in bytes (0 if it isn't there). */
@@ -784,7 +900,8 @@ public final class EditedChunks implements EditedSource.Edits {
 			}
 			EditedColumns.Summary named = new EditedColumns.Summary(m.top(), m.ground(), m.cover(), m.topState() < 0 ? -1 : names.number(s.state(m.topState())),
 					m.sideState() < 0 ? -1 : names.number(s.state(m.sideState())));
-			chunks.add(new EditedCache.Chunk(e.getKey(), e.getValue().time(), EditedCache.CHANGED, named, e.getValue().packed()));
+			byte[] packed = e.getValue().packed();
+			chunks.add(new EditedCache.Chunk(e.getKey(), e.getValue().time(), EditedCache.CHANGED, named, packed == null ? new byte[0] : packed));
 		}
 		long[] still = pending.stream().mapToLong(Long::longValue).toArray();
 		try {
