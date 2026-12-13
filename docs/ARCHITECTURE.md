@@ -932,6 +932,10 @@ The parts that take time:
   the game, so that building a continent doesn't cost the render thread a frame.
 * A world 1088 blocks tall has 68 sections a chunk against vanilla's 24, so anything the game keeps
   per section costs nearly three times as much. `PalettedContainerMixin` exists for that.
+* A branch has 8,512 block states and a multipart model of 147 parts. This Minecraft bakes a
+  multipart model once per state, each with its own copy of every part, which came to 5.5 GB for the
+  ten branches. `MultiPartMixin` and `SelectorMixin` have SRTG's blocks bake theirs once
+  (`SharedMultiParts`); 26.x does this itself.
 * The stutter players notice is mostly Java's garbage collector, so what the Java side allocates per
   chunk matters more than its speed.
 
