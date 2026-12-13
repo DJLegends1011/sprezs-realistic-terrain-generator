@@ -68,6 +68,45 @@ class StaleTest {
 	}
 
 	@Test
+	void aTileBeingMadeAsAChunkUnderItChangesComesStale() {
+		Stale stale = new Stale(4);
+		stale.asked(KEY);
+		tick();
+		// No slot holds it yet: nothing to mark till it comes.
+		stale.changed(KEY);
+		stale.came(2, KEY, false);
+		assertTrue(stale.is(2));
+
+		// Made again, asked for since: fresh.
+		tick();
+		stale.asked(KEY);
+		stale.came(2, KEY, true);
+		assertFalse(stale.is(2));
+	}
+
+	@Test
+	void aChangeUnderATileNotBeingMadeMarksNothing() {
+		Stale stale = new Stale(4);
+		stale.changed(KEY);
+		tick();
+		stale.asked(KEY);
+		stale.came(2, KEY, false);
+		assertFalse(stale.is(2));
+	}
+
+	@Test
+	void aTileAskedForAgainAfterTheChangeComesFresh() {
+		Stale stale = new Stale(4);
+		stale.asked(KEY);
+		tick();
+		stale.changed(KEY);
+		tick();
+		stale.asked(KEY);
+		stale.came(2, KEY, false);
+		assertFalse(stale.is(2));
+	}
+
+	@Test
 	void aTileNobodyAskedForLeavesItsSlotStale() {
 		Stale stale = new Stale(4);
 		stale.mark(2);

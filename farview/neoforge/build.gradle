@@ -46,6 +46,8 @@ sourceSets {
 
 neoForge {
 	version = rootProject.neoforge_version
+	// For compiling: the game's classes the far view's sources name that only javac keeps them from (../accesstransformer.cfg).
+	accessTransformers.from('../accesstransformer.cfg')
 	runs {
 		// The far view's own dev client on NeoForge, without SRTG (game directory farview/neoforge/run).
 		farviewClient {
@@ -74,8 +76,9 @@ dependencies {
 }
 
 processResources {
-	// The licence's texts (mod/build.gradle).
+	// The licence's texts (mod/build.gradle), and the notices for the code Far View adapts from others.
 	rootProject.bundleLicence(it, false)
+	from(file('../THIRD-PARTY-NOTICES.txt')) { into 'META-INF' }
 	def version = project.version
 	inputs.property 'version', version
 	filesMatching('META-INF/neoforge.mods.toml') {
