@@ -507,7 +507,8 @@ public final class EditedColumns {
 	/** Blocks world generation makes that the tags below leave out (by name: some are new in 26.x). */
 	private static final java.util.Set<String> NATURAL = java.util.Set.of("cocoa", "azalea", "flowering_azalea", "lily_pad", "sea_pickle", "turtle_egg",
 			"big_dripleaf", "mangrove_roots", "muddy_mangrove_roots", "creaking_heart", "pale_moss_block", "pale_moss_carpet", "resin_block", "sulfur",
-			"potent_sulfur", "sulfur_spike", "cinnabar", "packed_ice", "glow_lichen", "pointed_dripstone");
+			"potent_sulfur", "sulfur_spike", "cinnabar", "packed_ice", "glow_lichen", "pointed_dripstone", "mossy_cobblestone", "infested_stone",
+			"infested_deepslate");
 
 	/** Whether world generation makes s (stone, soil, sand, ores, snow and ice, trees, plants, water; SRTG's own blocks). */
 	static boolean natural(BlockState s) {

@@ -4,7 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "plugin": "net.sprezmods.farview.DevMixins",
   "mixins": [
-    "LevelChunkFarViewMixin"
+    "LevelChunkFarViewMixin",
+    "ServerLevelFarViewMixin"
   ],
   "client": [
     "CameraFarViewMixin",
