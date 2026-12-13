@@ -182,6 +182,12 @@ public final class EditedChunks implements EditedSource.Edits {
 	 * inner, and its states numbered as it numbers them.
 	 */
 	private volatile EditedSource source;
+	/**
+	 * Each dimension's last closed while the server runs (by the file it is kept in), till the
+	 * server has stopped and saved its chunks: see {@link #retime}.
+	 */
+	private static final Map<Path, EditedChunks> closedThisRun = new ConcurrentHashMap<>();
+
 	/** Set as the world closes: no chunk is looked at from then on. */
 	private volatile boolean closed;
 	/**
@@ -215,6 +221,15 @@ public final class EditedChunks implements EditedSource.Edits {
 
 		/** It has been looked at: unmarked, so the next change marks it again. */
 		void sprezfarview$looked();
+	}
+
+	/**
+	 * A server's level that the far view's mixin into ServerLevel (ServerLevelFarViewMixin) says is
+	 * ticking a chunk on its own (its weather and random ticks), when no change made counts.
+	 */
+	public interface Weather {
+		/** Whether a chunk is being ticked on its own now (on the server's thread). */
+		boolean sprezfarview$weathering();
 	}
 
 	/** A changed chunk's columns unpacked: from what as kept, numbered for which source, and when last asked for (asks). */
@@ -288,6 +303,12 @@ public final class EditedChunks implements EditedSource.Edits {
 			}
 		});
 		FarEvents.SERVER_STOPPING.add(server -> closeCurrent(true));
+		FarEvents.SERVER_STOPPED.add(server -> {
+			for (EditedChunks e : closedThisRun.values()) {
+				e.retime();
+			}
+			closedThisRun.clear();
+		});
 	}
 
 	/**
@@ -311,6 +332,9 @@ public final class EditedChunks implements EditedSource.Edits {
 				LOGGER.info("Far view: chunks whose blocks change are looked at a few seconds after, and as they unload");
 			} else {
 				LOGGER.warn("Far view: the mixin into LevelChunk didn't apply: chunks are looked at only once players have spent a while near them");
+			}
+			if (!Weather.class.isAssignableFrom(ServerLevel.class)) {
+				LOGGER.warn("Far view: the mixin into ServerLevel didn't apply: grass spreading and leaves falling mark chunks to be looked at too");
 			}
 			EditedChunks started = e;
 			e.scanner.execute(() -> {
@@ -378,6 +402,8 @@ public final class EditedChunks implements EditedSource.Edits {
 			e.closed = true;
 			e.worker.shutdownNow();
 			e.scanner.shutdownNow();
+			e.unpacked.clear();
+			closedThisRun.put(e.file, e);
 			Runnable keep = () -> {
 				e.save();
 				LOGGER.info("Far view: {} changed chunks kept in {} ({} kB); held: {}", e.kept.size(), e.file.getFileName(), sizeOf(e.file) >> 10, e.held());
@@ -1114,6 +1140,66 @@ public final class EditedChunks implements EditedSource.Edits {
 	private void save(long started) {
 		scanned = started;
 		save();
+	}
+
+	/**
+	 * Once the server has stopped and saved its chunks: each chunk kept given its save's time, so
+	 * the world opening next takes it as kept (the times are compared, SLACK). A chunk looked at
+	 * and not changed since has a save of that or of earlier: the time kept from is when it was
+	 * looked at, which the save's needn't be near (a chunk unloaded unchanged isn't saved again),
+	 * and it would be read again for nothing. Those still to be looked at keep theirs. On the
+	 * server's thread, a region file's header read for each region with a chunk kept.
+	 */
+	private void retime() {
+		Set<Long> still = new HashSet<>(pending);
+		still.addAll(queued.keySet());
+		still.addAll(touched);
+		Map<Long, List<Long>> byRegion = new HashMap<>();
+		for (Set<Long> keys : List.of(kept.keySet(), near.keySet())) {
+			for (long key : keys) {
+				if (!still.contains(key)) {
+					byRegion.computeIfAbsent(ChunkPos.asLong(ChunkPos.getX(key) >> 5, ChunkPos.getZ(key) >> 5), r -> new ArrayList<>()).add(key);
+				}
+			}
+		}
+		int changed = 0;
+		ByteBuffer header = ByteBuffer.allocate(8192);
+		for (var r : byRegion.entrySet()) {
+			Path p = regions.resolve("r." + ChunkPos.getX(r.getKey()) + "." + ChunkPos.getZ(r.getKey()) + ".mca");
+			header.clear();
+			try (FileChannel ch = FileChannel.open(p, StandardOpenOption.READ)) {
+				while (header.hasRemaining() && ch.read(header) > 0) {
+				}
+			} catch (IOException x) {
+				continue;
+			}
+			if (header.position() < 8192) {
+				continue;
+			}
+			for (long key : r.getValue()) {
+				int i = (ChunkPos.getX(key) & 31) + (ChunkPos.getZ(key) & 31) * 32;
+				long saved = header.getInt(4096 + 4 * i) & 0xFFFFFFFFL;
+				if (header.getInt(4 * i) == 0 || saved == 0) {
+					continue;
+				}
+				Kept k = kept.get(key);
+				if (k != null && k.time() != saved) {
+					kept.put(key, new Kept(saved, k.packed(), k.stamp()));
+					changed++;
+				}
+				Near n = near.get(key);
+				if (n != null && n.time() != saved) {
+					near.put(key, new Near(n.summary(), n.packed(), saved));
+					changed++;
+				}
+			}
+		}
+		if (changed > 0) {
+			save();
+		}
+		if (DEBUG || changed > 0) {
+			LOGGER.info("Far view: {} kept chunks given their save's time", changed);
+		}
 	}
 
 	/**

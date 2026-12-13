@@ -19,8 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * command. Every change made in a loaded chunk comes through here (players, commands, explosions,
  * pistons, most mods); world generation doesn't (it fills chunks before they are loaded). Only a
  * block becoming another, solid either side, at most {@link #BELOW} blocks under the column's top,
- * counts: a crop growing, water flowing, a plant spreading or a mine dug doesn't. Never saved, and
- * nothing the game does is changed.
+ * counts: a crop growing, water flowing or a mine dug doesn't, nor what the level does to a chunk on
+ * its own (ServerLevelFarViewMixin: grass spreading and dying back, leaves falling, ice forming,
+ * saplings growing). Never saved, and nothing the game does is changed.
  */
 @Mixin(LevelChunk.class)
 abstract class LevelChunkFarViewMixin implements EditedChunks.Touched {
@@ -42,7 +43,8 @@ abstract class LevelChunkFarViewMixin implements EditedChunks.Touched {
 	@Inject(method = "setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;", at = @At("HEAD"))
 	private void sprezfarview$touch(BlockPos pos, BlockState state, boolean moving, CallbackInfoReturnable<BlockState> cir) {
 		LevelChunk chunk = (LevelChunk) (Object) this;
-		if (!(chunk.getLevel() instanceof ServerLevel level) || pos.getY() < chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15) - BELOW) {
+		if (!(chunk.getLevel() instanceof ServerLevel level) || level instanceof EditedChunks.Weather w && w.sprezfarview$weathering()
+				|| pos.getY() < chunk.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX() & 15, pos.getZ() & 15) - BELOW) {
 			return;
 		}
 		BlockState was = chunk.getBlockState(pos);
