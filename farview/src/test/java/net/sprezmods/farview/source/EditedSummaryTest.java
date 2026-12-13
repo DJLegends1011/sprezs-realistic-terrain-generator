@@ -95,6 +95,16 @@ class EditedSummaryTest {
 	}
 
 	@Test
+	void aLonePoleRaisesNothing() {
+		int[] c = flat(16, 64);
+		solid(c, 7, 7, 94, YELLOW);
+		solid(c, 9, 9, 66, PLANKS);
+		EditedColumns.Summary s = summary(c);
+		assertEquals(2, s.cover());
+		assertEquals(0, s.height(), "fewer than four columns raised: nothing a column that wide would show");
+	}
+
+	@Test
 	void aChunkOnlyDugHasNothingToRaise() {
 		int[] c = flat(16, 64);
 		for (int k = 0; k < 256; k++) {
