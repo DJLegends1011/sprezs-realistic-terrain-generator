@@ -47,6 +47,15 @@ public final class FarDev {
 	private static final int SHOTS = Math.max(1, Integer.getInteger("sprezfarview.devShots", 1)), GAP = Integer.getInteger("sprezfarview.devShotGap", 30);
 	/** Seconds of turning round, its frames timed (0 for none). */
 	public static final int FRAMES = SHOT == null ? 0 : Integer.getInteger("sprezfarview.devFrames", 0);
+	/**
+	 * {@code -Dsprezfarview.devNewWorld=name,seed} (with devShot): from the title screen, a new world
+	 * of the game's own at its default settings (commands allowed) made first, then the run as
+	 * usual in it: for the far view of vanilla worlds on versions whose test worlds can't be copied
+	 * from a newer game's.
+	 */
+	private static final String NEW_WORLD = System.getProperty("sprezfarview.devNewWorld");
+	/** Where making the new world is (0 the title screen, 1 Create World open, 2 asked to create). */
+	private static int making;
 	/** {@code -Dsprezfarview.devIdle}: seconds of nothing fed to Distant Horizons for it to count as filled. */
 	private static final int IDLE = Integer.getInteger("sprezfarview.devIdle", 20);
 	/** When the turn started (0 not yet), the last frame's start, and the frames' lengths (ns). */
@@ -177,6 +186,35 @@ public final class FarDev {
 		return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(5).map(e -> e.getKey() + "=" + e.getValue()).toList().toString();
 	}
 
+	/** On the title screen, then in Create World: the new world asked for (NEW_WORLD) named, seeded and made. */
+	private static void newWorld(Minecraft mc) {
+		var screen = mc.screen;
+		// (A fresh game directory's first-run screen, which older versions show whatever options.txt says: closed as its Continue would.)
+		if (screen != null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
+			screen.onClose();
+			return;
+		}
+		if (making == 0 && screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+			net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, screen);
+			making = 1;
+		} else if (making == 1 && screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen c) {
+			String[] parts = NEW_WORLD.split(",");
+			var ui = c.getUiState();
+			ui.setName(parts[0]);
+			if (parts.length > 1) {
+				ui.setSeed(parts[1]);
+			}
+			ui.setAllowCheats(true);
+			for (var w : c.children()) {
+				if (w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equalsIgnoreCase("Create New World")) {
+					b.onPress();
+					making = 2;
+					LoggerFactory.getLogger("sprezfarview").info("Far view: dev: making the world {}", NEW_WORLD);
+				}
+			}
+		}
+	}
+
 	/** Each frame as it starts (FarDevFrameMixin): while turning, its length timed and the view turned on. */
 	public static void frame() {
 		long now = System.nanoTime();
@@ -287,7 +325,14 @@ public final class FarDev {
 	 * started and its frames logged if asked, and the game quit.
 	 */
 	private static void tick(Minecraft mc) {
+		if (NEW_WORLD != null && making == 0) {
+			// (Older versions read none of a fresh game directory's options.txt: kept from pausing whatever it says.)
+			mc.options.pauseOnLostFocus = false;
+		}
 		if (mc.player == null) {
+			if (NEW_WORLD != null) {
+				newWorld(mc);
+			}
 			pastQuestion(mc);
 			return;
 		}

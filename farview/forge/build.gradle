@@ -56,6 +56,8 @@ sourceSets {
 
 legacyForge {
 	version = "${rootProject.minecraft_version}-${rootProject.forge_version}"
+	// For compiling: the game's classes the far view's sources name that only javac keeps them from (../accesstransformer.cfg).
+	accessTransformers.from('../accesstransformer.cfg')
 	// The tests see Minecraft and its libraries as the far view's own classes do.
 	addModdingDependenciesTo(sourceSets.test)
 	runs {

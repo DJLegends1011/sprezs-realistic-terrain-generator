@@ -1,0 +1,5 @@
+accessWidener	v2	named
+# The far view of vanilla worlds (VanillaSource) makes and moves the surface rules' context outside a chunk:
+# these classes are protected only to javac (public in their class files).
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$Context
+accessible class net/minecraft/world/level/levelgen/SurfaceRules$SurfaceRule
