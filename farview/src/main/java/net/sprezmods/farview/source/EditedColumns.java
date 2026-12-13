@@ -340,14 +340,20 @@ public final class EditedColumns {
 	}
 
 	/**
-	 * Whether the chunk as it stands is unlike the generator's: built on (a few columns standing two
-	 * blocks and more over the generator's ground and buildings), felled (a dozen columns where the
-	 * generator has a tree and none stands, where its trees are where the game's are: a vanilla
-	 * world's stand in for them), or dug (half its columns two blocks and more lower: a quarry; the
-	 * generator's ground leaves out the mouths of caves and the like, up to a hundred columns or so). Plants (blocks with
-	 * nothing to stand on) don't count.
+	 * Raised columns that make a chunk changed ({@link #differs}): a few on its own, one beside a
+	 * changed chunk (the end of a wall or a house built over the border between them, a column or
+	 * two this side of it, would be cut off there).
 	 */
-	static boolean differs(Edit e, FarColumns gen, boolean exactTrees, IntPredicate tree, IntPredicate solid) {
+	static final int RAISED = 3, RAISED_BESIDE = 1;
+
+	/**
+	 * How the chunk as it stands is unlike the generator's: columns built on (standing two blocks
+	 * and more over the generator's ground and buildings), felled (where the generator has a tree
+	 * and none stands, counted only where its trees are where the game's are: a vanilla world's
+	 * stand in for them), and dug (two blocks and more lower). Plants (blocks with nothing to stand
+	 * on) don't count.
+	 */
+	static int[] compare(Edit e, FarColumns gen, boolean exactTrees, IntPredicate tree, IntPredicate solid) {
 		int w = FarColumns.INTS, raised = 0, felled = 0, dug = 0;
 		int[] g = gen.columns(), gr = gen.runs();
 		for (int k = 0; k < 256; k++) {
@@ -363,16 +369,25 @@ public final class EditedColumns {
 				felled++;
 			}
 		}
-		return raised >= 3 || felled >= 12 || dug >= 128;
+		return new int[] { raised, felled, dug };
+	}
+
+	/**
+	 * Whether a chunk of those counts (compare, built) is changed: built on (raised columns, a few),
+	 * felled (a dozen columns) or dug (half its columns: a quarry; the generator's ground leaves out
+	 * the mouths of caves and the like, up to a hundred columns or so).
+	 */
+	static boolean differs(int[] counts, int raised) {
+		return counts[0] >= raised || counts[1] >= 12 || counts[2] >= 128;
 	}
 
 	/**
 	 * For a generator that only comes near the game's ground (a vanilla world's, its ground mostly
-	 * within a few blocks, its trees stand-ins): whether the chunk is built on (a few columns topped
-	 * with what world generation doesn't make: planks, glass, bricks, wool, concrete...) or dug
-	 * deep (half its columns eight blocks and more under the generator's ground).
+	 * within a few blocks, its trees stand-ins), compare's counts as far as they can be told: columns
+	 * built on (topped with what world generation doesn't make: planks, glass, bricks, wool,
+	 * concrete...), none felled, and dug deep (eight blocks and more under the generator's ground).
 	 */
-	static boolean built(Edit e, FarColumns gen, IntPredicate tree, IntPredicate solid, IntPredicate natural) {
+	static int[] built(Edit e, FarColumns gen, IntPredicate tree, IntPredicate solid, IntPredicate natural) {
 		int w = FarColumns.INTS, built = 0, dug = 0;
 		int[] c = e.columns(), r = e.runs(), g = gen.columns();
 		for (int k = 0; k < 256; k++) {
@@ -391,7 +406,7 @@ public final class EditedColumns {
 				dug++;
 			}
 		}
-		return built >= 3 || dug >= 128;
+		return new int[] { built, 0, dug };
 	}
 
 	/** For the log: the blocks topping columns that world generation doesn't make, a few of them. */

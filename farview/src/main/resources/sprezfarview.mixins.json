@@ -3,6 +3,9 @@
   "package": "net.sprezmods.farview.mixin",
   "compatibilityLevel": "JAVA_21",
   "plugin": "net.sprezmods.farview.DevMixins",
+  "mixins": [
+    "LevelChunkFarViewMixin"
+  ],
   "client": [
     "CameraFarViewMixin",
     "FogRendererFarViewMixin",
