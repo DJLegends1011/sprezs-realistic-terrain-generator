@@ -35,8 +35,11 @@ import net.sprezmods.farview.stream.TileCodec;
  * (an IllegalArgumentException), and the world looked over as if nothing were kept.
  */
 final class EditedCache {
-	/** The file's first ints: its mark ("SFVC") and its format's version. */
-	private static final int MAGIC = 0x53465643, VERSION = 1;
+	/**
+	 * The file's first ints: its mark ("SFVC") and its format's version. Version 1, written before
+	 * columns were marked as differing from the generator's, is read too (Kept.marked false).
+	 */
+	private static final int MAGIC = 0x53465643, VERSION = 2;
 	/** The most names, the longest name (chars), the most chunks, the most packed bytes a chunk and the longest file read (bytes). */
 	static final int MOST_NAMES = 1 << 16, MOST_NAME = 1024, MOST_CHUNKS = 1 << 22, MOST_PACKED = 1 << 20, MOST_FILE = 1 << 30;
 	/** A chunk's kind: changed (drawn as it stands), or nearly (raised a little: changed only beside a changed one). */
@@ -59,9 +62,15 @@ final class EditedCache {
 
 	/**
 	 * What the file holds: when the world was last looked over (seconds since 1970, 0 never), the
-	 * source compared with (its describe()), the names, the chunks to look at next time, the chunks.
+	 * source compared with (its describe()), the names, the chunks to look at next time, the
+	 * chunks, and whether their columns are marked as differing from the generator's or not (a
+	 * file of version 1: its chunks are looked at again).
 	 */
-	record Kept(long looked, String source, List<String> names, long[] pending, List<Chunk> chunks) {
+	record Kept(long looked, String source, List<String> names, long[] pending, List<Chunk> chunks, boolean marked) {
+		/** What a file of this version holds. */
+		Kept(long looked, String source, List<String> names, long[] pending, List<Chunk> chunks) {
+			this(looked, source, names, pending, chunks, true);
+		}
 	}
 
 	/** What file holds, or null if there is none (an IOException if it can't be read, an IllegalArgumentException if it isn't sound). */
@@ -137,7 +146,8 @@ final class EditedCache {
 		}
 		In in = new In(data, data.length - 4);
 		try {
-			if (in.d.readInt() != MAGIC || in.d.readInt() != VERSION) {
+			int version;
+			if (in.d.readInt() != MAGIC || (version = in.d.readInt()) != VERSION && version != 1) {
 				throw new IllegalArgumentException("not a cache of changed chunks of this version");
 			}
 			long looked = in.d.readLong();
@@ -180,7 +190,7 @@ final class EditedCache {
 			if (in.left() != 0) {
 				throw new IllegalArgumentException("a cache of changed chunks with " + in.left() + " bytes left over");
 			}
-			return new Kept(looked, source, names, pending, chunks);
+			return new Kept(looked, source, names, pending, chunks, version == VERSION);
 		} catch (IOException e) {
 			throw new IllegalArgumentException("a cache of changed chunks cut short", e);
 		}

@@ -94,6 +94,18 @@ class EditedCacheTest {
 	}
 
 	@Test
+	void aFileOfTheFormerVersionIsReadAndSaysItsColumnsArentMarked() {
+		byte[] bytes = EditedCache.write(kept());
+		ByteBuffer.wrap(bytes).putInt(4, 1);
+		EditedCache.Kept back = EditedCache.read(signed(bytes));
+		assertEquals(false, back.marked());
+		assertEquals(3, back.chunks().size());
+		assertEquals(true, EditedCache.read(EditedCache.write(kept())).marked());
+		ByteBuffer.wrap(bytes).putInt(4, 3);
+		assertThrows(IllegalArgumentException.class, () -> EditedCache.read(signed(bytes)), "a later version");
+	}
+
+	@Test
 	void aDamagedFileIsRefused() {
 		byte[] bytes = EditedCache.write(kept());
 		bytes[bytes.length / 2] ^= 0x10;
