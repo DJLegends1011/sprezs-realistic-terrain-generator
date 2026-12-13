@@ -74,6 +74,8 @@ public final class EditedChunks implements EditedSource.Edits {
 	private final Path file, regions;
 	/** The changed chunks as they stand, by key (ChunkPos.pack). */
 	private final ConcurrentHashMap<Long, EditedColumns.Edit> edits = new ConcurrentHashMap<>();
+	/** Their summaries, by where they are (for the far view's widest columns). */
+	private final EditedIndex index = new EditedIndex();
 	/**
 	 * The chunks changed, or no longer, since the far view here last asked (their keys): added to
 	 * only while {@link #local}.
@@ -218,6 +220,11 @@ public final class EditedChunks implements EditedSource.Edits {
 		return edits.get(ChunkPos.pack(cx, cz));
 	}
 
+	@Override
+	public EditedIndex index() {
+		return index;
+	}
+
 	/** Chunk key as it stands, if changed, else null. */
 	public EditedColumns.Edit get(long key) {
 		return edits.get(key);
@@ -322,9 +329,11 @@ public final class EditedChunks implements EditedSource.Edits {
 			if (differs) {
 				if (edits.size() < MOST || edits.containsKey(key)) {
 					edits.put(key, e);
+					index.put(cx, cz, EditedColumns.summary(e, gen, s::tree, s::solid, exactTrees ? null : s::natural));
 					tell(key);
 				}
 			} else if (edits.remove(key) != null) {
+				index.put(cx, cz, null);
 				tell(key);
 			}
 		} catch (IllegalStateException e) {

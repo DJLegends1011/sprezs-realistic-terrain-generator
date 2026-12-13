@@ -34,6 +34,134 @@ public final class EditedColumns {
 	public record Edit(int[] columns, int[] runs) {
 	}
 
+	/** How many of a chunk's columns must reach a height for its {@link Summary} to stand that high: two blocks across. */
+	static final int SUMMARY_COLUMNS = 4;
+
+	/**
+	 * What a changed chunk's building comes to from afar, for the far view's widest columns
+	 * (EditedSource, past {@link EditedSource#WIDEST} blocks a column), where a column stands for
+	 * whole chunks (2 x 2 of them at 32 blocks, 16 x 16 at 256) and nothing finer than a chunk can be
+	 * told apart: how high it stands (top: the highest y that {@link #SUMMARY_COLUMNS} of its raised
+	 * columns reach, all of them if fewer, so a pole or a flag raises no column that wide while a
+	 * tower two blocks across does), over what ground (the generator's under it, on average: a house
+	 * on a hill raises a wide column by the house, not the hill the column's middle may miss), over
+	 * how many of its 256 columns (cover: those two blocks and more over the generator's ground and
+	 * buildings), and what it is made of as seen from afar: the block most of its raised columns are
+	 * topped with, and the one most of their height is (a wide column's top and sides). States
+	 * numbered as the source over it numbers them (-1 none). A chunk only dug or felled has no
+	 * cover, and nothing to raise.
+	 */
+	public record Summary(int top, int ground, int cover, int topState, int sideState) {
+		/** A chunk with nothing standing over its ground. */
+		static final Summary NONE = new Summary(0, 0, 0, -1, -1);
+
+		/** How far its building stands over its ground (blocks; 0 with no cover). */
+		public int height() {
+			return cover == 0 ? 0 : top - ground;
+		}
+	}
+
+	/**
+	 * Chunk e's {@link Summary}: its columns against gen, the generator's (16 x 16 a block a column),
+	 * or with none (a server's player has only what it was sent) against the chunk's own middling
+	 * ground, a column counting only four blocks and more over it. tree and solid say what a state is
+	 * (as differs); natural, if given, the tops that don't count (a vanilla world's generator is near
+	 * the game's only within a few blocks: there, as {@link #built}, only what world generation
+	 * doesn't make counts).
+	 */
+	static Summary summary(Edit e, FarColumns gen, IntPredicate tree, IntPredicate solid, IntPredicate natural) {
+		int w = FarColumns.INTS;
+		int[] c = e.columns(), r = e.runs();
+		int median = 0, over = 2;
+		if (gen == null) {
+			int[] grounds = new int[256];
+			for (int k = 0; k < 256; k++) {
+				grounds[k] = c[k * w + FarColumns.GROUND];
+			}
+			java.util.Arrays.sort(grounds);
+			median = grounds[128];
+			over = 4;
+		}
+		int[] heights = new int[256];
+		int cover = 0;
+		long grounds = 0;
+		java.util.Map<Integer, Integer> tops = new java.util.HashMap<>(), sides = new java.util.HashMap<>();
+		for (int k = 0; k < 256; k++) {
+			int o = k * w;
+			int height = c[o + FarColumns.GROUND], topState = c[o + FarColumns.SURFACE];
+			for (int i = c[o + FarColumns.RUNS_FROM]; i < c[o + FarColumns.RUNS_FROM] + c[o + FarColumns.RUNS]; i++) {
+				int st = r[3 * i + 2];
+				if (solid.test(st) && !tree.test(st) && r[3 * i + 1] > height) {
+					height = r[3 * i + 1];
+					topState = st;
+				}
+			}
+			int ground = gen == null ? median : Math.max(gen.columns()[o], top(gen.columns(), gen.runs(), o, false, tree, solid));
+			if (height < ground + over || natural != null && natural.test(topState)) {
+				continue;
+			}
+			heights[cover++] = height;
+			grounds += ground;
+			tops.merge(topState, 1, Integer::sum);
+			// What its sides are, block by block over the generator's ground: the ground raised (a
+			// wall or tower solid all the way down is ground to the columns), its top, the soil under
+			// that and the rock; then what stands on it.
+			int g = c[o + FarColumns.GROUND];
+			if (g > ground) {
+				int soil = Math.max(0, Math.min(c[o + FarColumns.SOIL_DEPTH], g - 1 - ground));
+				sides.merge(c[o + FarColumns.SURFACE], 1, Integer::sum);
+				if (soil > 0) {
+					sides.merge(c[o + FarColumns.SOIL], soil, Integer::sum);
+				}
+				if (g - 1 - soil > ground) {
+					sides.merge(c[o + FarColumns.ROCK], g - 1 - soil - ground, Integer::sum);
+				}
+			}
+			for (int i = c[o + FarColumns.RUNS_FROM]; i < c[o + FarColumns.RUNS_FROM] + c[o + FarColumns.RUNS]; i++) {
+				int st = r[3 * i + 2], y0 = Math.max(r[3 * i], ground), y1 = r[3 * i + 1];
+				if (solid.test(st) && !tree.test(st) && y1 > y0) {
+					sides.merge(st, y1 - y0, Integer::sum);
+				}
+			}
+		}
+		if (cover == 0) {
+			return Summary.NONE;
+		}
+		java.util.Arrays.sort(heights, 0, cover);
+		int top = heights[cover - Math.min(cover, SUMMARY_COLUMNS)];
+		return new Summary(top, (int) (grounds / cover), cover, most(tops), sides.isEmpty() ? most(tops) : most(sides));
+	}
+
+	/**
+	 * Chunk e's {@link Summary} as a server's player makes it, with no generator to measure it
+	 * against: its states numbered as state names them.
+	 */
+	public static Summary summary(Edit e, java.util.function.IntFunction<BlockState> state) {
+		return summary(e, null, i -> tree(state.apply(i)), i -> solid(state.apply(i)), null);
+	}
+
+	/** Whether s is a tree's (its leaves or its wood). */
+	static boolean tree(BlockState s) {
+		return s != null && (s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS));
+	}
+
+	/** Whether s has something to stand on (not a plant, a torch: air to walk through). */
+	static boolean solid(BlockState s) {
+		return s != null && !s.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+	}
+
+	/** The state counted most (of two alike, the lower number, so the same chunk always gives the same). */
+	private static int most(java.util.Map<Integer, Integer> counts) {
+		int best = -1, most = 0;
+		for (var e : counts.entrySet()) {
+			if (e.getValue() > most || e.getValue() == most && e.getKey() < best) {
+				best = e.getKey();
+				most = e.getValue();
+			}
+		}
+		return best;
+	}
+
 	/** A chunk's blocks: its sections (null where only air) from the world's lowest. */
 	record Blocks16(PalettedContainer<BlockState>[] sections, int minY) {
 		/** The block at (x, y, z): x and z in the chunk (0 to 15), y the world's. Air outside its sections. */
