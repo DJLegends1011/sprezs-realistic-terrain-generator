@@ -1,0 +1,159 @@
+# Builds the jars to publish, from the commit it is run on, as docs/BRANCHING.md's release steps do
+# by hand: the generator's release library on each platform it ships for (Windows and Linux on
+# 64-bit Intel and AMD, macOS on Apple Silicon), then every loader's jar of SRTG and Far View with
+# all three libraries in them.
+#
+# Run it from the Actions tab (Release, Run workflow) on the branch you're releasing from, once the
+# new versions are committed. The jars are kept on the run's page for 30 days: play them, then tag
+# the commit the run names and publish them.
+#
+# Only someone who can push to the repository can start it. It gets a read-only token and no
+# secrets, reads no caches (a release is built from the commit and nothing else), and every Action
+# it uses is pinned to a commit. GitHub's machines are nobody's computer, so the libraries keep no
+# one's user folder; the release build and release_check.py look all the same.
+name: Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The generator's library, built for release on its own system: Windows' and Apple Silicon's by
+  # build_release_native.py, Linux's by build-linux-native.sh (linked against glibc 2.17, so it
+  # loads on any Linux from 2014 on).
+  library:
+    name: Library (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: library-windows
+            path: target/release-native/release/terrain_native.dll
+          - name: Linux
+            os: ubuntu-latest
+            artifact: library-linux
+            path: target/release-native/linux-x86_64/libterrain_native.so
+          - name: macOS (Apple Silicon)
+            os: macos-15
+            artifact: library-macos
+            path: target/release-native/aarch64-apple-darwin/release/libterrain_native.dylib
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The version rust-toolchain.toml names.
+      - name: Rust
+        run: rustup toolchain install --no-self-update
+
+      # The zig and cargo-zigbuild a release built by hand uses, zig checked against the checksum
+      # ziglang.org publishes for it.
+      - name: zig and cargo-zigbuild
+        if: runner.os == 'Linux'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo zig.tar.xz https://ziglang.org/download/0.14.1/zig-x86_64-linux-0.14.1.tar.xz
+          echo "24aeeec8af16c381934a6cd7d95c807a8cb2cf7df9fa40d359aa884195c4716c  zig.tar.xz" | sha256sum -c -
+          mkdir -p "$HOME/.local/opt" "$HOME/.local/bin"
+          tar -xJf zig.tar.xz -C "$HOME/.local/opt"
+          ln -s "$HOME/.local/opt/zig-x86_64-linux-0.14.1/zig" "$HOME/.local/bin/zig"
+          cargo install --locked cargo-zigbuild --version 0.24.1
+
+      - name: The library (Linux)
+        if: runner.os == 'Linux'
+        run: bash mod/tools/build-linux-native.sh
+
+      - name: The library (Windows)
+        if: runner.os == 'Windows'
+        run: python -I mod/tools/build_release_native.py
+
+      - name: The library (macOS)
+        if: runner.os == 'macOS'
+        run: python3 -I mod/tools/build_release_native.py
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          retention-days: 1
+          if-no-files-found: error
+
+  # Every jar, with all three libraries, built on each system so the tests there load that
+  # system's library out of the jar as the game does (the worlds of the generator's golden test
+  # among them). The jars come out the same everywhere; Linux's are kept.
+  jars:
+    name: Jars (${{ matrix.name }})
+    needs: library
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+          - name: Windows
+            os: windows-latest
+          - name: macOS (Apple Silicon)
+            os: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The game's Java, which Gradle itself has to run on too (the Fabric plugin needs it).
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Each library where a release build takes it from (mod/build.gradle).
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: library-windows
+          path: target/release-native/release
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: library-linux
+          path: target/release-native/linux-x86_64
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: library-macos
+          path: target/release-native/aarch64-apple-darwin/release
+
+      # -Prelease takes only the libraries above and stops if one names this computer;
+      # -Prequire_natives makes the tests that call the library fail rather than skip without it.
+      - name: The jars, with their tests
+        working-directory: mod
+        run: ./gradlew build -Prelease -Prequire_natives -Pwith_macos_native --console=plain
+
+      - name: Nothing in the jars names this computer
+        if: runner.os == 'Linux'
+        run: python3 -I mod/tools/release_check.py
+
+      - name: Checksums
+        if: runner.os == 'Linux'
+        run: |
+          mkdir release
+          cp mod/fabric/build/libs/srtg-*.jar mod/neoforge/build/libs/srtg-*.jar \
+             farview/fabric/build/libs/*.jar farview/neoforge/build/libs/*.jar release/
+          rm -f release/*-sources.jar release/*-dev.jar
+          cd release
+          sha256sum *.jar > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: runner.os == 'Linux'
+        with:
+          name: jars
+          path: release/
+          retention-days: 30
+          if-no-files-found: error
