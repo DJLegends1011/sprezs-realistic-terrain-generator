@@ -15,10 +15,6 @@ name: Release
 
 on:
   workflow_dispatch:
-  # For testing the workflow before it is on main, where Run workflow can start it. Taken out again.
-  push:
-    branches:
-      - feature/release-builds
 
 permissions:
   contents: read
