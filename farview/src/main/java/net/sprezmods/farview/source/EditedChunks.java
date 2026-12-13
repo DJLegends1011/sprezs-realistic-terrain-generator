@@ -160,6 +160,12 @@ public final class EditedChunks implements EditedSource.Edits {
 	private final Set<Long> touched = ConcurrentHashMap.newKeySet();
 	/** The chunks unloaded and waiting for the edits' thread, by key, and how many times. */
 	private final ConcurrentHashMap<Long, Integer> queued = new ConcurrentHashMap<>();
+	/**
+	 * The chunks kept (and nearly changed) that the look over the world as it opened hasn't yet
+	 * found as kept or read again, nor a look at them in the game since: if the world closes
+	 * first, they keep their times ({@link #retime}), and the next opening reads them again.
+	 */
+	private final Set<Long> unchecked = ConcurrentHashMap.newKeySet();
 	/** Set once what was kept has been read (or there was none): the far view's threads wait for it ({@link #await}). */
 	private final CountDownLatch ready = new CountDownLatch(1);
 	/** Whether a thread of the far view's gave up waiting for it (its tiles made again once it is read). */
@@ -611,7 +617,10 @@ public final class EditedChunks implements EditedSource.Edits {
 				try {
 					look(key, blocks, time, false, changedHere);
 				} finally {
-					queued.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
+					// (Once closed, a look may have been cut short: still to be looked at.)
+					if (!closed) {
+						queued.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
+					}
 				}
 			});
 		} catch (java.util.concurrent.RejectedExecutionException e) {
@@ -820,6 +829,7 @@ public final class EditedChunks implements EditedSource.Edits {
 			return !seenLive.contains(key);
 		}
 		seenLive.add(key);
+		unchecked.remove(key);
 		return true;
 	}
 
@@ -896,10 +906,13 @@ public final class EditedChunks implements EditedSource.Edits {
 		long last = load();
 		lastScanned = last;
 		int fromCache = kept.size();
+		unchecked.addAll(kept.keySet());
+		unchecked.addAll(near.keySet());
 		loaded();
 		List<long[]> wanted = new ArrayList<>();
 		if (!Files.isDirectory(regions)) {
 			// (A new world: nothing saved yet.)
+			unchecked.clear();
 			save(started);
 			return;
 		}
@@ -934,6 +947,7 @@ public final class EditedChunks implements EditedSource.Edits {
 					boolean whole = time >= 0 || pending.contains(key);
 					if (time >= 0 && Math.abs(saved - time) <= SLACK) {
 						// (As kept: its save is what was looked at.)
+						unchecked.remove(key);
 						continue;
 					}
 					if (whole || saved >= last - 60) {
@@ -953,6 +967,7 @@ public final class EditedChunks implements EditedSource.Edits {
 			if (!seen.contains(key) && !unread.contains(ChunkPos.asLong(ChunkPos.getX(key) >> 5, ChunkPos.getZ(key) >> 5))) {
 				// (The save has it no longer: the generator's again.)
 				let(key, true);
+				unchecked.remove(key);
 			}
 		}
 		wanted.sort((a, b) -> Long.compare(a[0], b[0]));
@@ -992,9 +1007,15 @@ public final class EditedChunks implements EditedSource.Edits {
 				}
 			} catch (RuntimeException e) {
 				// A chunk that can't be read (an older format, a damaged file): left as generated.
+			} finally {
+				// (Once closed, a look may have been cut short: left unchecked.)
+				if (!closed) {
+					unchecked.remove(w[1]);
+				}
 			}
 		}
 		pending.clear();
+		unchecked.clear();
 		save(started);
 		LOGGER.info("Far view: {} chunks players changed ({} as kept, {} looked at of {} read again or saved since last, in {} s); held: {}", kept.size(), fromCache, looked,
 				wanted.size(), String.format("%.1f", (System.nanoTime() - t0) / 1e9), held());
@@ -1147,13 +1168,16 @@ public final class EditedChunks implements EditedSource.Edits {
 	 * the world opening next takes it as kept (the times are compared, SLACK). A chunk looked at
 	 * and not changed since has a save of that or of earlier: the time kept from is when it was
 	 * looked at, which the save's needn't be near (a chunk unloaded unchanged isn't saved again),
-	 * and it would be read again for nothing. Those still to be looked at keep theirs. On the
-	 * server's thread, a region file's header read for each region with a chunk kept.
+	 * and it would be read again for nothing. Those still to be looked at keep theirs, and so do
+	 * those the look over the world as it opened hadn't got to (unchecked): their saves may hold
+	 * what was never looked at. On the server's thread, a region file's header read for each
+	 * region with a chunk kept.
 	 */
 	private void retime() {
 		Set<Long> still = new HashSet<>(pending);
 		still.addAll(queued.keySet());
 		still.addAll(touched);
+		still.addAll(unchecked);
 		Map<Long, List<Long>> byRegion = new HashMap<>();
 		for (Set<Long> keys : List.of(kept.keySet(), near.keySet())) {
 			for (long key : keys) {
