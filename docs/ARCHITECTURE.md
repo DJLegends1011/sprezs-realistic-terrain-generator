@@ -800,10 +800,13 @@ making chunks. `FarSources` picks one for a world:
 Over the source goes `EditedSource`: chunks that players have changed, drawn as they stand.
 `EditedChunks` finds them by comparing a chunk with what the source says, as it unloads or, if it
 was saved since the last look, as the world opens. A mixin into `LevelChunk` marks a chunk once a
-block at its surface changes, so a build is looked at however quickly it went up; chunks without the
-mark are looked at only if players spent a few minutes near them (chunks changed before Far View was
-installed, or by mods that write blocks some other way). A chunk beside a changed one counts as
-changed with a single column built on, so a build over the border isn't cut off. What it found is
+block at its surface changes, and the chunk is looked at a few seconds after the last change while
+still loaded, so a build shows in the far view as soon as the player moves past the game's own
+chunks, however quickly it went up. Chunks without the mark are looked at only if players spent a
+few minutes near them (chunks changed before Far View was installed, or by mods that write blocks
+some other way). A marked chunk, or one beside a changed chunk, counts as changed with a single
+column built on (a tower a block wide; the end of a build over the border); others need three, so
+that the ways the game's ground differs from the generator's don't count. What it found is
 kept with the world's save (`EditedCache`: each changed chunk's columns packed, and its summary),
 read before the far view makes its first tile, so a world opened again is read only where its save
 changed since. The file is a cache of the save and is never trusted over it: a chunk whose save is
