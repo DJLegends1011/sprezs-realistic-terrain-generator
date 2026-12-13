@@ -148,6 +148,31 @@ class EditedCacheTest {
 		}
 	}
 
+	/** packed(3) with every column's biome (where the cache marks which columns differ from the generator's) set to mark. */
+	private static byte[] marked(int mark) {
+		FarColumns c = TileCodec.columns(packed(3));
+		for (int k = 0; k < 256; k++) {
+			c.columns()[k * W + FarColumns.BIOME] = mark;
+		}
+		return TileCodec.columns(c, s -> s, b -> b);
+	}
+
+	@Test
+	void columnsMarkedOtherwiseThanChangedOrNotAreRefused() {
+		EditedCache.columns(marked(0), 3);
+		assertThrows(IllegalArgumentException.class, () -> EditedCache.columns(marked(2), 3));
+	}
+
+	@Test
+	void aChunkKnowsWhichColumnsDiffer() {
+		long[] changed = new long[4];
+		changed[200 >> 6] |= 1L << (200 & 63);
+		EditedColumns.Edit e = new EditedColumns.Edit(new int[256 * W], new int[0], changed);
+		assertEquals(true, e.changed(200));
+		assertEquals(false, e.changed(199));
+		assertEquals(true, new EditedColumns.Edit(new int[256 * W], new int[0]).changed(199), "not known: every column counts");
+	}
+
 	@Test
 	void columnsThatArentAChunksAreRefused() {
 		int[] c = new int[4 * W];

@@ -13,8 +13,9 @@ import net.sprezmods.farview.api.FarSource;
  * The world's generator, with the chunks players have changed as they stand (EditedChunks, or on a
  * server the server's, StreamClient): their
  * columns in place of the generator's, a block a column as they are; a few blocks a column (to
- * 16), a sample's ground raised to the highest of what stands over it there and its trees' crowns
- * as they are; wider, where a column stands for whole chunks, raised by what was built in them as
+ * 16), a sample's ground raised to the highest of what was built there (the columns that differ
+ * from the generator's: the rest are its own, EditedColumns.convert) and its trees' crowns as
+ * they are; wider, where a column stands for whole chunks, raised by what was built in them as
  * their summaries have it (a tower 60 blocks tall is still a bump on the skyline 10 km off, a few
  * pixels high). Their trees as things of their own are kept only where a trunk still stands. The
  * game's states are numbered after the generator's (its own number plus the generator's count).
@@ -150,7 +151,13 @@ public final class EditedSource implements FarSource {
 		return new FarColumns(c, all);
 	}
 
-	/** A few blocks a column: each sample over an edited chunk as what stands there. */
+	/**
+	 * A few blocks a column: each sample over the columns of edited chunks that differ from the
+	 * generator's (Edit.changed) as what stands there: raised to the highest of what was built, its
+	 * crowns to the highest leaves among them, and if its middle is one of them, that column as it
+	 * stands. Where none differs it stays the generator's sample, so an edited chunk reads as its
+	 * neighbours do but for what was built.
+	 */
 	private FarColumns wide(FarColumns base, int x0, int z0, int n, int stride) {
 		int w = FarColumns.INTS;
 		int[] c = base.columns().clone();
@@ -176,12 +183,13 @@ public final class EditedSource implements FarSource {
 							at = x >> 4;
 							e = index.get(at, z >> 4) == null ? null : edits.get(at, z >> 4);
 						}
-						if (e == null) {
+						int k = (z & 15) * 16 + (x & 15);
+						if (e == null || !e.changed(k)) {
 							continue;
 						}
 						seen = true;
 						int[] ec = e.columns(), er = e.runs();
-						int eo = ((z & 15) * 16 + (x & 15)) * w;
+						int eo = k * w;
 						if (ec[eo + FarColumns.GROUND] > buildTop) {
 							buildTop = ec[eo + FarColumns.GROUND];
 							topState = ec[eo + FarColumns.SURFACE];
@@ -211,7 +219,8 @@ public final class EditedSource implements FarSource {
 				if (!seen) {
 					continue;
 				}
-				if (middle != null) {
+				boolean own = middle != null && middle.changed((mz & 15) * 16 + (mx & 15));
+				if (own) {
 					// The sample's own column as it stands, its trees as they are.
 					int eo = ((mz & 15) * 16 + (mx & 15)) * w;
 					int biome = c[o + FarColumns.BIOME];
@@ -243,7 +252,7 @@ public final class EditedSource implements FarSource {
 						c[o + FarColumns.ICE] = 0;
 					}
 				}
-				if (foliage >= 0 && (middle != null || leafTop > c[o + FarColumns.CROWN_TOP])) {
+				if (foliage >= 0 && (own || leafTop > c[o + FarColumns.CROWN_TOP])) {
 					c[o + FarColumns.CROWN_BOTTOM] = leafBottom;
 					c[o + FarColumns.CROWN_TOP] = leafTop;
 					c[o + FarColumns.FOLIAGE] = foliage;
