@@ -26,7 +26,7 @@ import net.sprezmods.farview.stream.TileCodec;
  * look at next time whatever players' time near them (changed as the world closed, not yet looked
  * at); and per chunk its key, when it stood as kept, whether it is changed or nearly
  * ({@link #CHANGED}, {@link #NEAR}), its summary and its columns packed (TileCodec, its states by
- * those names' numbers, no biomes).
+ * those names' numbers; in place of biomes, 0 where a column differs from the generator's).
  * <p>
  * The file is untrusted: it is read whole (up to {@link #MOST_FILE} bytes), its CRC-32 checked,
  * and every count, length, number and height checked against its limits and the bytes left before
@@ -189,7 +189,7 @@ final class EditedCache {
 	/**
 	 * A chunk's packed columns unpacked, its states still by name number: an
 	 * IllegalArgumentException unless they are a chunk's 16 x 16 columns whose states (and their
-	 * runs') are each one of names names, or none.
+	 * runs') are each one of names names, or none, and whose biomes are 0 or none.
 	 */
 	static FarColumns columns(byte[] packed, int names) {
 		FarColumns c = TileCodec.columns(packed);
@@ -199,6 +199,9 @@ final class EditedCache {
 			throw new IllegalArgumentException("a changed chunk of " + col.length / w + " columns");
 		}
 		for (int k = 0; k < 256; k++) {
+			if (col[k * w + FarColumns.BIOME] < -1 || col[k * w + FarColumns.BIOME] > 0) {
+				throw new IllegalArgumentException("a changed chunk with a column marked " + col[k * w + FarColumns.BIOME]);
+			}
 			for (int f : new int[] { FarColumns.CAP, FarColumns.SURFACE, FarColumns.SOIL, FarColumns.ROCK, FarColumns.FOLIAGE, FarColumns.TRUNK }) {
 				if (col[k * w + f] < -1 || col[k * w + f] >= names) {
 					throw new IllegalArgumentException("a changed chunk naming state " + col[k * w + f] + " of " + names);
