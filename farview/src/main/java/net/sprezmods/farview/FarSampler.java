@@ -138,6 +138,8 @@ final class FarSampler implements AutoCloseable {
 					int slot = Math.floorMod(tz, TILES) * TILES + Math.floorMod(tx, TILES);
 					if (heldX[l][slot] == tx && heldZ[l][slot] == tz) {
 						stale[l].mark(slot);
+					} else {
+						stale[l].changed(key(l, tx, tz));
 					}
 				}
 			}
