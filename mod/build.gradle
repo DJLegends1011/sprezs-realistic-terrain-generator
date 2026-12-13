@@ -6,15 +6,16 @@ plugins {
 // The terrain generator (crates/mc-native), one library per platform, which each loader's jar
 // carries in natives/<platform>/ for dev.terraintool.world.Native to load. Windows' comes from
 // `cargo build -p mc-native --release`, Linux's from tools/build-linux-native.sh (in WSL on
-// Windows; linked against glibc 2.17). A jar built without one can't make SRTG worlds there, and
-// says so in the game instead of crashing; -Pskip_natives builds one without any, to see that.
+// Windows; linked against glibc 2.17), and Apple Silicon's from a build for aarch64-apple-darwin.
+// A jar built without one can't make SRTG worlds there, and says so in the game instead of
+// crashing; -Pskip_natives builds one without any, to see that.
 //
 // -Prelease builds the jars to publish. Their libraries are the ones built for release
 // (tools/build_release_native.py and tools/build-linux-native.sh, which leave this computer's paths
 // out of them), taken from target/release-native, where nothing else writes: a plain cargo build
-// writes target/release, paths and all, and a release can't pick that up by mistake. Both have to
-// be there, and the build stops if either names this computer's user folder or anything in the
-// private list of names (see tools/release_check.py).
+// writes elsewhere under target, paths and all. Windows and Linux must be there. A release with
+// -Pwith_macos_native also requires the Apple Silicon library. The build stops if any of them
+// names this computer's user folder or anything in the private list (see tools/release_check.py).
 def release = hasProperty('release')
 ext.natives = hasProperty('skip_natives') ? [:] : release ? [
 	'windows-x86_64': file('../target/release-native/release/terrain_native.dll'),
@@ -23,6 +24,10 @@ ext.natives = hasProperty('skip_natives') ? [:] : release ? [
 	'windows-x86_64': file('../target/release/terrain_native.dll'),
 	'linux-x86_64'  : file('../target/x86_64-unknown-linux-gnu/release/libterrain_native.so'),
 ]
+if (!hasProperty('skip_natives') && (!release || hasProperty('with_macos_native'))) {
+	String nativeRoot = release ? '../target/release-native' : '../target'
+	natives['macos-aarch64'] = file("${nativeRoot}/aarch64-apple-darwin/release/libterrain_native.dylib")
+}
 // What a released library mustn't hold, lower-case: this computer's user folder in each form a
 // build may write it, and the lines of the private list (SRTG_PRIVATE_NAMES, else
 // ~/.config/srtg/private-names.txt; never in the repository). Worked out as the build is set up,

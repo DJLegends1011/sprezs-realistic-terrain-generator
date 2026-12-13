@@ -60,7 +60,7 @@ public final class Native {
 				} catch (Throwable t) {
 					if (t instanceof Missing) {
 						problem = "This copy of SRTG doesn't include a terrain generator for " + describe() + ", so it can't make or open SRTG worlds on this computer."
-								+ " SRTG's generator runs on Windows and Linux, on 64-bit Intel and AMD processors.";
+								+ " The generator can be built for Windows and Linux on 64-bit Intel and AMD processors, and macOS on Apple Silicon.";
 						LOGGER.error("{} ({})", problem, t.getMessage());
 					} else {
 						problem = "SRTG's terrain generator wouldn't load on this computer (" + describe() + "), so it can't make or open SRTG worlds here: " + t.getMessage();

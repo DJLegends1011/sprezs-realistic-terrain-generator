@@ -7,9 +7,9 @@
 # Actions, General: "Require approval for all external contributors"). A pull request's run only
 # reads the caches and keeps no jars, so it leaves nothing behind.
 #
-# One job on Linux and one on Windows, each doing what a contributor does by hand: the Rust is
+# One job per supported platform, each doing what a contributor does by hand: the Rust is
 # laid out by `cargo fmt`, the generator passes its tests (the fingerprints of whole worlds among
-# them, which must come out the same on both systems), the generator's library is built, and the
+# them, which must come out the same across platforms), the generator's library is built, and the
 # mod and Far View are built with it and pass theirs. On Windows, where the committed generated
 # files are made, those are made again and must come out the same, and the tuner is built.
 name: Checks
@@ -49,6 +49,9 @@ jobs:
           - name: Windows
             os: windows-latest
             cargo_target: ''
+          - name: macOS (Apple Silicon)
+            os: macos-15
+            cargo_target: --target aarch64-apple-darwin
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
