@@ -3,7 +3,7 @@
 	"id": "terraintool",
 	"version": "${version}",
 	"name": "Sprez's Realistic Terrain Generator",
-	"description": "Realistic continents to sail between, each a real kind of place with its own rivers, trees, plants, animals, caves and structures; or one continent alone in an endless sea. Pick the Sprez's Realistic Terrain Generator world type and Customize it. Runs on Windows and Linux (64-bit) for now.",
+	"description": "Realistic continents to sail between, each a real kind of place with its own rivers, trees, plants, animals, caves and structures; or one continent alone in an endless sea. Pick the Sprez's Realistic Terrain Generator world type and Customize it.",
 	"authors": ["Sprez"],
 	"contact": {
 		"homepage": "https://sprezmods.net"
