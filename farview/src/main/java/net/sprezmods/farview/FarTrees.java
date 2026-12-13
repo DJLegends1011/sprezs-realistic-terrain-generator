@@ -100,6 +100,8 @@ final class FarTrees {
 				int k = Math.floorMod(tz, side) * side + Math.floorMod(tx, side);
 				if (heldX[k] == tx && heldZ[k] == tz) {
 					stale.mark(k);
+				} else {
+					stale.changed(key(tx, tz));
 				}
 			}
 		}
