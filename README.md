@@ -148,7 +148,7 @@ The code in this repository is licensed under the GNU Lesser General Public Lice
 
 Copyright (C) Sprez and SRTG's contributors.
 
-Part of Far View's code for Iris (`IrisFarPipeline`, and for Iris 1.12 `IrisFarPipeline12` and `IrisFarProgram12`) is adapted from Iris's own code for Distant Horizons. Iris is by the Iris contributors and is under the LGPL version 3 too.
+Part of Far View's code for Iris (`IrisFarPipeline`, and for Iris 1.12 `IrisFarPipeline12` and `IrisFarProgram12`) is adapted from Iris's own code for Distant Horizons. Iris is by the Iris contributors and is under the LGPL version 3 too. Far View's jars carry [farview/THIRD-PARTY-NOTICES.txt](farview/THIRD-PARTY-NOTICES.txt), which says so.
 
 The terrain generator built into SRTG's jars uses the Rust libraries listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), under their own licences. The jars carry that file and the licence texts.
 
