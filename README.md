@@ -47,7 +47,7 @@ This repository holds everything it is made from:
 
 Downloads, the list of continents, plants, animals and structures, and how to set up a world are at [sprezmods.net/srtg](https://www.sprezmods.net/srtg).
 
-The `main` branch is for the newest Minecraft version, 26.3. Older versions (26.2, 1.21.1 and 1.20.1) each have a branch, `mc/<version>`, and [docs/PORTS.md](docs/PORTS.md) says which loaders and Java each one has. The rest of this page is written for `main`. The generator runs on Windows and Linux, on 64-bit Intel and AMD processors.
+The `main` branch is for the newest Minecraft version, 26.3. Older versions (26.2, 1.21.1 and 1.20.1) each have a branch, `mc/<version>`, and [docs/PORTS.md](docs/PORTS.md) says which loaders and Java each one has. The rest of this page is written for `main`. The generator can be built for Windows and Linux on 64-bit Intel and AMD processors and for macOS on Apple Silicon.
 
 ## Building
 
@@ -66,6 +66,8 @@ cd mod
 
 On Linux, build the library with `cargo build -p mc-native --release --target x86_64-unknown-linux-gnu` (Gradle looks for it under that target's folder).
 
+On Apple Silicon, build it with `cargo build -p mc-native --release --target aarch64-apple-darwin`. Use an ARM64 JDK 25 to run the game.
+
 The jars come out in:
 
 | Jar | Where |
@@ -75,7 +77,7 @@ The jars come out in:
 | Far View for Fabric | `farview/fabric/build/libs/` |
 | Far View for NeoForge | `farview/neoforge/build/libs/` |
 
-A jar holds the generator for each platform whose library was built when Gradle ran (the build says which it didn't find). Released jars hold both Windows' and Linux's; the Linux one for releases is built by `mod/tools/build-linux-native.sh`, so it runs on older systems too.
+A jar holds the generator for each platform whose library was built when Gradle ran (the build says which it didn't find). Releases always include Windows and Linux. The Apple Silicon library can be included using the [release build instructions](docs/BRANCHING.md#releasing). The Linux release library is built by `mod/tools/build-linux-native.sh` so it runs on older systems too.
 
 To play what you built without installing it, run a dev client from `mod/`:
 

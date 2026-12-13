@@ -45,6 +45,8 @@ SRTG and Far View are released together, from the same commit.
 1. Be on the branch you're releasing from, with nothing uncommitted and up to date with GitHub.
 2. Set the new version (of each mod you're releasing) and commit it.
 3. Build the generator's library for Windows (`python -I mod/tools/build_release_native.py`) and for Linux (`mod/tools/build-linux-native.sh`). Both leave this computer's paths out of it. Then run `./gradlew build -Prelease -Prequire_natives` in `mod/`, which takes only those libraries and stops if one names this computer, and `python -I mod/tools/release_check.py`, which fails if a jar names this computer or anything in your private list of names (`~/.config/srtg/private-names.txt`, never in the repository; the top of release_check.py says what goes in it). Play the jars.
+
+   To include Apple Silicon, run `python -I mod/tools/build_release_native.py` on macOS as well. Check `target/release-native/aarch64-apple-darwin/release/libterrain_native.dylib` with `release_check.py` on the Mac, then copy it to the same relative path on the release machine. Add `-Pwith_macos_native` to the Gradle build so it requires and bundles that library.
 4. Tag the commit they were built from: `git tag -a srtg/1.0.0+26.3 -m "SRTG 1.0.0 for Minecraft 26.3"`. Tags are `<mod>/<version>+<minecraft version>`, the mod being `srtg` or `farview`. Each mod gets its own tag, which covers every loader's jar.
 5. Push the branch and the tags.
 6. Publish the jars.
