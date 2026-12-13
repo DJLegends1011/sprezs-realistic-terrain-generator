@@ -15,6 +15,7 @@
 		"client": ["net.sprezmods.farview.fabric.FarViewFabricClient"]
 	},
 	"mixins": ["sprezfarview.mixins.json", "sprezfarview.compat.mixins.json"],
+	"accessWidener": "sprezfarview.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.14.21",
 		"minecraft": "~1.20.1",

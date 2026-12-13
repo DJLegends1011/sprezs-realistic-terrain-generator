@@ -21,6 +21,7 @@ public final class FarViewFabric implements ModInitializer {
 		}
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> FarEvents.fire(FarEvents.SERVER_STARTED, server));
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> FarEvents.fire(FarEvents.SERVER_STOPPING, server));
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> FarEvents.fire(FarEvents.SERVER_STOPPED, server));
 		ServerTickEvents.END_SERVER_TICK.register(server -> FarEvents.fire(FarEvents.SERVER_TICK, server));
 		ServerChunkEvents.CHUNK_UNLOAD.register(FarEvents::chunkUnload);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> FarEvents.fire(FarEvents.PLAYER_LEAVE, handler.player));

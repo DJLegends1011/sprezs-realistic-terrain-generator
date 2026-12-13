@@ -11,6 +11,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -72,6 +73,7 @@ public final class FarViewForge {
 				.add();
 		MinecraftForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FarEvents.fire(FarEvents.SERVER_STARTED, e.getServer()));
 		MinecraftForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> FarEvents.fire(FarEvents.SERVER_STOPPING, e.getServer()));
+		MinecraftForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> FarEvents.fire(FarEvents.SERVER_STOPPED, e.getServer()));
 		MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent e) -> {
 			if (e.phase == TickEvent.Phase.END) {
 				FarEvents.fire(FarEvents.SERVER_TICK, e.getServer());

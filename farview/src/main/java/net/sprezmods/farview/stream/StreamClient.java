@@ -36,6 +36,7 @@ import net.sprezmods.farview.Ranked;
 import net.sprezmods.farview.api.FarColumns;
 import net.sprezmods.farview.api.FarSource;
 import net.sprezmods.farview.source.EditedColumns;
+import net.sprezmods.farview.source.EditedIndex;
 import net.sprezmods.farview.source.EditedSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -205,7 +206,7 @@ public final class StreamClient {
 			forgetOldest(servers, WORLDS_KEPT);
 			palette = new Names(dir.resolve("palette.txt"));
 			tiles = new TileStore(dir.resolve("tiles.dat"), KEPT);
-			edits = new RemoteEdits(dir.resolve("edits.dat"));
+			edits = new RemoteEdits(dir.resolve("edits.dat"), palette::state);
 			source = new RemoteSource(this);
 		}
 
@@ -503,6 +504,10 @@ public final class StreamClient {
 		private final Path file;
 		/** By chunk key (ChunkPos.pack): its columns, the server's stamp of them, and its bytes as sent. */
 		private final ConcurrentHashMap<Long, EditedColumns.Edit> edits = new ConcurrentHashMap<>();
+		/** Their summaries, by where they are, measured without the generator (EditedColumns.summary). */
+		private final EditedIndex index = new EditedIndex();
+		/** The game's state for each of the server's numbers (the session's names). */
+		private final java.util.function.IntFunction<BlockState> states;
 		private final ConcurrentHashMap<Long, Integer> stamps = new ConcurrentHashMap<>();
 		private final ConcurrentHashMap<Long, byte[]> packed = new ConcurrentHashMap<>();
 		/** The chunks changed, or let go, since the far view last asked (changed). */
@@ -510,9 +515,13 @@ public final class StreamClient {
 		/** Whether anything changed since the file was read or last written. */
 		private volatile boolean dirty;
 
-		/** The changed chunks kept in file, read (none if it isn't there, or isn't of this format). */
-		RemoteEdits(Path file) {
+		/**
+		 * The changed chunks kept in file, read (none if it isn't there, or isn't of this format),
+		 * states numbered as states names them.
+		 */
+		RemoteEdits(Path file, java.util.function.IntFunction<BlockState> states) {
 			this.file = file;
+			this.states = states;
 			load();
 		}
 
@@ -529,6 +538,17 @@ public final class StreamClient {
 		@Override
 		public Long changed() {
 			return changed.poll();
+		}
+
+		@Override
+		public EditedIndex index() {
+			return index;
+		}
+
+		/** Chunk key held as it stands (e), with its summary. */
+		private void hold(long key, EditedColumns.Edit e) {
+			edits.put(key, e);
+			index.put(ChunkPos.getX(key), ChunkPos.getZ(key), EditedColumns.summary(e, states));
 		}
 
 		/** The server's changed chunks and their stamps: those it no longer has let go, those missing or changed since asked for, nearest first. */
@@ -572,7 +592,7 @@ public final class StreamClient {
 			}
 			try {
 				FarColumns c = columns(data, CHUNK_COLUMNS);
-				edits.put(key, new EditedColumns.Edit(c.columns(), c.runs()));
+				hold(key, new EditedColumns.Edit(c.columns(), c.runs()));
 				stamps.put(key, stamp);
 				packed.put(key, data);
 				changed.add(key);
@@ -585,6 +605,7 @@ public final class StreamClient {
 		/** Chunk key is changed no longer: let go, and the far view told if it had it. */
 		private void remove(long key) {
 			if (edits.remove(key) != null) {
+				index.put(ChunkPos.getX(key), ChunkPos.getZ(key), null);
 				changed.add(key);
 			}
 			stamps.remove(key);
@@ -622,7 +643,7 @@ public final class StreamClient {
 					byte[] data = new byte[length];
 					in.readFully(data);
 					FarColumns c = columns(data, CHUNK_COLUMNS);
-					edits.put(key, new EditedColumns.Edit(c.columns(), c.runs()));
+					hold(key, new EditedColumns.Edit(c.columns(), c.runs()));
 					stamps.put(key, stamp);
 					packed.put(key, data);
 				}

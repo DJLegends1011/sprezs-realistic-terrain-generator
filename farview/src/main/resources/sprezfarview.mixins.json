@@ -3,6 +3,11 @@
   "package": "net.sprezmods.farview.mixin",
   "compatibilityLevel": "JAVA_17",
   "plugin": "net.sprezmods.farview.DevMixins",
+  "mixins": [
+    "LevelChunkFarViewMixin",
+    "ServerLevelFarViewMixin",
+    "SurfaceRulesContextAccessor"
+  ],
   "client": [
     "CameraFarViewMixin",
     "FogRendererFarViewMixin",
