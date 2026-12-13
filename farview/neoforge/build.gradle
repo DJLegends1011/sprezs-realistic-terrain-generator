@@ -6,7 +6,7 @@ plugins {
 	id 'net.neoforged.moddev'
 }
 
-// The far view's version (in ../build.gradle) with the Minecraft version after it (1.2.0+26.3).
+// The far view's version (in ../build.gradle) with the Minecraft version after it (1.3.0+26.3).
 evaluationDependsOn(':farview')
 version = "${project(':farview').version}+${rootProject.minecraft_version}"
 group = "net.sprezmods"
