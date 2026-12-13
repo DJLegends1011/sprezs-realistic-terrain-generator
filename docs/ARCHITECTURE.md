@@ -800,7 +800,13 @@ making chunks. `FarSources` picks one for a world:
 Over the source goes `EditedSource`: chunks that players have changed, drawn as they stand.
 `EditedChunks` finds them by comparing a chunk with what the source says, as it unloads or, if it
 was saved since the last look, as the world opens. It skips chunks no player has spent a few minutes
-near. A source is called from several threads at once.
+near. What it found is kept with the world's save (`EditedCache`: each changed chunk's columns
+packed, and its summary), read before the far view makes its first tile, so a world opened again is
+read only where its save changed since. The file is a cache of the save and is never trusted over
+it: a chunk whose save is from another time than the file says is looked at again, and a file that
+isn't sound is ignored. Past 16 blocks a column, where a column stands for whole chunks, a changed
+chunk is drawn from its summary: how high it was built and in what blocks. A source is called from
+several threads at once.
 
 ### What is drawn
 

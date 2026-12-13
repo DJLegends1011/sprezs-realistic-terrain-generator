@@ -1,7 +1,6 @@
 package net.sprezmods.farview.source;
 
 import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -9,24 +8,32 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.CRC32;
 
 import com.mojang.serialization.Codec;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -36,6 +43,7 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.sprezmods.farview.FarEvents;
 import net.sprezmods.farview.api.FarColumns;
 import net.sprezmods.farview.api.FarSource;
+import net.sprezmods.farview.stream.TileCodec;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -45,9 +53,11 @@ import org.slf4j.LoggerFactory;
  * (EditedSource). A chunk is looked at once a player has spent a while near it (its inhabited time,
  * the game's own count: buildings take time, passing by doesn't): as it unloads, and as the world
  * opens, those saved since the last look (the region files' times), nearest first, on a thread of
- * their own. Which chunks were changed is kept in the world's folder (sprezfarview/edited.dat, a
- * few bytes a chunk); what stands there is read from the world's own save each time. On a server
- * that streams the far land (StreamServer), the same, its players told of each chunk as it changes.
+ * their own. What was found is kept with the world's save (EditedCache: each changed chunk's
+ * columns packed and its summary), read before the far view makes its first tile, so opening the
+ * world again reads from its region files only the chunks saved since they were looked at. On a
+ * server that streams the far land (StreamServer), the same, its players told of each chunk as it
+ * changes.
  */
 public final class EditedChunks implements EditedSource.Edits {
 	private static final Logger LOGGER = LoggerFactory.getLogger("sprezfarview");
@@ -55,8 +65,18 @@ public final class EditedChunks implements EditedSource.Edits {
 	private static final long INHABITED = Long.getLong("sprezfarview.editedTicks", 3600);
 	/** The most chunks held (16 kB or so each). */
 	private static final int MOST = 8192;
-	/** edited.dat's first two ints: its mark ("SFVE") and its format's version. */
-	private static final int MAGIC = 0x53465645, VERSION = 1;
+	/**
+	 * How far apart (seconds) the time a chunk is kept from and its save's time may be for what is
+	 * kept to stand: a chunk looked at as it unloads is saved a moment after. Any further apart,
+	 * the save may hold something else, and the chunk is looked at again.
+	 */
+	private static final long SLACK = 10;
+	/** How often what was found is kept while chunks change (server ticks: 30 seconds). */
+	private static final int KEEP_EVERY = 600;
+	/** How long the far view's threads wait for what was kept to be read (seconds): past that, they go on, and its tiles are made again once it has been. */
+	private static final long WAIT = 30;
+	/** The old file of which chunks were changed (edited.dat, keys only): its first two ints, its mark ("SFVE") and its format's version. */
+	private static final int OLD_MAGIC = 0x53465645, OLD_VERSION = 1;
 	/** A region file's name, with its region's x and z (a region is 32 x 32 chunks). */
 	private static final Pattern REGION = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 
@@ -67,15 +87,34 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** The world open's changed chunks, or null: one world's at a time ({@link #open} lets go of the last). */
 	private static volatile EditedChunks current;
+	/** Server ticks counted, for keeping what was found every KEEP_EVERY. */
+	private static int ticks;
 
 	/** The world they are of. */
 	final ServerLevel level;
-	/** Where the changed chunks' keys are kept (edited.dat), and the folder of the world's region files. */
-	private final Path file, regions;
+	/** Where what was found is kept (EditedCache), the old file of which chunks were (edited.dat), and the folder of the world's region files. */
+	private final Path file, oldFile, regions;
 	/** The changed chunks as they stand, by key (ChunkPos.pack). */
 	private final ConcurrentHashMap<Long, EditedColumns.Edit> edits = new ConcurrentHashMap<>();
 	/** Their summaries, by where they are (for the far view's widest columns). */
 	private final EditedIndex index = new EditedIndex();
+	/**
+	 * Of each changed chunk, by key, when it stood so (seconds since 1970: its save's time, or
+	 * when it unloaded) and its columns packed (TileCodec, states by {@link #names}), as kept.
+	 */
+	private final ConcurrentHashMap<Long, Kept> kept = new ConcurrentHashMap<>();
+	/** The block states named in the packed columns, numbered as they were first met. */
+	private final Names names = new Names();
+	/** The chunks looked at as they unloaded since the world opened: what its save had of them before stands no more. */
+	private final Set<Long> unloadedSince = ConcurrentHashMap.newKeySet();
+	/** Chunks to look at however briefly players were near them (those the cache said to, as the world opens). */
+	private final Set<Long> pending = ConcurrentHashMap.newKeySet();
+	/** Set once what was kept has been read (or there was none): the far view's threads wait for it ({@link #await}). */
+	private final CountDownLatch ready = new CountDownLatch(1);
+	/** Whether a thread of the far view's gave up waiting for it (its tiles made again once it is read). */
+	private boolean late;
+	/** Whether anything has changed since what was found was last kept. */
+	private volatile boolean dirty;
 	/**
 	 * The chunks changed, or no longer, since the far view here last asked (their keys): added to
 	 * only while {@link #local}.
@@ -100,6 +139,13 @@ public final class EditedChunks implements EditedSource.Edits {
 	 */
 	private final int centerX, centerZ;
 
+	/**
+	 * A changed chunk as kept: when it stood so (seconds since 1970), its columns packed (states by
+	 * {@link #names}), and the CRC-32 of those (alike, the chunk changed in no way the far view shows).
+	 */
+	private record Kept(long time, byte[] packed, int stamp) {
+	}
+
 	/** One thread named name (a daemon, at the lowest priority) for the edits' work, a task at a time. */
 	private static ExecutorService thread(String name) {
 		return Executors.newSingleThreadExecutor(r -> {
@@ -112,20 +158,22 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/**
 	 * The changed chunks of level, none yet (see {@link #open}). Its region files are its dimension's
-	 * own (dimensions/namespace/path/region) if that folder is there, else the world's (region).
+	 * own (dimensions/namespace/path/region) if that folder is there, else the world's (region);
+	 * what was found is kept in sprezfarview/changed/namespace/path.dat.
 	 */
 	private EditedChunks(ServerLevel level, int centerX, int centerZ) {
 		this.level = level;
 		this.centerX = centerX;
 		this.centerZ = centerZ;
 		Path root = level.getServer().getWorldPath(LevelResource.ROOT);
-		file = root.resolve("sprezfarview").resolve("edited.dat");
 		ResourceLocation id = level.dimension().location();
+		file = root.resolve("sprezfarview").resolve("changed").resolve(id.getNamespace()).resolve(id.getPath() + ".dat");
+		oldFile = root.resolve("sprezfarview").resolve("edited.dat");
 		Path dimension = root.resolve("dimensions").resolve(id.getNamespace()).resolve(id.getPath()).resolve("region");
 		regions = Files.isDirectory(dimension) ? dimension : root.resolve("region");
 	}
 
-	/** Watches chunks unloading, and keeps what was found as the server stops. */
+	/** Watches chunks unloading, keeps what was found every so often while chunks change, and as the server stops. */
 	public static void register() {
 		FarEvents.CHUNK_UNLOAD.add((level, chunk) -> {
 			EditedChunks e = current;
@@ -133,7 +181,17 @@ public final class EditedChunks implements EditedSource.Edits {
 				e.unloaded(chunk);
 			}
 		});
-		FarEvents.SERVER_STOPPING.add(server -> closeCurrent());
+		FarEvents.SERVER_TICK.add(server -> {
+			EditedChunks e = current;
+			if (e != null && e.dirty && ++ticks % KEEP_EVERY == 0) {
+				try {
+					e.worker.execute(e::save);
+				} catch (java.util.concurrent.RejectedExecutionException x) {
+					// Closed.
+				}
+			}
+		});
+		FarEvents.SERVER_STOPPING.add(server -> closeCurrent(true));
 	}
 
 	/**
@@ -148,7 +206,7 @@ public final class EditedChunks implements EditedSource.Edits {
 		}
 		EditedChunks e = current;
 		if (e == null || e.level != w) {
-			closeCurrent();
+			closeCurrent(false);
 			e = new EditedChunks(w, centerX, centerZ);
 			e.source = new EditedSource(inner, e);
 			current = e;
@@ -158,6 +216,8 @@ public final class EditedChunks implements EditedSource.Edits {
 					started.scan();
 				} catch (RuntimeException x) {
 					LOGGER.warn("Far view: couldn't look over the world for chunks players changed", x);
+				} finally {
+					started.loaded();
 				}
 			});
 		} else {
@@ -193,15 +253,24 @@ public final class EditedChunks implements EditedSource.Edits {
 		return source;
 	}
 
-	/** Lets go of the world open's, if any: its threads stopped, and which chunks are changed kept. */
-	private static synchronized void closeCurrent() {
+	/**
+	 * Lets go of the world open's, if any: its threads stopped, and what was found kept (on the
+	 * server's thread as it stops, else on a thread of its own: never the render thread's).
+	 */
+	private static synchronized void closeCurrent(boolean stopping) {
 		EditedChunks e = current;
 		current = null;
 		if (e != null) {
 			e.closed = true;
 			e.worker.shutdownNow();
 			e.scanner.shutdownNow();
-			e.save();
+			if (stopping) {
+				e.save();
+			} else {
+				Thread t = new Thread(e::save, "Far view edits kept");
+				t.setDaemon(true);
+				t.start();
+			}
 		}
 	}
 
@@ -225,6 +294,43 @@ public final class EditedChunks implements EditedSource.Edits {
 		return index;
 	}
 
+	/**
+	 * On the far view's threads: waits until what was kept has been read (WAIT seconds at most),
+	 * so no tile is made without the chunks changed and then made again with them.
+	 */
+	@Override
+	public void await() {
+		if (ready.getCount() == 0) {
+			return;
+		}
+		try {
+			if (!ready.await(WAIT, TimeUnit.SECONDS)) {
+				synchronized (ready) {
+					late |= ready.getCount() > 0;
+				}
+			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+	}
+
+	/** What was kept has been read: the far view's threads go on (and if one gave up waiting, every changed chunk's tiles made again). */
+	private void loaded() {
+		boolean wasLate;
+		synchronized (ready) {
+			if (ready.getCount() == 0) {
+				return;
+			}
+			ready.countDown();
+			wasLate = late;
+		}
+		if (wasLate) {
+			for (long k : edits.keySet()) {
+				tell(k);
+			}
+		}
+	}
+
 	/** Chunk key as it stands, if changed, else null. */
 	public EditedColumns.Edit get(long key) {
 		return edits.get(key);
@@ -242,6 +348,11 @@ public final class EditedChunks implements EditedSource.Edits {
 				LOGGER.warn("Far view: telling of a changed chunk failed", e);
 			}
 		}
+	}
+
+	/** Seconds since 1970, as the region files keep their chunks' times. */
+	private static long now() {
+		return System.currentTimeMillis() / 1000;
 	}
 
 	/**
@@ -265,9 +376,9 @@ public final class EditedChunks implements EditedSource.Edits {
 			}
 		}
 		EditedColumns.Blocks16 blocks = new EditedColumns.Blocks16(copy, level.getMinBuildHeight());
-		long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z);
+		long key = ChunkPos.asLong(chunk.getPos().x, chunk.getPos().z), time = now();
 		try {
-			worker.execute(() -> look(key, blocks));
+			worker.execute(() -> look(key, blocks, time, false));
 		} catch (java.util.concurrent.RejectedExecutionException e) {
 			// Closed.
 		}
@@ -309,8 +420,12 @@ public final class EditedChunks implements EditedSource.Edits {
 		return false;
 	}
 
-	/** Chunk key as it stands against the generator: kept if they differ, let go if not. */
-	private void look(long key, EditedColumns.Blocks16 blocks) {
+	/**
+	 * Chunk key as it stood at time (seconds since 1970) against the generator: kept if they
+	 * differ, let go if not. fromSave: as its save has it (the world opening), which stands over
+	 * what was kept of it, but not over a look at it as it unloaded since the world opened.
+	 */
+	private void look(long key, EditedColumns.Blocks16 blocks, long time, boolean fromSave) {
 		EditedSource s = source;
 		if (s == null || closed) {
 			return;
@@ -327,34 +442,121 @@ public final class EditedChunks implements EditedSource.Edits {
 						: EditedColumns.unnatural(e, s::tree, s::solid, s::natural, s::state));
 			}
 			if (differs) {
-				if (edits.size() < MOST || edits.containsKey(key)) {
-					edits.put(key, e);
-					index.put(cx, cz, EditedColumns.summary(e, gen, s::tree, s::solid, exactTrees ? null : s::natural));
-					tell(key);
-				}
-			} else if (edits.remove(key) != null) {
-				index.put(cx, cz, null);
-				tell(key);
+				keep(key, e, EditedColumns.summary(e, gen, s::tree, s::solid, exactTrees ? null : s::natural), pack(e, s), time, fromSave);
+			} else {
+				let(key, fromSave);
 			}
 		} catch (IllegalStateException e) {
 			// The world has closed.
 		}
 	}
 
+	/** Chunk key changed: e as it stood at time, its summary and its columns packed (fromSave as look says). */
+	private synchronized void keep(long key, EditedColumns.Edit e, EditedColumns.Summary summary, byte[] packed, long time, boolean fromSave) {
+		if (!fresh(key, fromSave)) {
+			return;
+		}
+		Kept was = kept.get(key);
+		if (was == null && edits.size() >= MOST) {
+			return;
+		}
+		int stamp = stamp(packed);
+		edits.put(key, e);
+		kept.put(key, new Kept(time, packed, stamp));
+		index.put(ChunkPos.getX(key), ChunkPos.getZ(key), summary);
+		dirty = true;
+		if (was == null || was.stamp() != stamp) {
+			tell(key);
+		}
+	}
+
+	/** Chunk key no longer changed (fromSave as look says). */
+	private synchronized void let(long key, boolean fromSave) {
+		if (!fresh(key, fromSave) || !kept.containsKey(key)) {
+			return;
+		}
+		edits.remove(key);
+		kept.remove(key);
+		index.put(ChunkPos.getX(key), ChunkPos.getZ(key), null);
+		dirty = true;
+		tell(key);
+	}
+
 	/**
-	 * As the world opens: the chunks changed when last open, and those saved since it was last
-	 * looked over (all of them the first time), nearest first, those players spent a while near.
+	 * Whether a look at chunk key stands (fromSave as look says): one as it unloaded always does
+	 * (they come in order), one at its save only if it hasn't unloaded since the world opened.
+	 */
+	private boolean fresh(long key, boolean fromSave) {
+		if (fromSave) {
+			return !unloadedSince.contains(key);
+		}
+		unloadedSince.add(key);
+		return true;
+	}
+
+	/** The CRC-32 of packed columns. */
+	private static int stamp(byte[] packed) {
+		CRC32 c = new CRC32();
+		c.update(packed);
+		return (int) c.getValue();
+	}
+
+	/** A chunk's columns packed as kept (TileCodec): states by their names' numbers, no biomes (the generator's are drawn). */
+	private byte[] pack(EditedColumns.Edit e, EditedSource s) {
+		return TileCodec.columns(new FarColumns(e.columns(), e.runs()), i -> names.number(s.state(i)), b -> -1);
+	}
+
+	/**
+	 * Packed columns as s numbers states (an IllegalArgumentException if they aren't a chunk's
+	 * columns naming states there are names for: EditedCache.columns).
+	 */
+	private EditedColumns.Edit unpack(byte[] packed, EditedSource s) {
+		int count = names.size();
+		FarColumns c = EditedCache.columns(packed, count);
+		int[] ids = new int[count];
+		java.util.Arrays.fill(ids, Integer.MIN_VALUE);
+		java.util.function.IntUnaryOperator id = n -> {
+			if (n < 0) {
+				return -1;
+			}
+			if (ids[n] == Integer.MIN_VALUE) {
+				ids[n] = s.id(names.state(n));
+			}
+			return ids[n];
+		};
+		int w = FarColumns.INTS;
+		int[] col = c.columns(), runs = c.runs();
+		for (int k = 0; k < 256; k++) {
+			for (int f : new int[] { FarColumns.CAP, FarColumns.SURFACE, FarColumns.SOIL, FarColumns.ROCK, FarColumns.FOLIAGE, FarColumns.TRUNK }) {
+				col[k * w + f] = id.applyAsInt(col[k * w + f]);
+			}
+		}
+		for (int r = 2; r < runs.length; r += 3) {
+			runs[r] = id.applyAsInt(runs[r]);
+		}
+		return new EditedColumns.Edit(col, runs);
+	}
+
+	/**
+	 * As the world opens: what was kept read (the far view's threads wait for it), then the world
+	 * looked over: the chunks kept whose save is from another time than they are kept from, those
+	 * the cache said to look at, and those saved since it was last looked over (all of them the
+	 * first time) that players spent a while near, nearest first. Chunks kept that the save no longer
+	 * has are let go.
 	 */
 	private void scan() {
-		long started = System.currentTimeMillis() / 1000, t0 = System.nanoTime();
-		Set<Long> known = new HashSet<>();
-		long last = load(known);
+		long started = now(), t0 = System.nanoTime();
+		long last = load();
+		lastScanned = last;
+		int fromCache = kept.size();
+		loaded();
 		List<long[]> wanted = new ArrayList<>();
 		if (!Files.isDirectory(regions)) {
 			// (A new world: nothing saved yet.)
 			save(started);
 			return;
 		}
+		Set<Long> seen = new HashSet<>(), unread = new HashSet<>();
 		try (var list = Files.newDirectoryStream(regions, "r.*.mca")) {
 			ByteBuffer header = ByteBuffer.allocate(8192);
 			for (Path p : list) {
@@ -369,6 +571,7 @@ public final class EditedChunks implements EditedSource.Edits {
 					}
 				}
 				if (header.position() < 8192) {
+					unread.add(ChunkPos.asLong(rx, rz));
 					continue;
 				}
 				for (int i = 0; i < 1024; i++) {
@@ -376,18 +579,30 @@ public final class EditedChunks implements EditedSource.Edits {
 						continue;
 					}
 					int cx = rx * 32 + (i & 31), cz = rz * 32 + (i >> 5);
-					long key = ChunkPos.asLong(cx, cz);
-					if (known.contains(key) || (header.getInt(4096 + 4 * i) & 0xFFFFFFFFL) >= last - 60) {
-						// Those changed when last open first, then nearest first.
+					long key = ChunkPos.asLong(cx, cz), saved = header.getInt(4096 + 4 * i) & 0xFFFFFFFFL;
+					seen.add(key);
+					Kept k = kept.get(key);
+					boolean whole = k != null || pending.contains(key);
+					if (k != null && Math.abs(saved - k.time()) <= SLACK) {
+						// (As kept: its save is what was looked at.)
+						continue;
+					}
+					if (whole || saved >= last - 60) {
+						// Those kept or to be looked at first, then nearest first.
 						long dx = cx - centerX, dz = cz - centerZ;
-						boolean was = known.contains(key);
-						wanted.add(new long[] { (was ? 0 : 1L << 40) + dx * dx + dz * dz, key, was ? 1 : 0 });
+						wanted.add(new long[] { (whole ? 0 : 1L << 40) + dx * dx + dz * dz, key, whole ? 1 : 0, saved });
 					}
 				}
 			}
 		} catch (IOException e) {
 			LOGGER.warn("Far view: couldn't look over the world's region files in {}", regions, e);
 			return;
+		}
+		for (long key : new ArrayList<>(kept.keySet())) {
+			if (!seen.contains(key) && !unread.contains(ChunkPos.asLong(ChunkPos.getX(key) >> 5, ChunkPos.getZ(key) >> 5))) {
+				// (The save has it no longer: the generator's again.)
+				let(key, true);
+			}
 		}
 		wanted.sort((a, b) -> Long.compare(a[0], b[0]));
 		var codec = PalettedContainer.codecRW(net.minecraft.world.level.block.Block.BLOCK_STATE_REGISTRY, BlockState.CODEC, PalettedContainer.Strategy.SECTION_STATES,
@@ -421,16 +636,17 @@ public final class EditedChunks implements EditedSource.Edits {
 				}
 				EditedColumns.Blocks16 blocks = decode(c, codec);
 				if (blocks != null) {
-					look(w[1], blocks);
+					look(w[1], blocks, w[3], true);
 					looked++;
 				}
 			} catch (RuntimeException e) {
 				// A chunk that can't be read (an older format, a damaged file): left as generated.
 			}
 		}
+		pending.clear();
 		save(started);
-		LOGGER.info("Far view: {} chunks players changed ({} looked at of {} saved since last, in {} s)", edits.size(), looked, wanted.size(),
-				String.format("%.1f", (System.nanoTime() - t0) / 1e9));
+		LOGGER.info("Far view: {} chunks players changed ({} as kept, {} looked at of {} read again or saved since last, in {} s)", edits.size(), fromCache, looked,
+				wanted.size(), String.format("%.1f", (System.nanoTime() - t0) / 1e9));
 	}
 
 	/** A saved chunk's blocks, from its sections' block states. */
@@ -452,62 +668,184 @@ public final class EditedChunks implements EditedSource.Edits {
 		return new EditedColumns.Blocks16(sections, level.getMinBuildHeight());
 	}
 
-	/** The chunks changed when last kept, into known; and when the world was last looked over (seconds, 0 never). */
-	private long load(Set<Long> known) {
-		if (!Files.isRegularFile(file)) {
+	/**
+	 * What was kept, read (EditedCache: refused whole if it isn't sound, and the world looked over
+	 * as if nothing were); without it, the old file's chunks (edited.dat) to be looked at. Returns
+	 * when the world was last looked over (seconds since 1970, 0 never).
+	 */
+	private long load() {
+		long t0 = System.nanoTime();
+		EditedCache.Kept k;
+		try {
+			k = EditedCache.load(file);
+		} catch (IOException | IllegalArgumentException e) {
+			LOGGER.warn("Far view: couldn't read {}: the world is looked over for chunks players changed as if it were new", file, e);
+			k = null;
+		}
+		if (k == null) {
+			return loadOld();
+		}
+		EditedSource s = source;
+		names.load(k.names());
+		// (Compared with another source than this, as by another version: looked at again, drawn till then.)
+		boolean same = k.source().equals(s.inner.describe());
+		int[] ids = new int[k.names().size()];
+		for (int i = 0; i < ids.length; i++) {
+			ids[i] = s.id(names.state(i));
+		}
+		for (EditedCache.Chunk c : k.chunks()) {
+			if (c.kind() != EditedCache.CHANGED || c.packed().length == 0) {
+				pending.add(c.key());
+				continue;
+			}
+			EditedColumns.Summary m = c.summary();
+			EditedColumns.Summary summary = new EditedColumns.Summary(m.top(), m.ground(), m.cover(), m.topState() < 0 ? -1 : ids[m.topState()], m.sideState() < 0 ? -1 : ids[m.sideState()]);
+			try {
+				edits.put(c.key(), unpack(c.packed(), s));
+			} catch (IllegalArgumentException x) {
+				// (Checked as read: not to happen.)
+				pending.add(c.key());
+				continue;
+			}
+			kept.put(c.key(), new Kept(same ? c.time() : 0, c.packed(), stamp(c.packed())));
+			index.put(ChunkPos.getX(c.key()), ChunkPos.getZ(c.key()), summary);
+		}
+		for (long p : k.pending()) {
+			pending.add(p);
+		}
+		LOGGER.info("Far view: {} changed chunks read from {} ({} kB) in {} ms", kept.size(), file.getFileName(), String.format("%.0f", sizeOf(file) / 1024.0),
+				String.format("%.0f", (System.nanoTime() - t0) / 1e6));
+		return k.looked();
+	}
+
+	/** A file's size in bytes (0 if it isn't there). */
+	private static long sizeOf(Path p) {
+		try {
+			return Files.isRegularFile(p) ? Files.size(p) : 0;
+		} catch (IOException e) {
 			return 0;
 		}
-		try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(file)))) {
-			if (in.readInt() != MAGIC || in.readInt() != VERSION) {
+	}
+
+	/** The old file's changed chunks (edited.dat: their keys), to be looked at; returns when the world was last looked over (0 never). */
+	private long loadOld() {
+		if (!Files.isRegularFile(oldFile)) {
+			return 0;
+		}
+		try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(oldFile)))) {
+			if (in.readInt() != OLD_MAGIC || in.readInt() != OLD_VERSION) {
 				return 0;
 			}
 			long last = in.readLong();
 			int n = in.readInt();
+			if (n < 0 || n > EditedCache.MOST_CHUNKS) {
+				return 0;
+			}
 			for (int i = 0; i < n; i++) {
-				known.add(in.readLong());
+				pending.add(in.readLong());
 			}
 			return last;
 		} catch (IOException e) {
-			LOGGER.warn("Far view: couldn't read {}", file, e);
+			LOGGER.warn("Far view: couldn't read {}", oldFile, e);
 			return 0;
 		}
 	}
 
 	/**
-	 * When this opening's look over the world began (seconds since 1970), or -1 until it is done:
-	 * nothing is kept before then.
+	 * When this opening's look over the world began (seconds since 1970), or -1 until it is done;
+	 * and when the last one did, as read (what is kept says that until this one is done).
 	 */
-	private long scanned = -1;
+	private volatile long scanned = -1, lastScanned;
 
-	/**
-	 * The look over the world that began at started (seconds since 1970) is done: kept, with which
-	 * chunks are changed.
-	 */
+	/** The look over the world that began at started (seconds since 1970) is done: what was found kept. */
 	private void save(long started) {
 		scanned = started;
 		save();
 	}
 
-	/** Which chunks are changed, and when the world was last looked over (if it was, this time). */
+	/**
+	 * What was found kept (EditedCache), off the render thread: each changed chunk, the chunks
+	 * still to be looked at, and when the world was last looked over.
+	 */
 	private synchronized void save() {
-		if (scanned < 0) {
-			// (Not looked over this time: what was kept stands.)
+		EditedSource s = source;
+		if (s == null) {
 			return;
 		}
-		try {
-			Files.createDirectories(file.getParent());
-			try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(file)))) {
-				out.writeInt(MAGIC);
-				out.writeInt(VERSION);
-				out.writeLong(scanned);
-				var keys = new ArrayList<>(edits.keySet());
-				out.writeInt(keys.size());
-				for (long k : keys) {
-					out.writeLong(k);
-				}
+		dirty = false;
+		List<EditedCache.Chunk> chunks = new ArrayList<>();
+		for (var e : kept.entrySet()) {
+			EditedColumns.Summary m = index.get(ChunkPos.getX(e.getKey()), ChunkPos.getZ(e.getKey()));
+			if (m == null) {
+				continue;
 			}
-		} catch (IOException e) {
+			EditedColumns.Summary named = new EditedColumns.Summary(m.top(), m.ground(), m.cover(), m.topState() < 0 ? -1 : names.number(s.state(m.topState())),
+					m.sideState() < 0 ? -1 : names.number(s.state(m.sideState())));
+			chunks.add(new EditedCache.Chunk(e.getKey(), e.getValue().time(), EditedCache.CHANGED, named, e.getValue().packed()));
+		}
+		long[] still = pending.stream().mapToLong(Long::longValue).toArray();
+		try {
+			EditedCache.save(file, new EditedCache.Kept(scanned >= 0 ? scanned : lastScanned, s.inner.describe(), names.all(), still, chunks));
+			Files.deleteIfExists(oldFile);
+		} catch (IOException | RuntimeException e) {
+			dirty = true;
 			LOGGER.warn("Far view: couldn't keep {}", file, e);
+		}
+	}
+
+	/**
+	 * The block states named in the packed columns, numbered in the order first met (the game's own
+	 * numbers change with the mods installed). Any thread.
+	 */
+	private static final class Names {
+		/** The names by number, the states they name (air for one the game hasn't now), and each state's number. */
+		private final List<String> names = new ArrayList<>();
+		private final List<BlockState> states = new ArrayList<>();
+		private final Map<BlockState, Integer> numbers = new HashMap<>();
+
+		/** How many are numbered. */
+		synchronized int size() {
+			return names.size();
+		}
+
+		/** State s's number, numbered now if it isn't yet. */
+		synchronized int number(BlockState s) {
+			if (s == null) {
+				s = Blocks.AIR.defaultBlockState();
+			}
+			Integer n = numbers.get(s);
+			if (n == null) {
+				n = names.size();
+				names.add(BlockStateParser.serialize(s));
+				states.add(s);
+				numbers.put(s, n);
+			}
+			return n;
+		}
+
+		/** The state numbered n. */
+		synchronized BlockState state(int n) {
+			return states.get(n);
+		}
+
+		/** The names, by number. */
+		synchronized List<String> all() {
+			return new ArrayList<>(names);
+		}
+
+		/** Names kept, numbered in their order (before any other is). */
+		synchronized void load(List<String> kept) {
+			for (String name : kept) {
+				BlockState s;
+				try {
+					s = BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), name, false).blockState();
+				} catch (Exception e) {
+					s = Blocks.AIR.defaultBlockState();
+				}
+				numbers.putIfAbsent(s, names.size());
+				names.add(name);
+				states.add(s);
+			}
 		}
 	}
 }
