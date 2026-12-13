@@ -1,0 +1,21 @@
+Third-party notices
+
+Sprez's Far View is built from this repository's own code, which is under the GNU Lesser General Public
+License version 3, and holds code adapted from the work below. Far View's jars carry this file in
+META-INF/, beside the licence's two texts (COPYING.LESSER and COPYING, at the repository's root).
+
+==============================================================================
+Iris, GNU LGPL version 3 (https://github.com/IrisShaders/Iris)
+
+By the Iris contributors.
+
+With Iris on, Far View draws its far land through a shader pack's Distant Horizons programs, set up
+the way Iris sets them up for Distant Horizons. Iris's own code for that can't be used without
+Distant Horizons' classes, so parts of it were adapted into these files of Far View in 2026:
+
+  net/sprezmods/farview/IrisFarPipeline.java, from Iris's DHCompatInternal
+  net/sprezmods/farview/IrisFarPipeline12.java, from Iris 1.12.3's DHCompatInternal
+  net/sprezmods/farview/IrisFarProgram12.java, from Iris 1.12.3's IrisDhProgram
+
+Iris is under the GNU Lesser General Public License version 3, the same licence as Far View, whose
+texts are COPYING.LESSER and COPYING.

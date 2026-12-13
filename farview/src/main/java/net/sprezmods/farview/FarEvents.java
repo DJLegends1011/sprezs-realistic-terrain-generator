@@ -30,6 +30,8 @@ public final class FarEvents {
 	public static final List<Consumer<MinecraftServer>> SERVER_STARTED = new CopyOnWriteArrayList<>();
 	/** The server is stopping (its levels still there). */
 	public static final List<Consumer<MinecraftServer>> SERVER_STOPPING = new CopyOnWriteArrayList<>();
+	/** The server has stopped (its chunks saved, its levels gone). */
+	public static final List<Consumer<MinecraftServer>> SERVER_STOPPED = new CopyOnWriteArrayList<>();
 	/** The end of each of the server's ticks. */
 	public static final List<Consumer<MinecraftServer>> SERVER_TICK = new CopyOnWriteArrayList<>();
 	/** A chunk of a server's level is unloading. */

@@ -11,6 +11,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -45,6 +46,7 @@ public final class FarViewNeoForge {
 		});
 		NeoForge.EVENT_BUS.addListener((ServerStartedEvent e) -> FarEvents.fire(FarEvents.SERVER_STARTED, e.getServer()));
 		NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> FarEvents.fire(FarEvents.SERVER_STOPPING, e.getServer()));
+		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> FarEvents.fire(FarEvents.SERVER_STOPPED, e.getServer()));
 		NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> FarEvents.fire(FarEvents.SERVER_TICK, e.getServer()));
 		NeoForge.EVENT_BUS.addListener((ChunkEvent.Unload e) -> {
 			if (e.getLevel() instanceof ServerLevel level) {

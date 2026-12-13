@@ -47,6 +47,15 @@ public final class FarDev {
 	private static final int SHOTS = Math.max(1, Integer.getInteger("sprezfarview.devShots", 1)), GAP = Integer.getInteger("sprezfarview.devShotGap", 30);
 	/** Seconds of turning round, its frames timed (0 for none). */
 	public static final int FRAMES = SHOT == null ? 0 : Integer.getInteger("sprezfarview.devFrames", 0);
+	/**
+	 * {@code -Dsprezfarview.devNewWorld=name,seed} (with devShot): from the title screen, a new world
+	 * of the game's own at its default settings (commands allowed) made first, then the run as
+	 * usual in it: for the far view of vanilla worlds on versions whose test worlds can't be copied
+	 * from a newer game's.
+	 */
+	private static final String NEW_WORLD = System.getProperty("sprezfarview.devNewWorld");
+	/** Where making the new world is (0 the title screen, 1 Create World open, 2 asked to create). */
+	private static int making;
 	/** {@code -Dsprezfarview.devIdle}: seconds of nothing fed to Distant Horizons for it to count as filled. */
 	private static final int IDLE = Integer.getInteger("sprezfarview.devIdle", 20);
 	/** When the turn started (0 not yet), the last frame's start, and the frames' lengths (ns). */
@@ -73,6 +82,136 @@ public final class FarDev {
 	public static void start() {
 		if (SHOT != null) {
 			FarEvents.CLIENT_TICK.add(FarDev::tick);
+		}
+		if (COMPARE != null) {
+			FarEvents.CLIENT_TICK.add(mc -> compare());
+		}
+	}
+
+	/**
+	 * {@code -Dsprezfarview.devCompare=cx,cz}: chunk (cx, cz)'s columns as changed (EditedChunks)
+	 * against the generator's alone for it, a block a column, in the log once the world is open:
+	 * their ground, layers, tops and runs, and how many columns differ in each.
+	 */
+	private static final String COMPARE = System.getProperty("sprezfarview.devCompare");
+	/** Whether the comparison has been started. */
+	private static boolean compared;
+
+	/** Each client tick till it has: the comparison started, on a thread of its own, once a world's changed chunks are open. */
+	private static void compare() {
+		var edits = net.sprezmods.farview.source.EditedChunks.current();
+		if (compared || edits == null) {
+			return;
+		}
+		compared = true;
+		String[] p = COMPARE.split(",");
+		int cx = Integer.parseInt(p[0].trim()), cz = Integer.parseInt(p[1].trim());
+		Thread t = new Thread(() -> {
+			var log = LoggerFactory.getLogger("sprezfarview");
+			long key = net.minecraft.world.level.ChunkPos.pack(cx, cz);
+			net.sprezmods.farview.source.EditedColumns.Edit e = null;
+			for (int i = 0; i < 300 && (e = edits.get(key)) == null; i++) {
+				try {
+					Thread.sleep(100);
+				} catch (InterruptedException x) {
+					return;
+				}
+			}
+			var s = edits.source();
+			var gen = s.inner.lod(cx * 16, cz * 16, 16, 1);
+			log.info("Far view: dev compare {}, {}: the generator's: {}", cx, cz, describe(gen.columns(), gen.runs(), s));
+			if (e == null) {
+				log.info("Far view: dev compare {}, {}: not changed", cx, cz);
+				return;
+			}
+			log.info("Far view: dev compare {}, {}: as changed: {}", cx, cz, describe(e.columns(), e.runs(), s));
+			int w = net.sprezmods.farview.api.FarColumns.INTS;
+			java.util.Map<String, Integer> diff = new java.util.TreeMap<>();
+			for (int k = 0; k < 256; k++) {
+				int o = k * w;
+				int[] g = gen.columns(), c = e.columns();
+				diff.merge("ground " + (c[o] - g[o]), 1, Integer::sum);
+				diff.merge("cap " + (name(s, c[o + 1]).equals(name(s, g[o + 1])) ? "same" : name(s, g[o + 1]) + " -> " + name(s, c[o + 1])), 1, Integer::sum);
+				diff.merge("surface " + (name(s, c[o + 4]).equals(name(s, g[o + 4])) ? "same" : name(s, g[o + 4]) + " -> " + name(s, c[o + 4])), 1, Integer::sum);
+				diff.merge("runs " + (runs(g, gen.runs(), o, s).equals(runs(c, e.runs(), o, s)) ? "same" : "differ"), 1, Integer::sum);
+				diff.merge("water " + (g[o + 2] == Integer.MIN_VALUE ? "none" : g[o + 2] - g[o]) + " -> " + (c[o + 2] == Integer.MIN_VALUE ? "none" : c[o + 2] - c[o]), 1, Integer::sum);
+				diff.merge("marked " + e.changed(k), 1, Integer::sum);
+			}
+			log.info("Far view: dev compare {}, {}: columns by difference: {}", cx, cz, diff);
+		}, "Far view dev compare");
+		t.setDaemon(true);
+		t.start();
+	}
+
+	/** State i's block's name and its properties, in short (none for -1). */
+	private static String name(net.sprezmods.farview.source.EditedSource s, int i) {
+		if (i < 0) {
+			return "none";
+		}
+		String n = net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(s.state(i));
+		return n.replace("minecraft:", "").replace("terraintool:", "").replace(",waterlogged=false", "").replace(",snowy=false", "");
+	}
+
+	/** A column's runs at o, in short. */
+	private static String runs(int[] c, int[] runs, int o, net.sprezmods.farview.source.EditedSource s) {
+		StringBuilder b = new StringBuilder();
+		for (int r = c[o + 14]; r < c[o + 14] + c[o + 15]; r++) {
+			b.append(runs[3 * r]).append('-').append(runs[3 * r + 1]).append(name(s, runs[3 * r + 2]).replaceAll("\\[.*", "")).append(' ');
+		}
+		return b.toString();
+	}
+
+	/** Columns in short: ground's range, the commonest caps, tops and run blocks, crowns and trunks. */
+	private static String describe(int[] c, int[] runs, net.sprezmods.farview.source.EditedSource s) {
+		int w = net.sprezmods.farview.api.FarColumns.INTS, lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE, crowns = 0, trunks = 0, total = 0;
+		java.util.Map<String, Integer> caps = new java.util.HashMap<>(), tops = new java.util.HashMap<>(), blocks = new java.util.HashMap<>();
+		for (int k = 0; k < 256; k++) {
+			int o = k * w;
+			lo = Math.min(lo, c[o]);
+			hi = Math.max(hi, c[o]);
+			caps.merge(name(s, c[o + 1]), 1, Integer::sum);
+			tops.merge(name(s, c[o + 4]), 1, Integer::sum);
+			crowns += c[o + 10] != Integer.MIN_VALUE ? 1 : 0;
+			trunks += c[o + 12] >= 0 ? 1 : 0;
+			for (int r = c[o + 14]; r < c[o + 14] + c[o + 15]; r++) {
+				blocks.merge(name(s, runs[3 * r + 2]).replaceAll("\\[.*", ""), 1, Integer::sum);
+				total++;
+			}
+		}
+		return String.format("ground %d..%d; caps %s; tops %s; %d runs %s; %d crowns, %d trunks", lo, hi, most(caps), most(tops), total, most(blocks), crowns, trunks);
+	}
+
+	/** The five commonest of counts. */
+	private static String most(java.util.Map<String, Integer> counts) {
+		return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(5).map(e -> e.getKey() + "=" + e.getValue()).toList().toString();
+	}
+
+	/** On the title screen, then in Create World: the new world asked for (NEW_WORLD) named, seeded and made. */
+	private static void newWorld(Minecraft mc) {
+		var screen = mc.gui.screen();
+		// (A fresh game directory's first-run screen, which older versions show whatever options.txt says: closed as its Continue would.)
+		if (screen != null && screen.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
+			screen.onClose();
+			return;
+		}
+		if (making == 0 && screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+			net.minecraft.client.gui.screens.worldselection.CreateWorldScreen.openFresh(mc, () -> mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen()));
+			making = 1;
+		} else if (making == 1 && screen instanceof net.minecraft.client.gui.screens.worldselection.CreateWorldScreen c) {
+			String[] parts = NEW_WORLD.split(",");
+			var ui = c.getUiState();
+			ui.setName(parts[0]);
+			if (parts.length > 1) {
+				ui.setSeed(parts[1]);
+			}
+			ui.setAllowCommands(true);
+			for (var w : c.children()) {
+				if (w instanceof net.minecraft.client.gui.components.Button b && b.getMessage().getString().equalsIgnoreCase("Create New World")) {
+					b.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+					making = 2;
+					LoggerFactory.getLogger("sprezfarview").info("Far view: dev: making the world {}", NEW_WORLD);
+				}
+			}
 		}
 	}
 
@@ -186,7 +325,14 @@ public final class FarDev {
 	 * started and its frames logged if asked, and the game quit.
 	 */
 	private static void tick(Minecraft mc) {
+		if (NEW_WORLD != null && making == 0) {
+			// (Older versions read none of a fresh game directory's options.txt: kept from pausing whatever it says.)
+			mc.options.pauseOnLostFocus = false;
+		}
 		if (mc.player == null) {
+			if (NEW_WORLD != null) {
+				newWorld(mc);
+			}
 			pastQuestion(mc);
 			return;
 		}
