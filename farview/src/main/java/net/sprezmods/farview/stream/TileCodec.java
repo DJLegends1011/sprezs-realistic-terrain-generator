@@ -12,8 +12,8 @@ import net.sprezmods.farview.api.FarSource;
 
 /**
  * The far land packed small, as a server sends it to its players and both keep it on disk
- * (StreamServer, StreamClient, TileStore): a source's columns ({@link FarColumns}, a changed
- * chunk's too) or its trees. Each of the columns' fields is a plane of its own, row by row: the
+ * (StreamServer, StreamClient, TileStore), and as a world's changed chunks are kept with its save
+ * (EditedCache): a source's columns ({@link FarColumns}, a changed chunk's too) or its trees. Each of the columns' fields is a plane of its own, row by row: the
  * ground as steps from the column before, the water's and crowns' heights from the column's
  * ground, states and biomes by the stream's numbers (StreamPalette), then each column's runs in
  * turn; varints, then deflated. A column's first run isn't sent: they come in order.
@@ -22,7 +22,7 @@ import net.sprezmods.farview.api.FarSource;
  * bytes that aren't a whole, well-formed tile are refused with an IllegalArgumentException, and
  * nothing is set aside for them beyond what bytes of their length could unpack to.
  */
-final class TileCodec {
+public final class TileCodec {
 	/** What a tile holds: columns (FarSource.lod) or trees (FarSource.trees). */
 	static final byte COLUMNS = 0, TREES = 1;
 	/** The packed format's version, a tile's first byte: a tile of another is refused. */
@@ -42,7 +42,7 @@ final class TileCodec {
 	}
 
 	/** Columns as the source gives them, its states and biomes renumbered by state and biome. */
-	static byte[] columns(FarColumns c, IntUnaryOperator state, IntUnaryOperator biome) {
+	public static byte[] columns(FarColumns c, IntUnaryOperator state, IntUnaryOperator biome) {
 		int[] col = c.columns(), runs = c.runs();
 		int count = col.length / W;
 		Out out = new Out(count * 12 + runs.length * 2 + 64);
@@ -89,7 +89,7 @@ final class TileCodec {
 	}
 
 	/** Columns as packed, states and biomes by the stream's numbers. */
-	static FarColumns columns(byte[] data) {
+	public static FarColumns columns(byte[] data) {
 		In in = new In(inflate(data, COLUMNS));
 		int count = in.count(MOST_COLUMNS, COLUMN_BYTES, "columns");
 		int[] col = new int[count * W];
