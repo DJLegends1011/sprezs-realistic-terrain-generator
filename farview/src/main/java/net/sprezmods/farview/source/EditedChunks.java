@@ -645,7 +645,7 @@ public final class EditedChunks implements EditedSource.Edits {
 		try {
 			long t0 = System.nanoTime();
 			FarColumns gen = s.inner.lod(cx * 16, cz * 16, 16, 1);
-			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id);
+			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id, s::state);
 			boolean exactTrees = true;
 			int[] counts = exactTrees ? EditedColumns.compare(e, gen, true, s::tree, s::solid) : EditedColumns.built(e, gen, s::tree, s::solid, s::natural);
 			boolean few = changedHere || kept.containsKey(key) || besideChanged(cx, cz);
@@ -804,9 +804,17 @@ public final class EditedChunks implements EditedSource.Edits {
 		return (int) c.getValue();
 	}
 
-	/** A chunk's columns packed as kept (TileCodec): states by their names' numbers, no biomes (the generator's are drawn). */
+	/**
+	 * A chunk's columns packed as kept (TileCodec): states by their names' numbers, and in place
+	 * of biomes (the generator's are drawn) which columns differ from the generator's: 0 where one
+	 * does, none where not.
+	 */
 	private byte[] pack(EditedColumns.Edit e, EditedSource s) {
-		return TileCodec.columns(new FarColumns(e.columns(), e.runs()), i -> names.number(s.state(i)), b -> -1);
+		int[] c = e.columns().clone();
+		for (int k = 0; k < 256; k++) {
+			c[k * FarColumns.INTS + FarColumns.BIOME] = e.changed(k) ? 0 : -1;
+		}
+		return TileCodec.columns(new FarColumns(c, e.runs()), i -> names.number(s.state(i)), b -> b);
 	}
 
 	/**
@@ -837,7 +845,17 @@ public final class EditedChunks implements EditedSource.Edits {
 		for (int r = 2; r < runs.length; r += 3) {
 			runs[r] = id.applyAsInt(runs[r]);
 		}
-		return new EditedColumns.Edit(col, runs);
+		// Which columns differ from the generator's (none marked: packed before that was kept, all count).
+		long[] changed = new long[4];
+		boolean any = false;
+		for (int k = 0; k < 256; k++) {
+			if (col[k * w + FarColumns.BIOME] == 0) {
+				changed[k >> 6] |= 1L << (k & 63);
+				any = true;
+			}
+			col[k * w + FarColumns.BIOME] = -1;
+		}
+		return new EditedColumns.Edit(col, runs, any ? changed : null);
 	}
 
 	/**

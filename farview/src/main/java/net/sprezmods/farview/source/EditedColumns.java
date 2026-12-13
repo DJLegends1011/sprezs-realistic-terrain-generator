@@ -2,6 +2,7 @@ package net.sprezmods.farview.source;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntFunction;
 import java.util.function.IntPredicate;
 import java.util.function.ToIntFunction;
 
@@ -30,8 +31,22 @@ public final class EditedColumns {
 	/** Runs a column keeps at most. */
 	private static final int MAX_RUNS = 48;
 
-	/** A chunk's columns (16 x 16, z then x, {@link FarColumns#INTS} each) and their runs (3 ints each). */
-	public record Edit(int[] columns, int[] runs) {
+	/**
+	 * A chunk's columns (16 x 16, z then x, {@link FarColumns#INTS} each) and their runs (3 ints
+	 * each), and which of them differ from the generator's (a bit each, column z * 16 + x; null
+	 * where that isn't known, a server's player's, and all count): the rest are the generator's
+	 * own (convert).
+	 */
+	public record Edit(int[] columns, int[] runs, long[] changed) {
+		/** Columns of which it isn't known which differ: all count as if they did. */
+		public Edit(int[] columns, int[] runs) {
+			this(columns, runs, null);
+		}
+
+		/** Whether column k (z * 16 + x) differs from the generator's (or that isn't known). */
+		public boolean changed(int k) {
+			return changed == null || (changed[k >> 6] >>> (k & 63) & 1) != 0;
+		}
 	}
 
 	/** How many of a chunk's columns must reach a height for its {@link Summary} to stand that high: two blocks across. */
@@ -225,14 +240,18 @@ public final class EditedColumns {
 
 	/**
 	 * The chunk's columns, from its blocks; gen is the generator's for the same chunk (16 x 16 a
-	 * block a column), id numbers a state as the far view's source does.
+	 * block a column), id numbers a state as the far view's source does and state gives the state
+	 * of a number (the source's or the game's). A column that stands as the generator has it
+	 * ({@link #asGenerated}) is the generator's own, so the chunk draws as its neighbours do but
+	 * for what was built; the rest are marked changed.
 	 */
-	static Edit convert(Blocks16 b, FarColumns gen, ToIntFunction<BlockState> id) {
+	static Edit convert(Blocks16 b, FarColumns gen, ToIntFunction<BlockState> id, IntFunction<BlockState> state) {
 		int w = FarColumns.INTS;
 		int[] out = new int[256 * w];
+		long[] changed = new long[4];
 		List<int[]> runs = new ArrayList<>();
 		int top = b.top();
-		int[] g = gen.columns();
+		int[] g = gen.columns(), gr = gen.runs();
 		for (int z = 0; z < 16; z++) {
 			for (int x = 0; x < 16; x++) {
 				int k = z * 16 + x, o = k * w;
@@ -333,13 +352,66 @@ public final class EditedColumns {
 				}
 				out[o + FarColumns.RUNS_FROM] = first;
 				out[o + FarColumns.RUNS] = runs.size() - first;
+				if (asGenerated(out, runs, o, g, gr, state)) {
+					// The generator's own column, its runs as it gives them.
+					runs.subList(first, runs.size()).clear();
+					System.arraycopy(g, o, out, o, w);
+					for (int r = g[o + FarColumns.RUNS_FROM]; r < g[o + FarColumns.RUNS_FROM] + g[o + FarColumns.RUNS]; r++) {
+						runs.add(new int[] { gr[3 * r], gr[3 * r + 1], gr[3 * r + 2] });
+					}
+					out[o + FarColumns.RUNS_FROM] = first;
+					out[o + FarColumns.RUNS] = runs.size() - first;
+				} else {
+					changed[k >> 6] |= 1L << (k & 63);
+				}
 			}
 		}
 		int[] flat = new int[3 * runs.size()];
 		for (int r = 0; r < runs.size(); r++) {
 			System.arraycopy(runs.get(r), 0, flat, 3 * r, 3);
 		}
-		return new Edit(out, flat);
+		return new Edit(out, flat, changed);
+	}
+
+	/**
+	 * Whether column o of c (its runs in runs, from c's RUNS_FROM) stands as the generator's (g,
+	 * its runs gr) has it, but for how each draws the same ground: the same top within a block (a
+	 * layer whole, the ground's top block or a layer on it; the tops of what stands solid over it,
+	 * trees aside), water to the same height, trees in both or neither, and a top the generator
+	 * has, or one world generation makes (grass for dirt under it, a full layer read as a block).
+	 * Ground plants don't count (the generator gives none a block a column: drawn, they were
+	 * flowers as blocks). A vanilla world's generator is near the game's only within a few blocks
+	 * and makes its trees up, so there a column is its own more often.
+	 */
+	private static boolean asGenerated(int[] c, List<int[]> runs, int o, int[] g, int[] gr, IntFunction<BlockState> state) {
+		int eh = c[o] + (c[o + FarColumns.CAP] >= 0 ? 1 : 0), eTop = c[o + FarColumns.CAP] >= 0 ? c[o + FarColumns.CAP] : c[o + FarColumns.SURFACE];
+		boolean eTrees = false;
+		for (int r = c[o + FarColumns.RUNS_FROM]; r < c[o + FarColumns.RUNS_FROM] + c[o + FarColumns.RUNS]; r++) {
+			int[] run = runs.get(r);
+			BlockState s = state.apply(run[2]);
+			if (tree(s)) {
+				eTrees = true;
+			} else if (solid(s) && run[1] > eh) {
+				eh = run[1];
+				eTop = run[2];
+			}
+		}
+		int gh = g[o] + (g[o + FarColumns.CAP] >= 0 ? 1 : 0), gTop = g[o + FarColumns.CAP] >= 0 ? g[o + FarColumns.CAP] : g[o + FarColumns.SURFACE];
+		boolean gTrees = false;
+		for (int r = g[o + FarColumns.RUNS_FROM]; r < g[o + FarColumns.RUNS_FROM] + g[o + FarColumns.RUNS]; r++) {
+			BlockState s = state.apply(gr[3 * r + 2]);
+			if (tree(s)) {
+				gTrees = true;
+			} else if (solid(s) && gr[3 * r + 1] > gh) {
+				gh = gr[3 * r + 1];
+				gTop = gr[3 * r + 2];
+			}
+		}
+		// (Water only where it stands over the ground: the generator gives dry ground a level under it.)
+		int ew = c[o + FarColumns.WATER] > c[o] ? c[o + FarColumns.WATER] : Integer.MIN_VALUE, gw = g[o + FarColumns.WATER] > g[o] ? g[o + FarColumns.WATER] : Integer.MIN_VALUE;
+		boolean water = ew == Integer.MIN_VALUE ? gw == Integer.MIN_VALUE : gw != Integer.MIN_VALUE && Math.abs(ew - gw) <= 1;
+		BlockState top = state.apply(eTop);
+		return Math.abs(eh - gh) <= 1 && water && eTrees == gTrees && top != null && (top == state.apply(gTop) || natural(top));
 	}
 
 	/**
