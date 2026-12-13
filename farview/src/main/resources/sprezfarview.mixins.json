@@ -5,7 +5,8 @@
   "plugin": "net.sprezmods.farview.DevMixins",
   "mixins": [
     "LevelChunkFarViewMixin",
-    "ServerLevelFarViewMixin"
+    "ServerLevelFarViewMixin",
+    "SurfaceRulesContextAccessor"
   ],
   "client": [
     "CameraFarViewMixin",

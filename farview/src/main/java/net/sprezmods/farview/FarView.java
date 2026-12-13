@@ -8,6 +8,7 @@ import net.sprezmods.farview.api.FarSource;
 import net.sprezmods.farview.source.EditedChunks;
 import net.sprezmods.farview.source.EditedSource;
 import net.sprezmods.farview.source.FarSources;
+import net.sprezmods.farview.source.VanillaSource;
 import net.sprezmods.farview.stream.StreamClient;
 import net.sprezmods.farview.ui.OtherFarViews;
 import org.slf4j.Logger;
@@ -363,6 +364,10 @@ public final class FarView {
 		if (found == null) {
 			return null;
 		}
+		if (found.source() instanceof VanillaSource v && Boolean.getBoolean("sprezfarview.vanillaCheck")) {
+			var at = Minecraft.getInstance().player.blockPosition();
+			v.check(w, (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) w.getChunkSource().getGenerator(), at.getX(), at.getZ());
+		}
 		return found.source();
 	}
 
@@ -715,7 +720,7 @@ public final class FarView {
 				LOGGER.info("Far view: level {} ({} blocks apart) whole {} s in", l, sampler.spacing(l), String.format("%.1f", s));
 				if (readyLevels == (1 << sampler.levels) - 1) {
 					levelsSeconds = s;
-					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), "");
+					LOGGER.info("Far view: every level whole {} s in{}", String.format("%.1f", s), (source instanceof EditedSource e ? e.inner : source) instanceof VanillaSource ? "; " + VanillaSource.timing() : "");
 				}
 			}
 		}

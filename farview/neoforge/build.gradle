@@ -46,6 +46,8 @@ sourceSets {
 
 neoForge {
 	version = rootProject.neoforge_version
+	// For compiling: the game's classes the far view's sources name that only javac keeps them from (../accesstransformer.cfg).
+	accessTransformers.from('../accesstransformer.cfg')
 	runs {
 		// The far view's own dev client on NeoForge, without SRTG (game directory farview/neoforge/run).
 		farviewClient {

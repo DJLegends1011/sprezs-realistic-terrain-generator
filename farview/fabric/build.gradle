@@ -28,6 +28,8 @@ sourceSets {
 }
 
 loom {
+	// The game's classes the far view's sources name that only javac keeps them from (sprezfarview.accesswidener).
+	accessWidenerPath = file('src/main/resources/sprezfarview.accesswidener')
 	runs {
 		// Named apart from SRTG's runs: a task name given alone runs in every project that has it.
 		remove client

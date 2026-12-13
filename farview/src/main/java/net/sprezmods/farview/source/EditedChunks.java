@@ -681,7 +681,7 @@ public final class EditedChunks implements EditedSource.Edits {
 			long t0 = System.nanoTime();
 			FarColumns gen = s.inner.lod(cx * 16, cz * 16, 16, 1);
 			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id, s::state);
-			boolean exactTrees = true;
+			boolean exactTrees = !(s.inner instanceof VanillaSource);
 			int[] counts = exactTrees ? EditedColumns.compare(e, gen, true, s::tree, s::solid) : EditedColumns.built(e, gen, s::tree, s::solid, s::natural);
 			boolean few = changedHere || kept.containsKey(key) || besideChanged(cx, cz);
 			boolean differs = EditedColumns.differs(counts, few ? EditedColumns.RAISED_BESIDE : EditedColumns.RAISED);

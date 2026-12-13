@@ -16,6 +16,7 @@
 		"sodium:config_api_user": ["net.sprezmods.farview.ui.FarSodiumOptions"]
 	},
 	"mixins": ["sprezfarview.mixins.json", "sprezfarview.compat.mixins.json"],
+	"accessWidener": "sprezfarview.accesswidener",
 	"depends": {
 		"fabricloader": ">=0.16.0",
 		"minecraft": "~1.21.1",
