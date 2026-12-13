@@ -43,12 +43,12 @@ The tuner has a version of its own too, released apart from the mods ([below](#r
 SRTG and Far View are released together, from the same commit.
 
 1. Be on the branch you're releasing from, with nothing uncommitted and up to date with GitHub.
-2. Set the new version (of each mod you're releasing) and commit it.
-3. Build the generator's library for Windows (`python -I mod/tools/build_release_native.py`) and for Linux (`mod/tools/build-linux-native.sh`). Both leave this computer's paths out of it. Then run `./gradlew build -Prelease -Prequire_natives` in `mod/`, which takes only those libraries and stops if one names this computer, and `python -I mod/tools/release_check.py`, which fails if a jar names this computer or anything in your private list of names (`~/.config/srtg/private-names.txt`, never in the repository; the top of release_check.py says what goes in it). Play the jars.
+2. Set the new version (of each mod you're releasing), commit it and push the branch.
+3. Run the **Release** workflow on the branch (on GitHub: Actions, Release, Run workflow). It builds the generator's library for Windows, Linux and Apple Silicon, each on its own system with that computer's paths left out, then every jar with all three in it. The jars are built and tested on all three systems, each loading its own library out of the jar, and checked with `release_check.py`. Download the jars from the run's page (kept for 30 days, with `SHA256SUMS.txt`), check them against your private list of names with `python -I mod/tools/release_check.py <the jars>` (the list is `~/.config/srtg/private-names.txt`, never in the repository; the top of release_check.py says what goes in it), and play them.
 
-   To include Apple Silicon, run `python -I mod/tools/build_release_native.py` on macOS as well. Check `target/release-native/aarch64-apple-darwin/release/libterrain_native.dylib` with `release_check.py` on the Mac, then copy it to the same relative path on the release machine. Add `-Pwith_macos_native` to the Gradle build so it requires and bundles that library.
-4. Tag the commit they were built from: `git tag -a srtg/1.0.0+26.3 -m "SRTG 1.0.0 for Minecraft 26.3"`. Tags are `<mod>/<version>+<minecraft version>`, the mod being `srtg` or `farview`. Each mod gets its own tag, which covers every loader's jar.
-5. Push the branch and the tags.
+   To build them on your own computer instead: build the library for Windows (`python -I mod/tools/build_release_native.py`) and for Linux (`mod/tools/build-linux-native.sh`), and on a Mac for Apple Silicon (`python3 -I mod/tools/build_release_native.py`, then copy `target/release-native/aarch64-apple-darwin/release/libterrain_native.dylib` to the same path here). All leave the computer's paths out. Then run `./gradlew build -Prelease -Prequire_natives -Pwith_macos_native` in `mod/`, which takes only those libraries and stops if one names this computer (leave out `-Pwith_macos_native` to release without Apple Silicon), and `python -I mod/tools/release_check.py`, which fails if a jar names this computer or anything in your private list.
+4. Tag the commit they were built from (the run's page names it): `git tag -a srtg/1.0.0+26.3 -m "SRTG 1.0.0 for Minecraft 26.3"`. Tags are `<mod>/<version>+<minecraft version>`, the mod being `srtg` or `farview`. Each mod gets its own tag, which covers every loader's jar.
+5. Push the tags.
 6. Publish the jars.
 
 If `main` has something that can't ship yet and a release needs a fix, branch `fix/<name>` from the release's tag, release from there, then merge it into `main`.
