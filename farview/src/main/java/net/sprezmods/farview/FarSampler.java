@@ -12,7 +12,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
 import net.sprezmods.farview.api.FarColumns;
 import net.sprezmods.farview.api.FarSource;
-import net.sprezmods.farview.source.EditedSource;
 
 /**
  * The far view's samples of the ground: levels of windows {@link #N} samples a side round the
@@ -128,20 +127,19 @@ final class FarSampler implements AutoCloseable {
 	}
 
 	/**
-	 * The tiles of the levels whose samples a changed chunk shows in (EditedSource.WIDEST apart and
-	 * less) held over blocks x0 to x1, z0 to z1, made again, drawn as they were till then.
+	 * The tiles of every level held over blocks x0 to x1, z0 to z1 (a changed chunk: EditedSource
+	 * draws it at every spacing), made again, drawn as they were till then.
 	 */
 	void stale(int x0, int z0, int x1, int z1) {
 		for (int l = 0; l < levels; l++) {
 			int s = spacing(l), span = T * s;
-			if (s > EditedSource.WIDEST) {
-				continue;
-			}
 			for (int tz = Math.floorDiv(z0 - 2 * s, span); tz <= Math.floorDiv(z1 - 1 + 2 * s, span); tz++) {
 				for (int tx = Math.floorDiv(x0 - 2 * s, span); tx <= Math.floorDiv(x1 - 1 + 2 * s, span); tx++) {
 					int slot = Math.floorMod(tz, TILES) * TILES + Math.floorMod(tx, TILES);
 					if (heldX[l][slot] == tx && heldZ[l][slot] == tz) {
 						stale[l].mark(slot);
+					} else {
+						stale[l].changed(key(l, tx, tz));
 					}
 				}
 			}
@@ -345,7 +343,9 @@ final class FarSampler implements AutoCloseable {
 					for (int dj = -1; dj <= 1; dj++) {
 						for (int di = -1; di <= 1; di++) {
 							int k = at + dj * m + di;
-							if (crown[k] > 0) {
+							// (Not over ground as high as the crowns' top: a cliff's top over the
+							// wood under it, a tower over the trees round it.)
+							if (crown[k] > 0 && ground[k] + crown[k] > ground[at]) {
 								sum += crown[k];
 								covered++;
 								r += crownRgb[k] >> 16 & 0xFF;
