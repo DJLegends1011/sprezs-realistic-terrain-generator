@@ -1015,8 +1015,9 @@ public final class EditedChunks implements EditedSource.Edits {
 		}
 		EditedSource s = source;
 		names.load(k.names());
-		// (Compared with another source than this, as by another version: looked at again, drawn till then.)
-		boolean same = k.source().equals(s.inner.describe());
+		// (Compared with another source than this, as by another version, or kept before columns were
+		// marked as the generator's or not: looked at again, drawn till then.)
+		boolean same = k.source().equals(s.inner.describe()) && k.marked();
 		int[] ids = new int[k.names().size()];
 		for (int i = 0; i < ids.length; i++) {
 			ids[i] = s.id(names.state(i));
