@@ -50,13 +50,16 @@ import org.slf4j.LoggerFactory;
 /**
  * The chunks of the world open whose blocks players have changed from what its generator makes
  * there (a house, a mine, a felled wood, a flattened hill), for the far view to draw as they stand
- * (EditedSource). A chunk is looked at as it unloads if a block at its surface changed while it
- * was loaded (Touched, which the far view's mixin into LevelChunk marks), or else if players spent
- * a while near it (its inhabited time, the game's own count, for chunks changed before the far view
- * was installed or in ways the mark misses) or it holds a surface structure; and as the world
- * opens, those saved since the last look (the region files' times), nearest first, on a thread of
- * their own. A chunk beside a changed one counts as changed with fewer columns raised, so a build
- * over the border between them isn't cut off there. What was found is kept with the world's save (EditedCache: each changed chunk's
+ * (EditedSource). A chunk whose blocks changed at its surface (Touched, which the far view's mixin
+ * into LevelChunk marks) is looked at a few seconds after the last change, while still loaded
+ * (the far view draws it as soon as the player is past the game's own chunks), and as it unloads;
+ * a chunk not so marked, as it unloads if players spent a while near it (its inhabited time, the
+ * game's own count, for chunks changed before the far view was installed or in ways the mark
+ * misses) or it holds a surface structure; and as the world opens, those saved since the last look
+ * (the region files' times), nearest first, on a thread of their own. A chunk changed through the
+ * mark, or beside a changed one, counts as changed with a single column raised (a tower a block
+ * wide; the end of a build over the border); one found otherwise needs a few, so that the ways the
+ * game's ground differs from the generator's here and there don't count. What was found is kept with the world's save (EditedCache: each changed chunk's
  * columns packed and its summary), read before the far view makes its first tile, so opening the
  * world again reads from its region files only the chunks saved since they were looked at. In
  * memory each changed chunk is held packed (a few kilobytes) with its summary, and the columns of
@@ -86,6 +89,13 @@ public final class EditedChunks implements EditedSource.Edits {
 	 * the save may hold something else, and the chunk is looked at again.
 	 */
 	private static final long SLACK = 10;
+	/**
+	 * How long a touched chunk must have been left alone to be looked at while loaded (ticks: 3
+	 * seconds, so a build going up isn't looked at block by block), how often the touched chunks
+	 * are gone over for those (ticks), and how many at most each time (each copied on the server's
+	 * thread).
+	 */
+	private static final int QUIET = 60, LOOK_EVERY = 10, MOST_LIVE = 4;
 	/** The most chunks held as nearly changed (a column or two raised: changed if a chunk beside them is). */
 	private static final int MOST_NEAR = 4096;
 	/** How often what was found is kept while chunks change (server ticks: 30 seconds). */
@@ -99,13 +109,17 @@ public final class EditedChunks implements EditedSource.Edits {
 
 	/** -Dsprezfarview.debugEdits: the chunks looked at, logged. */
 	private static final boolean DEBUG = Boolean.getBoolean("sprezfarview.debugEdits");
-	/** Counted for the logs: chunks seen unloading (only while that is on), chunks looked at, and the time those looks took (ns). */
+	/**
+	 * Counted for the logs: chunks seen unloading (only while that is on), chunks looked at and the
+	 * time those looks took (ns), and chunks looked at while loaded and the time their copying took
+	 * on the server's thread (ns).
+	 */
 	private final java.util.concurrent.atomic.AtomicLong unloads = new java.util.concurrent.atomic.AtomicLong(), lookedAt = new java.util.concurrent.atomic.AtomicLong(),
-			lookNanos = new java.util.concurrent.atomic.AtomicLong();
+			lookNanos = new java.util.concurrent.atomic.AtomicLong(), live = new java.util.concurrent.atomic.AtomicLong(), copyNanos = new java.util.concurrent.atomic.AtomicLong();
 
 	/** The world open's changed chunks, or null: one world's at a time ({@link #open} lets go of the last). */
 	private static volatile EditedChunks current;
-	/** Server ticks counted, for keeping what was found every KEEP_EVERY. */
+	/** Server ticks counted, for going over the touched chunks every LOOK_EVERY and keeping what was found every KEEP_EVERY. */
 	private static int ticks;
 
 	/** The world they are of. */
@@ -130,8 +144,11 @@ public final class EditedChunks implements EditedSource.Edits {
 	private final ConcurrentHashMap<Long, Kept> kept = new ConcurrentHashMap<>();
 	/** The block states named in the packed columns, numbered as they were first met. */
 	private final Names names = new Names();
-	/** The chunks looked at as they unloaded since the world opened: what its save had of them before stands no more. */
-	private final Set<Long> unloadedSince = ConcurrentHashMap.newKeySet();
+	/**
+	 * The chunks looked at as they stood in the game (unloading, or loaded a while after a change)
+	 * since the world opened: what its save had of them before stands no more.
+	 */
+	private final Set<Long> seenLive = ConcurrentHashMap.newKeySet();
 	/** Chunks to look at however briefly players were near them (those the cache said to, as the world opens). */
 	private final Set<Long> pending = ConcurrentHashMap.newKeySet();
 	/**
@@ -190,8 +207,14 @@ public final class EditedChunks implements EditedSource.Edits {
 	 * a block at its surface has changed since it was loaded, so it is looked at as it unloads.
 	 */
 	public interface Touched {
-		/** Whether a block at its surface has changed since it was loaded. */
+		/** Whether a block at its surface has changed since it was loaded, or last looked at. */
 		boolean sprezfarview$touched();
+
+		/** The level's game time (ticks) at the last such change. */
+		long sprezfarview$changedAt();
+
+		/** It has been looked at: unmarked, so the next change marks it again. */
+		void sprezfarview$looked();
 	}
 
 	/** A changed chunk's columns unpacked: from what as kept, numbered for which source, and when last asked for (asks). */
@@ -236,7 +259,10 @@ public final class EditedChunks implements EditedSource.Edits {
 		regions = Files.isDirectory(dimension) ? dimension : root.resolve("region");
 	}
 
-	/** Watches chunks unloading, keeps what was found every so often while chunks change, and as the server stops. */
+	/**
+	 * Watches chunks unloading and the touched chunks still loaded, keeps what was found every so
+	 * often while chunks change, and as the server stops.
+	 */
 	public static void register() {
 		FarEvents.CHUNK_UNLOAD.add((level, chunk) -> {
 			EditedChunks e = current;
@@ -246,7 +272,14 @@ public final class EditedChunks implements EditedSource.Edits {
 		});
 		FarEvents.SERVER_TICK.add(server -> {
 			EditedChunks e = current;
-			if (e != null && e.dirty && ++ticks % KEEP_EVERY == 0) {
+			if (e == null) {
+				return;
+			}
+			ticks++;
+			if (ticks % LOOK_EVERY == 0) {
+				e.lookLoaded();
+			}
+			if (e.dirty && ticks % KEEP_EVERY == 0) {
 				try {
 					e.worker.execute(e::save);
 				} catch (java.util.concurrent.RejectedExecutionException x) {
@@ -275,7 +308,7 @@ public final class EditedChunks implements EditedSource.Edits {
 			current = e;
 			// (A mixin that doesn't apply fails without a word: said here.)
 			if (Touched.class.isAssignableFrom(LevelChunk.class)) {
-				LOGGER.info("Far view: chunks whose blocks change are looked at as they unload");
+				LOGGER.info("Far view: chunks whose blocks change are looked at a few seconds after, and as they unload");
 			} else {
 				LOGGER.warn("Far view: the mixin into LevelChunk didn't apply: chunks are looked at only once players have spent a while near them");
 			}
@@ -489,25 +522,68 @@ public final class EditedChunks implements EditedSource.Edits {
 		if (DEBUG && unloads.incrementAndGet() % 200 == 0) {
 			LOGGER.info("Far view: {} chunks unloaded, {} looked at; this one inhabited {} ticks", unloads.get(), lookedAt.get(), chunk.getInhabitedTime());
 		}
-		long key = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z()), time = now();
+		long key = ChunkPos.pack(chunk.getPos().x(), chunk.getPos().z());
 		boolean changedHere = touched.remove(key) || chunk instanceof Touched t && t.sprezfarview$touched();
 		if (closed || !changedHere && chunk.getInhabitedTime() < INHABITED && !surfaceStructure(chunk) && !kept.containsKey(key) && !near.containsKey(key)) {
 			return;
 		}
-		LevelChunkSection[] sections = chunk.getSections();
-		@SuppressWarnings("unchecked")
-		PalettedContainer<BlockState>[] copy = new PalettedContainer[sections.length];
-		for (int s = 0; s < sections.length; s++) {
-			if (sections[s] != null && !sections[s].hasOnlyAir()) {
-				copy[s] = sections[s].getStates();
+		queue(chunk, key, false, changedHere);
+	}
+
+	/**
+	 * On the server thread, every LOOK_EVERY ticks: the touched chunks still loaded and left alone
+	 * QUIET ticks since their last change looked at (MOST_LIVE at most), and unmarked, so a change
+	 * after it marks them again. A chunk no longer loaded is the unload's to look at.
+	 */
+	private void lookLoaded() {
+		if (closed || touched.isEmpty()) {
+			return;
+		}
+		long now = level.getGameTime();
+		int taken = 0;
+		for (var it = touched.iterator(); it.hasNext() && taken < MOST_LIVE;) {
+			long key = it.next();
+			LevelChunk chunk = level.getChunkSource().getChunkNow(ChunkPos.getX(key), ChunkPos.getZ(key));
+			if (!(chunk instanceof Touched t)) {
+				continue;
+			}
+			if (t.sprezfarview$touched() && now - t.sprezfarview$changedAt() < QUIET) {
+				continue;
+			}
+			it.remove();
+			if (t.sprezfarview$touched()) {
+				t.sprezfarview$looked();
+				queue(chunk, key, true, true);
+				taken++;
 			}
 		}
-		EditedColumns.Blocks16 blocks = new EditedColumns.Blocks16(copy, level.getMinY());
+	}
+
+	/**
+	 * On the server thread: chunk key's blocks handed to the edits' thread to be looked at as they
+	 * stand now (changedHere: touched). Their sections as they are if it is unloading (changed no
+	 * more, and one loaded again is read anew), else copied (the game goes on changing them).
+	 */
+	private void queue(LevelChunk chunk, long key, boolean copy, boolean changedHere) {
+		long t0 = System.nanoTime(), time = now();
+		LevelChunkSection[] sections = chunk.getSections();
+		@SuppressWarnings("unchecked")
+		PalettedContainer<BlockState>[] states = new PalettedContainer[sections.length];
+		for (int s = 0; s < sections.length; s++) {
+			if (sections[s] != null && !sections[s].hasOnlyAir()) {
+				states[s] = copy ? sections[s].getStates().copy() : sections[s].getStates();
+			}
+		}
+		if (copy) {
+			live.incrementAndGet();
+			copyNanos.addAndGet(System.nanoTime() - t0);
+		}
+		EditedColumns.Blocks16 blocks = new EditedColumns.Blocks16(states, level.getMinY());
 		queued.merge(key, 1, Integer::sum);
 		try {
 			worker.execute(() -> {
 				try {
-					look(key, blocks, time, false);
+					look(key, blocks, time, false, changedHere);
 				} finally {
 					queued.computeIfPresent(key, (k, n) -> n > 1 ? n - 1 : null);
 				}
@@ -556,9 +632,11 @@ public final class EditedChunks implements EditedSource.Edits {
 	/**
 	 * Chunk key as it stood at time (seconds since 1970) against the generator: kept if they
 	 * differ, let go if not. fromSave: as its save has it (the world opening), which stands over
-	 * what was kept of it, but not over a look at it as it unloaded since the world opened.
+	 * what was kept of it, but not over a look at it as it stood in the game since the world opened.
+	 * changedHere: touched (or to be looked at as if it was), which with a chunk changed as kept or
+	 * beside one makes a single raised column enough.
 	 */
-	private void look(long key, EditedColumns.Blocks16 blocks, long time, boolean fromSave) {
+	private void look(long key, EditedColumns.Blocks16 blocks, long time, boolean fromSave, boolean changedHere) {
 		EditedSource s = source;
 		if (s == null || closed) {
 			return;
@@ -570,7 +648,8 @@ public final class EditedChunks implements EditedSource.Edits {
 			EditedColumns.Edit e = EditedColumns.convert(blocks, gen, s::id);
 			boolean exactTrees = !(s.inner instanceof VanillaSource);
 			int[] counts = exactTrees ? EditedColumns.compare(e, gen, true, s::tree, s::solid) : EditedColumns.built(e, gen, s::tree, s::solid, s::natural);
-			boolean differs = EditedColumns.differs(counts, besideChanged(cx, cz) ? EditedColumns.RAISED_BESIDE : EditedColumns.RAISED);
+			boolean few = changedHere || kept.containsKey(key) || besideChanged(cx, cz);
+			boolean differs = EditedColumns.differs(counts, few ? EditedColumns.RAISED_BESIDE : EditedColumns.RAISED);
 			lookedAt.incrementAndGet();
 			lookNanos.addAndGet(System.nanoTime() - t0);
 			if (DEBUG && counts[0] > 0) {
@@ -706,14 +785,15 @@ public final class EditedChunks implements EditedSource.Edits {
 	}
 
 	/**
-	 * Whether a look at chunk key stands (fromSave as look says): one as it unloaded always does
-	 * (they come in order), one at its save only if it hasn't unloaded since the world opened.
+	 * Whether a look at chunk key stands (fromSave as look says): one at it as it stood in the game
+	 * always does (they come in order), one at its save only if there was none such since the world
+	 * opened.
 	 */
 	private boolean fresh(long key, boolean fromSave) {
 		if (fromSave) {
-			return !unloadedSince.contains(key);
+			return !seenLive.contains(key);
 		}
-		unloadedSince.add(key);
+		seenLive.add(key);
 		return true;
 	}
 
@@ -862,7 +942,7 @@ public final class EditedChunks implements EditedSource.Edits {
 				}
 				EditedColumns.Blocks16 blocks = decode(c, codec);
 				if (blocks != null) {
-					look(w[1], blocks, w[3], true);
+					look(w[1], blocks, w[3], true, w[2] == 1);
 					looked++;
 				}
 			} catch (RuntimeException e) {
@@ -958,7 +1038,8 @@ public final class EditedChunks implements EditedSource.Edits {
 	 * What the changed chunks hold in memory, for the log: their packed columns, those unpacked,
 	 * the summaries and their cells (those two reckoned from the objects' usual sizes); and how many
 	 * chunks have been looked at, and the time a look takes (the generator's columns, the chunk's
-	 * made, the two compared: summed up and packed only if it differs).
+	 * made, the two compared: summed up and packed only if it differs), and of them how many while
+	 * loaded, and the time their copying took on the server's thread.
 	 */
 	String held() {
 		long unpackedBytes = 0;
@@ -967,10 +1048,11 @@ public final class EditedChunks implements EditedSource.Edits {
 		}
 		// (A map entry, its key, the Kept and its array's header, the summary; a cell of 64.)
 		long summaries = kept.size() * 152L + index.cells() * 300L;
-		long looks = lookedAt.get();
-		return String.format("%d kB of columns packed, %d unpacked (%d kB), %d kB of summaries and the like%s; %d chunks looked at, %.1f ms each", packedBytes.get() >> 10,
-				unpacked.size(), unpackedBytes >> 10, summaries >> 10, summaryOnly.get() > 0 ? "; " + summaryOnly.get() + " by their summaries alone" : "", looks,
-				looks == 0 ? 0.0 : lookNanos.get() / 1e6 / looks);
+		long looks = lookedAt.get(), lives = live.get();
+		return String.format("%d kB of columns packed, %d unpacked (%d kB), %d kB of summaries and the like%s; %d chunks looked at, %.1f ms each; %d of them loaded, copied in %.2f ms each"
+				+ " on the server's thread", packedBytes.get() >> 10, unpacked.size(), unpackedBytes >> 10, summaries >> 10,
+				summaryOnly.get() > 0 ? "; " + summaryOnly.get() + " by their summaries alone" : "", looks, looks == 0 ? 0.0 : lookNanos.get() / 1e6 / looks, lives,
+				lives == 0 ? 0.0 : copyNanos.get() / 1e6 / lives);
 	}
 
 	/** A file's size in bytes (0 if it isn't there). */

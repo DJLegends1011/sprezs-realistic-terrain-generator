@@ -42,8 +42,9 @@ public final class EditedColumns {
 	 * (EditedSource, past {@link EditedSource#WIDEST} blocks a column), where a column stands for
 	 * whole chunks (2 x 2 of them at 32 blocks, 16 x 16 at 256) and nothing finer than a chunk can be
 	 * told apart: how high it stands (top: the highest y that {@link #SUMMARY_COLUMNS} of its raised
-	 * columns reach, all of them if fewer, so a pole or a flag raises no column that wide while a
-	 * tower two blocks across does), over what ground (the generator's under it, on average: a house
+	 * columns reach, its ground if fewer are raised, so a pole, a flag or a door raises no column that
+	 * wide while a tower two blocks across does: a tower a block across is a tenth of a pixel wide 5
+	 * km off, and as a column 64 blocks wide would be a hill), over what ground (the generator's under it, on average: a house
 	 * on a hill raises a wide column by the house, not the hill the column's middle may miss), over
 	 * how many of its 256 columns (cover: those two blocks and more over the generator's ground and
 	 * buildings), and what it is made of as seen from afar: the block most of its raised columns are
@@ -128,8 +129,9 @@ public final class EditedColumns {
 			return Summary.NONE;
 		}
 		java.util.Arrays.sort(heights, 0, cover);
-		int top = heights[cover - Math.min(cover, SUMMARY_COLUMNS)];
-		return new Summary(top, (int) (grounds / cover), cover, most(tops), sides.isEmpty() ? most(tops) : most(sides));
+		int ground = (int) (grounds / cover);
+		int top = cover >= SUMMARY_COLUMNS ? heights[cover - SUMMARY_COLUMNS] : ground;
+		return new Summary(top, ground, cover, most(tops), sides.isEmpty() ? most(tops) : most(sides));
 	}
 
 	/**
@@ -282,8 +284,9 @@ public final class EditedColumns {
 				BlockState rock = b.get(x, ground - 2 - soilDepth, z);
 				// (The same block on down, a wall or a tower's: its sides that all the way.)
 				int rockId = kind(rock) == Kind.SOLID ? id.applyAsInt(rock) : g[o + FarColumns.ROCK];
-				// Water (and ice) over the ground.
-				int y = ground, water = Integer.MIN_VALUE, ice = 0;
+				// Water (and ice) over the ground, and over the layer on it if there is one (a lake's
+				// floor of mud or gravel layers).
+				int over = ground + (cap >= 0 ? 1 : 0), y = over, water = Integer.MIN_VALUE, ice = 0;
 				while (y < top) {
 					Kind kd = kind(b.get(x, y, z));
 					if (kd != Kind.WATER && kd != Kind.ICE) {
@@ -292,7 +295,7 @@ public final class EditedColumns {
 					ice = kd == Kind.ICE ? 1 : 0;
 					y++;
 				}
-				if (y > ground) {
+				if (y > over) {
 					water = y;
 				}
 				out[o + FarColumns.GROUND] = ground;
