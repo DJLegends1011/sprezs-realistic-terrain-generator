@@ -36,6 +36,10 @@ public final class EditedSource implements FarSource {
 
 		/** A chunk changed since last asked (its key, ChunkPos.pack), or null: the far view makes its tiles again. */
 		Long changed();
+
+		/** On the far view's threads, before the first chunks are asked for: waits while the changed chunks kept are read (if they are). */
+		default void await() {
+		}
 	}
 
 	/** The ground under the edits: the generator's, or for a server's player what the server sends. */
@@ -96,6 +100,7 @@ public final class EditedSource implements FarSource {
 	 */
 	@Override
 	public FarColumns lod(int x0, int z0, int n, int stride) {
+		edits.await();
 		FarColumns base = inner.lod(x0, z0, n, stride);
 		if (edits.isEmpty() || !edits.index().any(x0, z0, x0 + n * stride, z0 + n * stride)) {
 			return base;
@@ -327,6 +332,7 @@ public final class EditedSource implements FarSource {
 	/** The generator's trees, less those in changed chunks whose trunk no longer stands (trunkAt). */
 	@Override
 	public int[] trees(int x0, int z0, int n, int stride) {
+		edits.await();
 		int[] t = inner.trees(x0, z0, n, stride);
 		if (edits.isEmpty()) {
 			return t;
