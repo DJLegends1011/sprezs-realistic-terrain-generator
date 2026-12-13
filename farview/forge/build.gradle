@@ -112,8 +112,9 @@ test {
 }
 
 processResources {
-	// The licence's texts (mod/build.gradle).
+	// The licence's texts (mod/build.gradle), and the notices for the code Far View adapts from others.
 	rootProject.bundleLicence(it, false)
+	from(file('../THIRD-PARTY-NOTICES.txt')) { into 'META-INF' }
 	def version = project.version
 	inputs.property 'version', version
 	inputs.property 'refmap', 'sprezfarview.refmap.json 1'
