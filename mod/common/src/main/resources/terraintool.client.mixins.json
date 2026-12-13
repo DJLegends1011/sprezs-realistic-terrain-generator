@@ -8,6 +8,9 @@
     "CreateWorldScreenMixin",
     "FaceBakeryMixin",
     "MinecraftWorldLoadMixin",
+    "MultiPartBakedModelAccess",
+    "MultiPartMixin",
+    "SelectorMixin",
     "WorldCreationUiStateMixin"
   ],
   "injectors": {
