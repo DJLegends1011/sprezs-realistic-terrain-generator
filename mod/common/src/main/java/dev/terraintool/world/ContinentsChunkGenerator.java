@@ -379,7 +379,8 @@ public class ContinentsChunkGenerator extends ChunkGenerator {
 					if (solid && !wasGround) {
 						chunk.setBlockState(at, !onTop ? fill : !smooth || y < floor ? topFill : layered(top, topFill, dens, y - lo, y < surface), false);
 					} else if (!solid && wasGround) {
-						chunk.setBlockState(at, y < surface ? water : air, false);
+						// On dry land the surface equals the old ground, so every cut is below it.
+						chunk.setBlockState(at, surface > ground && y < surface ? water : air, false);
 					} else if (!solid && under) {
 						// Our trees and plants out of the way of its pieces.
 						BlockState s = chunk.getBlockState(at);
